@@ -1,1 +1,54 @@
-# boxe-coach
+# Boxe Coach (V1)
+
+Application web installable (PWA) de coaching en boxe anglaise, pensée pour iPhone. Sans serveur : tout tourne dans le navigateur.
+
+## Ce que fait la V1
+- Premier lancement : garde (fausse garde par défaut), jours de club, jours disponibles, matériel coché.
+- Accueil : séance du jour selon le planning, semaine en cours, conseils du coach, passage à la semaine suivante.
+- Programme de 8 semaines (contenu de `boxe-contenu/`), recalculé selon les jours de club et le matériel.
+- Séance guidée : fatigue avant, douleur, chaque exercice avec consigne, techniques liées, chrono intégré, note de difficulté /10, résultats des tests, critère de la semaine, notes.
+- Chrono de rounds : round, repos, nombre de rounds, préparation, alerte de fin ; cloche et bips ; écran gardé allumé quand possible.
+- Bibliothèque de 25 techniques, textes adaptés à la garde, recherche et filtres.
+- Suivi : statistiques, difficulté des dernières séances, tests physiques, historique détaillé.
+- Sauvegarde : localStorage + copie dans le compte Claude (base de l'artifact, privée), export/import par copier-coller.
+
+## V2 (déc. 2026)
+- Coach vocal : pendant les rounds de shadow, la voix (synthèse du navigateur, en français) annonce des combinaisons tirées des techniques déjà vues (celles de la semaine et du bloc comptent triple) et des combos notés au club. 3 rythmes, noms ou numéros, option « bras selon la garde ». Annonce aussi affichée en grand.
+- Carnet du club : intensité /10, durée, travail du jour, combos appris (texte libre compris : « 1-2 rouler crochet », « jab au corps, jab »), notes. Rappel sur l'accueil les jours de club.
+- Cours noté ≥ 8/10 hier ou aujourd'hui → séance perso proposée en version allégée (un round/série/tour en moins, cible −1). Sparring noté → rappel « pas de renfo lourd ».
+- Modules : src/domain/annonces.js, src/domain/carnet.js, src/ui/voix.js, src/ui/views/carnet.js.
+
+## V3 (déc. 2026) : exercices des pros
+- 11 exercices à source solide + 2 règles transcrits (5 exercices à source moyenne retirés à la demande de l'utilisateur) du document sourcé « Entraînements pros » par scripts/gen_pros.py → src/data/pros.json : boxeur d'origine, fiabilité (solide/moyenne), sources, 3 niveaux (2 pour le gainage, 1 pour les deux méthodes), consignes adaptées à la garde, versions sans sac/sans corde, matériel en plus (élastique, balles, médecine-ball).
+- Progression (src/domain/pros.js) : niveau suivant après deux séances de suite au même niveau notées ≤ 6/10 ; niveau précédent à 9-10/10.
+- Écrans : Biblio > Exercices des pros (#pros), fiche (#pro-<id>) avec chrono par niveau, note /10, historique, sources. « Le numéro et la défense » utilise le coach vocal (numéros, rythme selon le niveau).
+- Hypothèse : repos entre rounds non précisé par la source → 1 min.
+
+## Architecture
+```
+src/domain/   logique pure, testée (aucun accès au DOM)
+  programme.js  planning autour du club + adaptation au matériel (portage exact de programme.py)
+  garde.js      textes adaptés à la garde
+  chrono.js     machine à états du chrono (calculée depuis le temps écoulé)
+  coach.js      règles d'adaptation, progression par exercice, statistiques
+  etat.js       modèle des données, réparation, fusion entre appareils
+  jours.js      dates locales
+src/store/    stockage local + adaptateur base Claude
+src/ui/       écrans (vanilla JS, gabarits échappés), chrono, sons
+src/data/     programme brut + techniques (générés par scripts/gen_data.py)
+tests/        tests unitaires (node --test), dont parité avec le Python
+scripts/      génération des données, build, test de bout en bout (Chrome)
+```
+
+## Commandes
+- `npm run donnees` : régénère `src/data/` depuis `../boxe-contenu`.
+- `npm test` : tests unitaires.
+- `npm run build` : produit `dist/` (index.html autonome + manifeste, service worker, icônes).
+- `node scripts/e2e.mjs <url> <dossier>` : parcours complet dans Chrome (playwright-core).
+
+## V4 (décembre 2026) : plus simple, calendrier, stats, animations
+
+- **Interface épurée** : l'accueil propose une seule action et un seul conseil ; la séance se fait pas à pas (un exercice par écran, Précédent / Suivant) ; les réglages du chrono et de la voix, les niveaux non conseillés des exercices pros, les erreurs fréquentes sont repliés. Une section ouverte reste ouverte quand on change un réglage.
+- **Calendrier** (`src/domain/calendrier.js`, onglet Programme) : mois par mois, séances faites et prévues, cours de club faits et prévus, exercices des pros ; détail du jour touché.
+- **Statistiques avancées** (`src/domain/stats.js`, onglet Suivi → Progrès) : séances et club par semaine sur 8 semaines, semaines actives d'affilée, tendance du ressenti, fatigue moyenne, temps par type d'exercice, tests physiques (première → dernière mesure), bilan du club.
+- **Animations des techniques** (`src/domain/animation.js` + `src/ui/animation.js`) : boxeur dessiné en SVG, vu de face, animé par poses interpolées ; miroir automatique en fausse garde ; pause et ralenti. Les 25 techniques en ont une. Faites maison, aucune image reprise ailleurs.

@@ -1,0 +1,189 @@
+import { html } from "../dom.js";
+import { nomBloc, noteur, TYPES_BLOC } from "../commun.js";
+import { conseilFatigue, progressionExercice } from "../../domain/coach.js";
+import { chronoPourBloc } from "../../domain/chrono.js";
+import { dateISO } from "../../domain/jours.js";
+import { ChronoUI } from "../chrono-ui.js";
+import { nouvelleSeance } from "../../domain/etat.js";
+import { alleger } from "../../domain/carnet.js";
+
+const logEnCours = (ctx) => {
+  const l = ctx.store.logs[ctx.store.profil.seance_en_cours];
+  return l && !l.termine && !l.supprime ? l : null;
+};
+
+function majBloc(ctx, i, patch) {
+  const l = logEnCours(ctx);
+  const blocs = l.blocs.map((b) => (b.index === i ? { ...b, ...patch } : b));
+  ctx.store.enregistrerLog({ ...l, blocs });
+}
+
+let chrono = null;
+
+function rendreAvant(ctx, l) {
+  const cf = conseilFatigue(l.fatigue_avant, l.douleur);
+  return html`
+    ${l.allegee ? html`<p class="conseil info">${typeof l.allegee === "string" ? l.allegee : "Séance allégée."}</p>` : ""}
+    <section class="bloc etape">
+      <h2>Comment tu te sens ?</h2>
+      <p class="discret">1 = en pleine forme, 10 = épuisé.</p>
+      ${noteur({ action: "fatigue", valeur: l.fatigue_avant, libelle: "Fatigue avant la séance" })}
+      <label class="interrupteur"><input type="checkbox" data-action="douleur" ${l.douleur ? "checked" : ""}><span>J'ai une douleur (poignet, épaule, genou…)</span></label>
+      ${cf ? html`<p class="conseil ${cf.niveau}">${cf.texte}</p>` : ""}
+      <p class="discret">${l.blocs.length} exercices, environ ${Math.round(l.blocs.reduce((s, b) => s + (b.def.duree_min ?? 0), 0))} min.</p>
+    </section>`;
+}
+
+function rendreBloc(ctx, l, b) {
+  const prog = ctx.prog();
+  const echelle = Object.fromEntries(prog.echelle_difficulte.map((e) => [e.note, e]));
+  const d = b.def;
+  const ch = chronoPourBloc(d);
+  const pe = b.exercice_id ? progressionExercice(ctx.store.logs, b.exercice_id) : null;
+  const techs = (d.technique_ids ?? []).map((id) => ctx.technique(id)).filter(Boolean);
+  const ex = d.exercice_id ? prog.exercicesParId[d.exercice_id] : null;
+  return html`<article class="exo etape ${b.note != null ? "note" : ""}" id="bloc-${b.index}">
+    <p class="type">${TYPES_BLOC[d.type] ?? d.type}${d.allege ? " · allégé" : ""}</p>
+    <h2>${nomBloc(d, ctx)}</h2>
+    <p class="format gros">${d.format}</p>
+    ${d.consigne ? html`<p class="consigne fort">${d.consigne}</p>` : ex ? html`<p class="consigne">${ex.consigne}</p>` : ""}
+    ${d.type === "circuit" ? html`<ol class="circuit">${d.exercices.map((x) => html`<li><b>${prog.exercicesParId[x.exercice_id]?.nom}</b> · ${x.quantite}</li>`)}</ol>` : ""}
+    ${techs.length ? html`<div class="puces">${techs.map((t) => html`<button class="puce lienne" data-action="aller" data-route="tech-${t.id}">${t.nom}</button>`)}</div>` : ""}
+    ${d.type === "test" ? html`<div class="tests">${d.test_ids.map((id) => {
+      const t = prog.testsParId[id];
+      return t.unite === "vidéo"
+        ? html`<label class="interrupteur"><input type="checkbox" data-action="resultat-video" data-i="${b.index}" data-t="${id}" ${b.resultats?.[id] ? "checked" : ""}><span>${t.nom} : ${t.consigne}</span></label>`
+        : html`<label class="champ"><span>${t.nom} <small class="discret">${t.consigne}</small></span><span class="avec-unite"><input type="number" inputmode="numeric" min="0" data-action="resultat" data-i="${b.index}" data-t="${id}" value="${b.resultats?.[id] ?? ""}"><small>${t.unite}</small></span></label>`;
+    })}</div>` : ""}
+    ${ch ? html`<button class="btn principal large" data-action="chrono-bloc" data-i="${b.index}">⏱ Lancer le chrono</button>` : ""}
+    <div class="noter">
+      <p>C'était dur ? <span class="discret">(cible ${b.cible}/10)</span>${b.note ? html` <b>${b.note}/10 · ${echelle[b.note].libelle}</b>` : ""}</p>
+      ${noteur({ action: "note", valeur: b.note, attrs: `data-i="${b.index}"` })}
+      ${pe ? html`<p class="progression ${pe.sens}">${pe.texte}</p>` : ""}
+    </div>
+  </article>`;
+}
+
+function rendreFin(ctx, l) {
+  const sem = ctx.prog().semaines[l.semaine - 1];
+  const notes = l.blocs.filter((b) => b.note != null).length;
+  return html`<section class="bloc etape fin-seance">
+    <h2>Bien joué</h2>
+    <p class="discret">${notes} exercice${notes > 1 ? "s notés" : " noté"} sur ${l.blocs.length}.</p>
+    ${sem && l.code !== "C" ? html`<label class="interrupteur"><input type="checkbox" data-action="critere" ${l.critere_valide ? "checked" : ""}><span>Objectif de la semaine réussi : ${sem.critere_validation}</span></label>` : ""}
+    <label class="champ"><span>Une note pour toi ? (facultatif)</span><textarea rows="3" data-action="commentaire">${l.commentaire}</textarea></label>
+    <button class="btn principal large" data-action="terminer">Terminer la séance</button>
+    <button class="btn lien danger" data-action="abandonner">Abandonner cette séance</button>
+  </section>`;
+}
+
+export const seance = {
+  rendre(ctx) {
+    const l = logEnCours(ctx);
+    if (!l) return html`<section class="vide"><h2>Pas de séance en cours</h2><p>Choisis une séance dans le programme.</p><button class="btn principal" data-action="aller" data-route="programme">Voir le programme</button></section>`;
+    const total = l.blocs.length + 2; // avant + blocs + fin
+    const etape = Math.min(Math.max(l.etape ?? 0, 0), total - 1);
+    const corps = etape === 0 ? rendreAvant(ctx, l) : etape === total - 1 ? rendreFin(ctx, l) : rendreBloc(ctx, l, l.blocs[etape - 1]);
+    const titreEtape = etape === 0 ? "Avant de commencer" : etape === total - 1 ? "Fin de séance" : `Exercice ${etape} sur ${l.blocs.length}`;
+    return html`
+      <header class="entete seance-entete">
+        <div><p class="surtitre">Séance ${l.code}${l.allegee ? " · allégée" : ""} · ${titreEtape}</p><h1>${l.titre}</h1></div>
+        <button class="btn-icone" data-action="aller" data-route="accueil" aria-label="Revenir à l'accueil (la séance reste enregistrée)">✕</button>
+      </header>
+      <div class="pas" aria-hidden="true">${Array.from({ length: total }, (_, k) => {
+        const b = l.blocs[k - 1];
+        const fait = k < etape || (b && b.note != null);
+        return html`<i class="${k === etape ? "actif" : fait ? "fait" : ""}"></i>`;
+      })}</div>
+      ${corps}
+      <nav class="nav-etapes">
+        ${etape > 0 ? html`<button class="btn secondaire" data-action="etape" data-pas="-1">‹ Précédent</button>` : html`<span></span>`}
+        ${etape < total - 1 ? html`<button class="btn principal" data-action="etape" data-pas="1">${etape === 0 ? "C'est parti" : "Suivant ›"}</button>` : ""}
+      </nav>
+      <div id="calque-chrono" class="calque" hidden></div>`;
+  },
+  demonter() { chrono?.detruire(); chrono = null; },
+  actions: {
+    etape(el, e, ctx) {
+      const l = logEnCours(ctx);
+      const total = l.blocs.length + 2;
+      const n = Math.min(Math.max((l.etape ?? 0) + Number(el.dataset.pas), 0), total - 1);
+      ctx.store.enregistrerLog({ ...l, etape: n });
+      ctx.rafraichir();
+      scrollTo(0, 0);
+    },
+    fatigue(el, e, ctx) { const l = logEnCours(ctx); ctx.store.enregistrerLog({ ...l, fatigue_avant: Number(el.dataset.n) }); ctx.rafraichir(); },
+    douleur(el, e, ctx) { const l = logEnCours(ctx); ctx.store.enregistrerLog({ ...l, douleur: el.checked }); ctx.rafraichir(); },
+    critere(el, e, ctx) { const l = logEnCours(ctx); ctx.store.enregistrerLog({ ...l, critere_valide: el.checked }); },
+    commentaire(el, e, ctx) { const l = logEnCours(ctx); ctx.store.enregistrerLog({ ...l, commentaire: el.value }); },
+    note(el, e, ctx) {
+      const i = Number(el.dataset.i), n = Number(el.dataset.n);
+      const l = logEnCours(ctx);
+      const actuel = l.blocs.find((b) => b.index === i).note;
+      majBloc(ctx, i, actuel === n ? { note: null, fait: false } : { note: n, fait: true });
+      ctx.rafraichir();
+    },
+    resultat(el, e, ctx) {
+      const i = Number(el.dataset.i), b = logEnCours(ctx).blocs.find((x) => x.index === i);
+      majBloc(ctx, i, { resultats: { ...b.resultats, [el.dataset.t]: el.value === "" ? null : Number(el.value) } });
+    },
+    "resultat-video"(el, e, ctx) {
+      const i = Number(el.dataset.i), b = logEnCours(ctx).blocs.find((x) => x.index === i);
+      majBloc(ctx, i, { resultats: { ...b.resultats, [el.dataset.t]: el.checked } });
+    },
+    "chrono-bloc"(el, e, ctx) {
+      const i = Number(el.dataset.i);
+      const b = logEnCours(ctx).blocs.find((x) => x.index === i);
+      const calque = document.getElementById("calque-chrono");
+      calque.hidden = false;
+      document.body.classList.add("sans-defilement");
+      const fermer = () => {
+        chrono?.detruire(); chrono = null; calque.hidden = true; calque.innerHTML = "";
+        document.body.classList.remove("sans-defilement");
+        document.querySelector(".noter")?.scrollIntoView({ block: "center" });
+      };
+      const shadow = ["shadow", "sac"].includes(b.def.exercice_id) && ["technique", "combinaisons", "shadow"].includes(b.def.type);
+      chrono = new ChronoUI(calque, { config: chronoPourBloc(b.def), son: ctx.store.profil.son, titre: nomBloc(b.def, ctx), surFermer: fermer,
+        vocal: shadow ? ctx.vocal(b.def.technique_ids ?? []) : null });
+    },
+    async terminer(el, e, ctx) {
+      const l = logEnCours(ctx);
+      const manquants = l.blocs.filter((b) => b.note == null && b.type !== "retour_calme").length;
+      if (manquants) {
+        const ok = await ctx.dialogue({ titre: "Terminer quand même ?", texte: `${manquants} exercice${manquants > 1 ? "s ne sont pas notés" : " n'est pas noté"}. Le coach s'appuie sur ces notes pour adapter la suite.`, ok: "Terminer" });
+        if (!ok) return;
+      }
+      ctx.store.enregistrerLog({ ...l, termine: true, date: dateISO(), fini: Date.now() });
+      ctx.store.majProfil({ seance_en_cours: null });
+      ctx.toast("Séance enregistrée. Beau travail.");
+      ctx.aller("accueil");
+    },
+    async abandonner(el, e, ctx) {
+      const ok = await ctx.dialogue({ titre: "Abandonner la séance ?", texte: "Elle sera retirée, avec les notes déjà saisies.", ok: "Abandonner", danger: true });
+      if (!ok) return;
+      ctx.store.supprimerLog(ctx.store.profil.seance_en_cours);
+      ctx.store.majProfil({ seance_en_cours: null });
+      ctx.aller("accueil");
+    },
+  },
+};
+
+/** Démarre une séance du programme (ou reprend celle en cours). */
+export async function commencerSeance(ctx, seanceId, { allege = null } = {}) {
+  const { store } = ctx;
+  const prog = ctx.prog();
+  const sem = prog.semaines.find((s) => s.seances.some((se) => se.id === seanceId));
+  const se0 = sem.seances.find((x) => x.id === seanceId);
+  const se = allege ? alleger(se0, allege) : se0;
+  const cours = logEnCours(ctx);
+  if (cours && cours.seance_id === seanceId) return ctx.aller("seance");
+  if (cours) {
+    const ok = await ctx.dialogue({ titre: "Une séance est déjà en cours", texte: `La séance ${cours.code} n'est pas terminée. La remplacer par la séance ${se.code} ?`, ok: "Remplacer", danger: true });
+    if (!ok) return ctx.aller("seance");
+    store.supprimerLog(cours.id);
+  }
+  const l = store.enregistrerLog(nouvelleSeance({ seance: se, semaine: sem.numero, date: dateISO() }));
+  store.majProfil({ seance_en_cours: l.id });
+  ctx.aller("seance");
+  scrollTo(0, 0);
+}

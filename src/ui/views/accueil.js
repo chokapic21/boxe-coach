@@ -1,0 +1,108 @@
+// Accueil volontairement épuré : UNE action principale, la semaine en un coup d'œil, UN conseil.
+import { html } from "../dom.js";
+import { enTete, icone, dateLongue } from "../commun.js";
+import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
+import { conseils, etatSemaine } from "../../domain/coach.js";
+import { raisonAllegement, clubANoter, entreesDuJour } from "../../domain/carnet.js";
+import { ouvrirNote } from "./carnet.js";
+
+const PRIORITE = ["douleur", "trop-dur", "trop-facile", "trop-facile-sans-critere", "sparring", "veille-club", "jour-club"];
+
+/** Le conseil le plus important du moment (un seul). */
+export function conseilPrincipal(liste) {
+  const rang = (c) => { const i = PRIORITE.indexOf(c.id); return i < 0 ? PRIORITE.length : i; };
+  return [...liste].sort((a, b) => rang(a) - rang(b))[0] ?? null;
+}
+
+export const accueil = {
+  rendre(ctx) {
+    const { store } = ctx;
+    const p = store.profil, prog = ctx.prog();
+    const auj = new Date(), isoAuj = dateISO(auj);
+    const sem = prog.semaines[p.semaine - 1];
+    const codeJour = prog.semaine_type.codes[nomJour(auj)];
+    const enCours = p.seance_en_cours && store.logs[p.seance_en_cours] && !store.logs[p.seance_en_cours].termine && !store.logs[p.seance_en_cours].supprime ? store.logs[p.seance_en_cours] : null;
+    const es = etatSemaine(store.logs, p.semaine);
+    const faitesParDate = {};
+    for (const l of Object.values(store.logs)) if (l.termine && !l.supprime) (faitesParDate[l.date] ??= []).push(l.code);
+    const allege = raisonAllegement(store.carnet, auj);
+    const aNoter = clubANoter(store.carnet, p.jours_club, auj, nomJour);
+    const prochaine = ["A", "B", "C"].includes(codeJour) && !es[codeJour] ? codeJour : !es.A ? "A" : !es.B ? "B" : null;
+    const seance = prochaine ? sem.seances.find((s) => s.code === prochaine) : null;
+    const dejaFaite = (faitesParDate[isoAuj] ?? []).length > 0;
+
+    // Une seule carte principale, par ordre de priorité.
+    let carte;
+    if (enCours) {
+      carte = html`<section class="carte-jour">
+        <p class="etiquette">Séance en cours</p>
+        <h2>Séance ${enCours.code} : ${enCours.titre}</h2>
+        <button class="btn principal large" data-action="aller" data-route="seance">Reprendre</button></section>`;
+    } else if (aNoter) {
+      carte = html`<section class="carte-jour">
+        <p class="etiquette">Club ${aNoter === isoAuj ? "aujourd'hui" : "hier"}</p>
+        <h2>Comment s'est passé le cours ?</h2>
+        <p class="discret">30 secondes : intensité, travail du jour, combos appris.</p>
+        <button class="btn principal large" data-action="noter-club" data-date="${aNoter}">Noter le cours</button>
+        <button class="btn lien" data-action="ignorer-club" data-date="${aNoter}">Pas de club finalement</button></section>`;
+    } else if (seance && !dejaFaite && codeJour !== "club") {
+      const prevue = codeJour === prochaine;
+      carte = html`<section class="carte-jour ${prevue ? "" : "calme"}">
+        <p class="etiquette">${prevue ? "Aujourd'hui" : "Jour de repos prévu"}</p>
+        <h2>Séance ${seance.code} : ${seance.titre}</h2>
+        ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? Math.round(seance.duree_estimee_min * 0.8) : seance.duree_estimee_min} min environ</p>
+        <button class="btn ${prevue ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${prevue ? "Commencer" : "La faire quand même"}</button>
+        ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale</button>` : ""}</section>`;
+    } else {
+      const titre = dejaFaite ? "Séance faite. Bravo." : codeJour === "club" ? "Entraînement au club" : "Repos";
+      carte = html`<section class="carte-jour calme">
+        <p class="etiquette">Aujourd'hui</p><h2>${titre}</h2>
+        <p class="discret">${codeJour === "club" ? "Profite du club." : "La récupération fait partie de l'entraînement."}</p></section>`;
+    }
+
+    // Un seul conseil : le plus important.
+    const liste = conseils({ logs: store.logs, profil: p, aujourdhui: auj });
+    if (entreesDuJour(store.carnet, isoAuj).some((e) => e.travaux.includes("sparring"))) liste.push({ id: "sparring", niveau: "alerte", texte: "Sparring aujourd'hui : pas de renforcement lourd (règle de Crawford)." });
+    const conseil = conseilPrincipal(liste.filter((c) => !(enCours && c.id === "veille-club")));
+    const lundi = lundiDe(auj);
+
+    return html`
+      ${enTete(p.prenom ? `Salut ${p.prenom}` : "Ton coach", dateLongue(auj), html`<button class="btn-icone" data-action="aller" data-route="profil" aria-label="Profil">${icone("profil")}</button>`)}
+      ${carte}
+      <section class="bloc">
+        <button class="titre-bloc lien-bloc" data-action="aller" data-route="programme"><h3>Semaine ${p.semaine}/8</h3><span class="discret">${sem.titre} ›</span></button>
+        <div class="semaine">${JOURS.map((j, i) => {
+          const d = ajouterJours(lundi, i), iso = dateISO(d), code = prog.semaine_type.codes[j];
+          const fait = (faitesParDate[iso] ?? []).length > 0;
+          return html`<div class="jour ${iso === isoAuj ? "auj" : ""} ${code ? "c-" + code : ""} ${fait ? "fait" : ""}">
+            <span class="j">${j.slice(0, 3)}</span><span class="n">${d.getDate()}</span><span class="code">${fait ? "✓" : code ? (code === "club" ? "Club" : code) : "·"}</span></div>`;
+        })}</div>
+      </section>
+      ${es.complete ? html`<section class="bloc carte-suite">
+        <h3>Semaine ${p.semaine} terminée</h3>
+        <p class="discret">${sem.critere_validation}</p>
+        <div class="rangee">${p.semaine < 8 ? html`<button class="btn principal" data-action="semaine-suivante">Semaine ${p.semaine + 1}</button>` : ""}
+          <button class="btn secondaire" data-action="refaire-semaine">Refaire</button></div>
+      </section>` : ""}
+      ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}</p>` : ""}`;
+  },
+  actions: {
+    "noter-club"(el, e, ctx) { ouvrirNote(ctx, { date: el.dataset.date }); },
+    "ignorer-club"(el, e, ctx) {
+      ctx.store.enregistrerClub({ id: `c-absent-${el.dataset.date}`, date: el.dataset.date, absent: true, supprime: true, travaux: [], combos: [], cree: Date.now() });
+      ctx.rafraichir();
+    },
+    "semaine-suivante"(el, e, ctx) {
+      ctx.store.majProfil({ semaine: Math.min(8, ctx.store.profil.semaine + 1), semaine_debut: dateISO() });
+      ctx.toast(`Semaine ${ctx.store.profil.semaine} : c'est parti.`);
+      ctx.rafraichir();
+    },
+    async "refaire-semaine"(el, e, ctx) {
+      const ok = await ctx.dialogue({ titre: "Refaire la semaine ?", texte: "Tes séances déjà faites restent dans l'historique. La semaine repart de zéro pour le suivi.", ok: "Refaire" });
+      if (!ok) return;
+      const n = ctx.store.profil.semaine;
+      for (const l of Object.values(ctx.store.logs)) if (l.semaine === n && l.termine && !l.supprime && !l.semaine_archivee) ctx.store.enregistrerLog({ ...l, semaine_archivee: true });
+      ctx.rafraichir();
+    },
+  },
+};

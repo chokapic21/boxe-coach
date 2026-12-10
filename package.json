@@ -1,0 +1,16 @@
+{
+  "name": "boxe-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Coach de boxe anglaise personnel (PWA iPhone)",
+  "scripts": {
+    "donnees": "python3 -I scripts/gen_data.py ../boxe-contenu",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "build": "node scripts/build.mjs",
+    "verifier": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}

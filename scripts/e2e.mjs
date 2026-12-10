@@ -1,0 +1,251 @@
+// Test de bout en bout dans Chrome (taille iPhone) : parcours complet d'une séance.
+// Usage : node scripts/e2e.mjs <url> <dossier captures>
+import { chromium } from "playwright-core";
+const [url, dossier] = process.argv.slice(2);
+const navigateur = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
+const page = await navigateur.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const erreurs = [];
+// Espion de synthèse vocale : on note ce qui est dit au lieu de le prononcer.
+await page.addInitScript(() => {
+  window.__dits = [];
+  if (window.speechSynthesis) {
+    window.speechSynthesis.speak = (u) => { if (u.text.trim()) window.__dits.push(u.text); };
+    window.speechSynthesis.cancel = () => {};
+  }
+});
+page.on("pageerror", (e) => erreurs.push(e.message));
+page.on("console", (m) => m.type() === "error" && !/fonts\.g|ERR_|Failed to load resource/.test(m.text()) && erreurs.push(m.text()));
+const verifier = (cond, msg) => { if (!cond) { throw new Error("ÉCHEC : " + msg); } console.log("ok -", msg); };
+const shot = (n) => page.screenshot({ path: `${dossier}/${n}.png`, fullPage: false });
+
+await page.goto(url);
+await page.waitForSelector(".bienvenue");
+await shot("01-bienvenue");
+verifier(await page.locator(".option.active", { hasText: "Fausse garde" }).count() === 1, "fausse garde par défaut");
+// Club hier et dans 2 jours : aujourd'hui n'est jamais un jour de club, hier doit être noté.
+const NOMS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+const nomDe = (decalage) => { const d = new Date(); d.setDate(d.getDate() + decalage); return NOMS[(d.getDay() + 6) % 7]; };
+await page.click(`[data-cle="jours_club"][data-j="${nomDe(-1)}"]`);
+await page.click(`[data-cle="jours_club"][data-j="${nomDe(2)}"]`);
+verifier(await page.isChecked('[data-m="corde"]') && !(await page.isChecked('[data-m="sac"]')), "matériel : corde oui, sac non");
+await page.click('[data-action="fin-bienvenue"]');
+await page.waitForSelector(".carte-jour");
+await shot("02-accueil");
+verifier(await page.locator(".jour.c-club").count() === 2, "2 jours de club dans la semaine");
+verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 1, "accueil : une seule action, noter le cours d'hier");
+await page.click('[data-action="ignorer-club"]');
+await page.waitForTimeout(150);
+verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 0, "« pas de club finalement » retire le rappel");
+verifier(await page.locator(".conseil").count() <= 1, "un seul conseil à la fois");
+await shot("02b-accueil-simple");
+
+await page.click('#onglets [data-route="programme"]');
+await page.waitForSelector(".grille-mois");
+verifier(await page.locator(".jcal").count() >= 28, "le calendrier du mois s'affiche");
+verifier(await page.locator(".jcal .m.club.prevu").count() >= 1, "les jours de club à venir sont marqués");
+await page.click('[data-action="onglet-prog"][data-o="semaines"]');
+await page.waitForSelector(".semaine-prog.courante");
+await shot("03-programme");
+verifier(await page.locator(".semaine-prog.courante .badge").count() > 0, "les blocs de sac sont marqués « adapté »");
+await page.click('.semaine-prog.courante [data-seance="s1-a"]');
+await page.waitForSelector('[data-action="fatigue"]');
+await shot("04-seance-avant");
+await page.click('[data-action="fatigue"][data-n="3"]');
+const nbBlocs = (await page.locator(".pas i").count()) - 2;
+verifier(nbBlocs === 7, `séance A semaine 1 : 7 exercices (${nbBlocs})`);
+await page.click('[data-action="etape"][data-pas="1"]');
+const notes = [4, 2, 5, 4, 6, 7, 1];
+for (let i = 0; i < nbBlocs; i++) {
+  await page.waitForSelector(`#bloc-${i}`);
+  verifier(await page.locator(".exo").count() === 1, `exercice ${i + 1} seul à l'écran`);
+  if (i === 4) verifier((await page.locator("#bloc-4 .consigne.fort").innerText()).includes("Remplace « Sac de frappe »"), "le sac est remplacé par du shadow");
+  await page.click(`#bloc-${i} [data-action="note"][data-n="${notes[i]}"]`);
+  if (i === 3) {
+    await shot("05-seance-etape");
+    await page.click('#bloc-3 [data-action="chrono-bloc"]');
+    await page.waitForSelector("#calque-chrono .chrono");
+    await page.click('#calque-chrono [data-c="go"]');
+    await page.waitForTimeout(1200);
+    await shot("06-chrono-prep");
+    await page.click('#calque-chrono [data-c="passer"]');
+    await page.waitForTimeout(400);
+    verifier((await page.locator("#calque-chrono .phase").innerText()).startsWith("Round 1/2"), "le chrono passe au round 1");
+    await shot("07-chrono-round");
+    await page.click('#calque-chrono [data-c="passer"]');
+    await page.waitForTimeout(300);
+    verifier((await page.locator("#calque-chrono .phase").innerText()) === "Repos", "puis au repos");
+    await page.click('#calque-chrono [data-c="fermer"]');
+  }
+  if (i === 1) {
+    await page.click('[data-action="etape"][data-pas="-1"]');
+    verifier(await page.locator("#bloc-0").count() === 1, "Précédent ramène à l'exercice d'avant");
+    await page.click('[data-action="etape"][data-pas="1"]');
+  }
+  await page.click('[data-action="etape"][data-pas="1"]');
+}
+await page.waitForSelector('[data-action="terminer"]');
+await page.click('[data-action="critere"]');
+await page.fill('[data-action="commentaire"]', "Jab encore trop lent à revenir <b>test</b>");
+await shot("07b-seance-fin");
+await page.click('[data-action="terminer"]');
+await page.waitForSelector(".carte-jour");
+verifier((await page.locator(".jour.fait").count()) === 1, "séance A cochée dans la semaine");
+await shot("08-accueil-apres");
+
+await page.reload();
+await page.waitForSelector(".carte-jour");
+verifier((await page.locator(".jour.fait").count()) === 1, "les données survivent au rechargement");
+await page.click('#onglets [data-route="programme"]');
+await page.click('[data-action="onglet-prog"][data-o="calendrier"]');
+await page.waitForSelector(".grille-mois");
+verifier(await page.locator(".jcal.auj .m.fait").count() === 1, "calendrier : la séance du jour est marquée faite");
+verifier((await page.locator(".bloc", { hasText: "Aujourd'hui" }).innerText()).includes("Séance A"), "détail du jour : séance A");
+await shot("08b-calendrier");
+
+await page.click('#onglets [data-route="suivi"]');
+await page.waitForSelector(".tuiles");
+verifier(await page.locator(".volume .col").count() === 8, "stats : volume des 8 dernières semaines");
+verifier((await page.locator(".tuile", { hasText: "d'affilée" }).innerText()).startsWith("1"), "stats : 1 semaine active d'affilée");
+verifier(await page.locator(".repartition li").count() >= 3, "stats : répartition du temps par type d'exercice");
+await shot("09a-stats");
+await page.click('[data-action="onglet-suivi"][data-o="historique"]');
+await page.click(".histo summary");
+verifier((await page.locator(".citation").innerText()).includes("<b>test</b>"), "le texte saisi n'est jamais interprété comme du HTML");
+await shot("09-suivi");
+
+await page.click('#onglets [data-route="techniques"]');
+await page.fill(".recherche", "crochet");
+await page.waitForTimeout(100);
+verifier((await page.locator(".liste-tech li").count()) >= 2, "recherche dans la bibliothèque");
+await page.fill(".recherche", "");
+await page.click('.liste-tech [data-route="tech-jab"]');
+await page.waitForSelector(".etapes");
+const txt = await page.locator(".etapes").innerText();
+verifier(!/\{(av|ar)_/.test(txt), "plus de marqueurs de garde dans la fiche");
+verifier(await page.locator("#anim-tech svg .anim-gant.avant").count() === 1, "fiche : l'animation du jab est là");
+const rayons = new Set();
+for (let k = 0; k < 12; k++) { rayons.add(await page.getAttribute("#anim-tech .anim-gant.avant", "r")); await page.waitForTimeout(90); }
+verifier(rayons.size > 2, "l'animation bouge (le gant avant avance vers toi)");
+const gx = Number(await page.getAttribute("#anim-tech .anim-gant.avant", "cx"));
+verifier(gx < 100, "fausse garde : le gant avant est à gauche de l'écran, vu de face");
+await page.click('[data-action="anim-ralenti"]');
+await page.click('[data-action="anim-pause"]');
+verifier((await page.locator('[data-action="anim-pause"]').innerText()) === "Lecture", "pause de l'animation");
+await shot("10-fiche-jab");
+
+await page.click('#onglets [data-route="chrono"]');
+await page.waitForSelector("#zone-chrono .chrono");
+await page.click('[data-action="preset"][data-i="1"]');
+await page.click('details.replie summary >> text=Régler moi-même');
+verifier((await page.locator("#zone-chrono .round").innerText()).startsWith("3 × 3:00"), "preset amateur 3 × 3 min");
+await page.click('[data-action="pas"][data-k="rounds"][data-d="1"]');
+verifier((await page.locator("#zone-chrono .round").innerText()).startsWith("4 × 3:00"), "réglage du nombre de rounds");
+await shot("11-chrono");
+
+await page.click('#onglets [data-route="accueil"]');
+await page.click('[data-route="profil"]');
+await page.click('[data-action="garde"][data-g="orthodoxe"]');
+await page.goto(url + "#tech-jab");
+await page.waitForSelector(".etapes");
+verifier((await page.locator(".resume + p").innerText()).includes("orthodoxe"), "la fiche suit le changement de garde");
+await page.goto(url + "#profil");
+await page.waitForSelector(".choix-garde");
+await shot("12-profil");
+
+// ---------- V2 : carnet du club et coach vocal ----------
+await page.goto(url + "#club");
+await page.waitForSelector('[data-action="nouvelle-note"]');
+await page.click('[data-action="nouvelle-note"]');
+await page.waitForSelector('[data-action="club-intensite"]');
+await page.click('[data-action="club-intensite"][data-n="9"]');
+await page.click('[data-action="club-travail"][data-t="pattes"]');
+await page.click('[data-action="club-travail"][data-t="sparring"]');
+await page.fill("#combo-texte", "1-2 rouler crochet");
+await page.click('[data-action="club-ajout-combo"]');
+await page.fill("#combo-texte", "jab au corps, jab");
+await page.press("#combo-texte", "Enter");
+const oraux = await page.locator(".combos-club small").allInnerTexts();
+verifier(oraux.length === 2 && oraux[0].includes("jab, direct, rouler, crochet"), "combos du club compris : " + oraux.join(" | "));
+await shot("13-carnet-note");
+await page.fill('[data-action="club-notes"]', "Coach : rentrer le menton sur le crochet");
+await page.click('[data-action="club-enregistrer"]');
+await page.waitForSelector(".ligne-club");
+verifier((await page.locator(".ligne-club .intensite").innerText()).startsWith("9"), "cours enregistré dans le carnet");
+await shot("14-carnet-liste");
+
+await page.goto(url + "#accueil");
+await page.waitForSelector(".carte-jour");
+verifier(await page.locator(".conseil").count() <= 2, "accueil sobre après le cours : " + (await page.locator(".conseil").allInnerTexts()).join(" | "));
+await shot("15-accueil-apres-club");
+await page.click('#onglets [data-route="programme"]');
+await page.click('[data-action="onglet-prog"][data-o="semaines"]');
+await page.click('.semaine-prog.courante [data-seance="s1-b"]');
+await page.waitForSelector('[data-action="fatigue"]');
+verifier((await page.locator(".seance-entete .surtitre").innerText()).includes("allégée"), "cours dur → la séance suivante est allégée");
+let alleges = 0;
+while (await page.locator('[data-action="terminer"]').count() === 0) {
+  await page.click('[data-action="etape"][data-pas="1"]');
+  alleges += await page.locator(".exo .type", { hasText: "allégé" }).count();
+}
+verifier(alleges >= 2, `blocs allégés signalés (${alleges})`);
+await page.click('[data-action="abandonner"]');
+await page.click('#dialogue [data-r="1"]');
+
+await page.click('#onglets [data-route="chrono"]');
+await page.waitForSelector("#zone-chrono .chrono");
+await page.click('details.replie summary >> text=Réglages de la voix');
+verifier((await page.locator(".bloc", { hasText: "Coach vocal" }).innerText()).includes("appris au club"), "le coach vocal connaît les combos du club");
+await page.click('[data-action="vocal-rythme"][data-r="rapide"]');
+await page.click('[data-action="vocal-test"]');
+await shot("16-chrono-vocal-reglages");
+await page.evaluate(() => { window.__dits = []; scrollTo(0, 0); });
+await page.click('#zone-chrono [data-c="go"]');
+await page.click('#zone-chrono [data-c="passer"]');
+await page.waitForTimeout(6000);
+const dits = await page.evaluate(() => window.__dits);
+verifier(dits.length >= 1, "la voix annonce des combos pendant le round : " + dits.join(" / "));
+verifier((await page.locator("#zone-chrono .annonce").innerText()).length > 0, "l'annonce s'affiche en grand");
+await shot("17-chrono-annonce");
+await page.click('#zone-chrono [data-c="vocal"]');
+await page.evaluate(() => { window.__dits = []; });
+await page.waitForTimeout(4000);
+verifier((await page.evaluate(() => window.__dits)).length === 0, "voix coupée : plus rien n'est dit");
+await page.click('#zone-chrono [data-c="go"]');
+
+// ---------- V3 : exercices des pros ----------
+await page.goto(url + "#profil");
+await page.click('[data-action="garde"][data-g="fausse-garde"]');
+await page.goto(url + "#techniques");
+await page.click('.segments.biblio [data-route="pros"]');
+await page.waitForSelector(".tech-num.pro");
+verifier(await page.locator(".tech-num.pro").count() === 11, "11 exercices des pros à source solide");
+verifier((await page.locator(".bloc", { hasText: "Retirés" }).innerText()).includes("Le numéro et la défense"), "les 5 exercices retirés sont listés");
+verifier(await page.locator(".regle-pro").count() === 2, "2 règles des pros affichées");
+await shot("18-pros-liste");
+await page.goto(url + "#pro-jab-trois-vitesses");
+await page.waitForSelector(".carte-niveau");
+verifier(await page.locator(".exo:visible").count() === 1, "fiche pro : seul le niveau conseillé est déplié");
+await page.click('details.replie summary >> text=autres niveaux');
+verifier((await page.locator(".exo").nth(1).innerText()).includes("Sans sac : en shadow"), "niveau au sac adapté sans sac");
+verifier((await page.locator(".exo").nth(0).innerText()).includes("main droite revient au menton"), "fausse garde : jab de la main droite");
+await page.goto(url + "#pro-appuis-danses");
+await page.waitForSelector(".carte-niveau");
+for (const note of ["5", "6"]) {
+  await page.click(`[data-action="pro-note"][data-n="${note}"]`);
+  await page.click('[data-action="pro-enregistrer"]');
+  await page.waitForTimeout(150);
+}
+verifier((await page.locator(".niveau-gros").innerText()).startsWith("Niveau 2"), "deux séances ≤ 6/10 → niveau 2 conseillé");
+await shot("19-pro-progression");
+await page.click('[data-action="pro-note"][data-n="9"]');
+await page.click('[data-action="pro-enregistrer"]');
+await page.waitForTimeout(150);
+verifier((await page.locator(".niveau-gros").innerText()).startsWith("Niveau 1"), "9/10 → on redescend");
+await page.goto(url + "#suivi");
+await page.click('[data-action="onglet-suivi"][data-o="progres"]');
+await page.waitForSelector(".tuiles");
+verifier((await page.locator(".bloc", { hasText: "Exercices des pros" }).innerText()).includes("Appuis dansés"), "le suivi montre les exercices des pros pratiqués");
+
+await page.screenshot({ path: `${dossier}/20-suivi-final.png`, fullPage: true });
+verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
+await navigateur.close();

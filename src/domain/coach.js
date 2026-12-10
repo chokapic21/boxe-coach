@@ -1,0 +1,102 @@
+// Le coach : lit l'historique et applique les règles d'adaptation du programme
+// (regles_adaptation dans programme.json) et la règle de progression issue de
+// l'analyse des pros : monter après deux séances à ≤ 6/10, redescendre à 9-10.
+import { JOURS, indexJour, nomJour, lireDate } from "./jours.js";
+
+const TYPES_IGNORES = new Set(["retour_calme"]);
+
+/** Écart moyen (note − cible) d'une séance, sur les blocs notés. null si rien n'est noté. */
+export function ecartSeance(log) {
+  const notes = (log.blocs ?? []).filter((b) => b.note != null && !TYPES_IGNORES.has(b.type));
+  if (!notes.length) return null;
+  return notes.reduce((s, b) => s + (b.note - b.cible), 0) / notes.length;
+}
+
+export function noteMoyenne(log) {
+  const notes = (log.blocs ?? []).filter((b) => b.note != null);
+  if (!notes.length) return null;
+  return notes.reduce((s, b) => s + b.note, 0) / notes.length;
+}
+
+/** Séances terminées, de la plus ancienne à la plus récente. */
+export function seancesTerminees(logs) {
+  return Object.values(logs)
+    .filter((l) => !l.supprime && l.termine)
+    .sort((a, b) => (a.date + a.cree).localeCompare(b.date + b.cree));
+}
+
+/** Réponse à la fatigue notée avant la séance (règle « fatigue »). */
+export function conseilFatigue(fatigue, douleur = false) {
+  if (douleur) return { niveau: "stop", texte: "Douleur articulaire : n'entraîne pas la zone douloureuse. Si la douleur dure plus de quelques jours, consulte un professionnel de santé." };
+  if (fatigue != null && fatigue >= 7) return { niveau: "alerte", texte: "Fatigue élevée : remplace par la séance C (mobilité) ou décale la séance d'un jour." };
+  return null;
+}
+
+/**
+ * Conseils du coach pour l'accueil.
+ * @param {object} p { logs, profil, programme, aujourdhui: Date }
+ * @returns {Array<{id:string, niveau:"info"|"alerte"|"bravo", texte:string, action?:string}>}
+ */
+export function conseils({ logs, profil, aujourdhui }) {
+  const out = [];
+  const faites = seancesTerminees(logs).filter((l) => l.code !== "C");
+  const deux = faites.slice(-2);
+  const ecarts = deux.map(ecartSeance);
+  if (deux.length === 2 && ecarts.every((e) => e != null && e >= 2)) {
+    out.push({ id: "trop-dur", niveau: "alerte", action: "refaire",
+      texte: "Tes deux dernières séances étaient nettement plus dures que prévu. La semaine prochaine, enlève un round et un tour de circuit, ou refais la même semaine." });
+  } else if (deux.length === 2 && ecarts.every((e) => e != null && e <= -2)) {
+    const critere = deux.some((l) => l.critere_valide);
+    out.push(critere
+      ? { id: "trop-facile", niveau: "bravo", texte: "Deux séances nettement plus faciles que prévu et critère technique validé : ajoute un round ou 2 répétitions par exercice. Ne saute pas de semaine." }
+      : { id: "trop-facile-sans-critere", niveau: "info", texte: "Les séances te paraissent faciles. Avant d'en ajouter, valide le critère technique de la semaine." });
+  }
+  const derniere = faites.at(-1);
+  if (derniere?.douleur) {
+    out.push({ id: "douleur", niveau: "alerte", texte: "Tu as signalé une douleur à la dernière séance. Si elle persiste après l'échauffement, arrête l'exercice concerné et consulte si elle dure." });
+  }
+  // Veille de club : pas de séance physique.
+  const club = new Set(profil.jours_club ?? []);
+  const demain = JOURS[(indexJour(aujourdhui) + 1) % 7];
+  if (club.has(demain)) {
+    out.push({ id: "veille-club", niveau: "info", texte: "Club demain : aujourd'hui, préfère la séance technique légère ou la séance C, jamais la séance physique." });
+  }
+  if (club.has(nomJour(aujourdhui))) {
+    out.push({ id: "jour-club", niveau: "info", texte: "Jour de club : pas de renforcement lourd aujourd'hui, garde ton énergie pour le club." });
+  }
+  return out;
+}
+
+/**
+ * Règle de progression par exercice (analyse des pros) :
+ * deux dernières notes ≤ 6 → monter d'un niveau ; dernière note ≥ 9 → redescendre.
+ */
+export function progressionExercice(logs, exerciceId) {
+  const notes = [];
+  for (const l of seancesTerminees(logs)) {
+    for (const b of l.blocs ?? []) if (b.exercice_id === exerciceId && b.note != null) notes.push(b.note);
+  }
+  if (!notes.length) return null;
+  const der = notes.at(-1);
+  if (der >= 9) return { sens: "descendre", texte: `Dernière note ${der}/10 : redescends d'un cran (un round ou quelques répétitions en moins).` };
+  if (notes.length >= 2 && notes.slice(-2).every((n) => n <= 6)) return { sens: "monter", texte: `Deux fois ≤ 6/10 : tu peux monter d'un cran (un round ou 2 répétitions de plus).` };
+  return { sens: "garder", texte: `Dernière note ${der}/10 : garde ce niveau.` };
+}
+
+/** Séances A et B de la semaine du programme faites ? */
+export function etatSemaine(logs, numero) {
+  const faites = seancesTerminees(logs).filter((l) => l.semaine === numero && !l.semaine_archivee);
+  const codes = new Set(faites.map((l) => l.code));
+  return { A: codes.has("A"), B: codes.has("B"), C: codes.has("C"), complete: codes.has("A") && codes.has("B"), critere: faites.some((l) => l.critere_valide) };
+}
+
+/** Statistiques simples pour l'historique. */
+export function stats(logs, aujourdhui = new Date()) {
+  const faites = seancesTerminees(logs);
+  const minutes = faites.reduce((s, l) => s + (l.duree_min ?? 0), 0);
+  const debut7 = new Date(aujourdhui); debut7.setDate(debut7.getDate() - 6); debut7.setHours(0, 0, 0, 0);
+  const semaine = faites.filter((l) => lireDate(l.date) >= debut7).length;
+  const moyennes = faites.map(noteMoyenne).filter((n) => n != null);
+  return { total: faites.length, minutes: Math.round(minutes), cesSeptJours: semaine,
+    difficulteMoyenne: moyennes.length ? Math.round((moyennes.reduce((a, b) => a + b, 0) / moyennes.length) * 10) / 10 : null };
+}

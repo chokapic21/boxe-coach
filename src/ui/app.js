@@ -1,0 +1,153 @@
+// Point d'entrée : charge les données, le stockage, et affiche l'écran demandé dans l'URL (#accueil, #chrono…).
+import programmeBrut from "../data/programme.json";
+import techniquesData from "../data/techniques.json";
+import prosData from "../data/pros.json";
+import { Store, stockageLocal } from "../store/store.js";
+import { distantClaude } from "../store/distant-claude.js";
+import { programmePourProfil } from "../domain/programme.js";
+import { rendreTechnique } from "../domain/garde.js";
+import { reserveAppels } from "../domain/annonces.js";
+import { combosDuClub, raisonAllegement } from "../domain/carnet.js";
+import { carnet, noteClub } from "./views/carnet.js";
+import { prosListe, proFiche } from "./views/pros.js";
+import { html, deleguer } from "./dom.js";
+import { icone } from "./commun.js";
+import { accueil } from "./views/accueil.js";
+import { programme } from "./views/programme.js";
+import { seance, commencerSeance } from "./views/seance.js";
+import { chronoVue } from "./views/chrono.js";
+import { techniques, ficheTechnique } from "./views/techniques.js";
+import { suivi } from "./views/suivi.js";
+import { profil, bienvenue } from "./views/profil.js";
+
+const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe };
+const ONGLETS = [["accueil", "Accueil"], ["programme", "Programme"], ["chrono", "Chrono"], ["techniques", "Biblio"], ["suivi", "Suivi"]];
+const ONGLET_DE = { seance: "programme", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques" };
+
+const store = new Store({ local: stockageLocal() });
+
+let cacheProg = { cle: null, val: null };
+let cacheTech = { garde: null, map: new Map() };
+const ctx = {
+  store, brut: programmeBrut, tech: techniquesData, pros: prosData,
+  prog() {
+    const p = store.profil;
+    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel]);
+    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmePourProfil(programmeBrut, p) };
+    return cacheProg.val;
+  },
+  technique(id) {
+    const g = store.profil.garde;
+    if (cacheTech.garde !== g) cacheTech = { garde: g, map: new Map() };
+    if (!cacheTech.map.has(id)) {
+      const t = techniquesData.techniques.find((x) => x.id === id);
+      cacheTech.map.set(id, t ? rendreTechnique(t, g, techniquesData.gardes) : null);
+    }
+    return cacheTech.map.get(id);
+  },
+  /** Réglages du coach vocal pour un chrono (focus : techniques du bloc en cours). */
+  vocal(focus = []) {
+    const p = store.profil;
+    return {
+      reserve: reserveAppels({ techniques: techniquesData.techniques, semaines: programmeBrut.semaines, semaine: p.semaine, combosClub: combosDuClub(store.carnet), focus }),
+      reglages: { ...p.vocal },
+      variables: techniquesData.gardes[p.garde].variables,
+      surBascule: (actif) => store.majProfil({ vocal: { ...store.profil.vocal, actif } }),
+    };
+  },
+  aller(route) {
+    if (location.hash === `#${route}`) rendre();
+    else location.hash = route;
+  },
+  rafraichir() { rendre({ garderDefilement: true }); },
+  toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.hidden = false; t.classList.add("visible");
+    clearTimeout(t._m); t._m = setTimeout(() => { t.classList.remove("visible"); t.hidden = true; }, 3200);
+  },
+  dialogue({ titre, texte, ok = "OK", annuler = "Annuler", danger = false }) {
+    const d = document.getElementById("dialogue");
+    d.innerHTML = html`<div class="dialogue-boite" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h2 id="dlg-t">${titre}</h2><p>${texte}</p>
+      <div class="rangee"><button class="btn secondaire" data-r="0">${annuler}</button><button class="btn ${danger ? "danger-plein" : "principal"}" data-r="1">${ok}</button></div></div>`.s;
+    d.hidden = false;
+    d.querySelector('[data-r="1"]').focus();
+    return new Promise((resoudre) => {
+      d.onclick = (e) => {
+        const b = e.target.closest("[data-r]");
+        if (!b && e.target !== d) return;
+        d.hidden = true; d.onclick = null;
+        resoudre(b?.dataset.r === "1");
+      };
+    });
+  },
+};
+
+let vueActive = null;
+function routeCourante() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!store.profil.onboarding_fait) return { nom: "bienvenue" };
+  if (h.startsWith("tech-")) return { nom: "fiche", param: h.slice(5) };
+  if (h.startsWith("pro-")) return { nom: "pro", param: h.slice(4) };
+  return { nom: VUES[h] && h !== "bienvenue" ? h : "accueil" };
+}
+
+function rendre({ garderDefilement = false } = {}) {
+  const r = routeCourante();
+  const vue = r.nom === "fiche" ? ficheTechnique : r.nom === "pro" ? proFiche : VUES[r.nom];
+  const y = scrollY;
+  if (vueActive && vueActive !== vue) vueActive.demonter?.();
+  else if (vueActive === vue) vue.demonter?.();
+  vueActive = vue;
+  const main = document.getElementById("vue");
+  // Un réglage modifié ne doit pas refermer la section repliée où il se trouve.
+  const ouverts = garderDefilement ? new Set([...main.querySelectorAll("details[open] > summary")].map((s) => s.textContent)) : new Set();
+  try {
+    main.innerHTML = vue.rendre(ctx, r.param).s;
+    if (ouverts.size) main.querySelectorAll("details > summary").forEach((s) => { if (ouverts.has(s.textContent)) s.parentElement.open = true; });
+  } catch (err) {
+    console.error(err);
+    main.innerHTML = html`<section class="vide"><h2>Oups, cet écran a planté</h2><p>${String(err?.message ?? err)}</p><button class="btn principal" data-action="aller" data-route="accueil">Revenir à l'accueil</button></section>`.s;
+  }
+  vue.monter?.(ctx, r.param);
+  const onglet = r.nom === "fiche" || r.nom === "pro" ? "techniques" : ONGLET_DE[r.nom] ?? r.nom;
+  document.getElementById("onglets").hidden = r.nom === "bienvenue";
+  document.querySelectorAll("#onglets button").forEach((b) => b.setAttribute("aria-current", b.dataset.route === onglet ? "page" : "false"));
+  if (garderDefilement) scrollTo(0, y);
+}
+
+function actionsDe() {
+  return {
+    aller: (el) => { ctx.aller(el.dataset.route); scrollTo(0, 0); },
+    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { allege: el.dataset.normale ? null : raisonAllegement(store.carnet) }),
+    ...(vueActive?.actions ?? {}),
+  };
+}
+
+function demarrer() {
+  document.getElementById("onglets").innerHTML = ONGLETS.map(([id, nom]) => html`<button data-action="aller" data-route="${id}">${icone(id)}<span>${nom}</span></button>`.s).join("");
+  const racine = document.body;
+  const appeler = (el, e) => { const fn = actionsDe()[el.dataset.action]; if (fn) fn(el, e, ctx); };
+  const champ = (el) => ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
+  racine.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-action]");
+    if (el && !champ(el)) appeler(el, e);
+  });
+  racine.addEventListener("change", (e) => {
+    const el = e.target.closest("[data-action]");
+    if (el && champ(el) && (el.type === "checkbox" || el.tagName === "SELECT")) appeler(el, e);
+  });
+  racine.addEventListener("input", (e) => {
+    const el = e.target.closest("[data-action]");
+    if (el && champ(el) && el.type !== "checkbox" && el.tagName !== "SELECT") appeler(el, e);
+  });
+  addEventListener("hashchange", () => { rendre(); scrollTo(0, 0); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("dialogue").hidden) document.getElementById("dialogue").click(); });
+  rendre();
+  // Copie dans le compte Claude quand l'app tourne comme artifact (sinon : local seulement).
+  distantClaude().then((d) => d && store.brancherDistant(d)).then(() => { if (!["chrono", "seance"].includes(routeCourante().nom)) ctx.rafraichir(); }).catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol === "https:" && !globalThis.claude) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
+
+demarrer();

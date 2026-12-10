@@ -1,0 +1,657 @@
+{
+ "source": {
+  "titre": "Entraînements pros (document sourcé du projet)",
+  "url": "https://claude.ai/artifact/PKEtSLE6dBq2VusLHm32QD",
+  "date": "2026-12-10"
+ },
+ "fiabilites": {
+  "solide": "Solide : citation directe du boxeur ou de son coach, média identifié et daté.",
+  "moyen": "Moyen : propos rapportés par un tiers, ou source ancienne sans date précise."
+ },
+ "regle_progression": "Tu montes d'un niveau après deux séances de suite notées 6/10 ou moins, avec une technique propre. À 9 ou 10/10, tu redescends d'un niveau.",
+ "boxeurs": {
+  "davis": {
+   "nom": "Gervonta Davis (coach Calvin Ford)",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "Premier Boxing Champions, « The Fundamentals... With Calvin Ford » (oct. 2020)",
+     "url": "https://www.premierboxingchampions.com/node/31144"
+    }
+   ]
+  },
+  "garcia": {
+   "nom": "Ryan Garcia",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "Men's Health, relayé par AOL (vers avril 2020)",
+     "url": "https://www.aol.com/boxer-ryan-garcia-stays-fighting-174400802.html"
+    },
+    {
+     "titre": "InsideHook, « A Day in the Life of Ryan Garcia » (mars 2022)",
+     "url": "https://www.insidehook.com/style/ryan-garcia-boxing-day-life/amp"
+    }
+   ]
+  },
+  "james": {
+   "nom": "Derrick James (coach de Ryan Garcia)",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "BoxingScene (avril 2024)",
+     "url": "https://www.boxingscene.com/articles/trainer-derrick-james-insists-ryan-garcia-zones-works-hard-gym"
+    }
+   ]
+  },
+  "lomachenko": {
+   "nom": "Vasiliy Lomachenko",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "Sports Illustrated, Greg Bishop (mai 2018)",
+     "url": "https://www.si.com/boxing/2018/05/09/vasiliy-lomachenko-boxing-footwork-dancing-jorge-linares"
+    },
+    {
+     "titre": "ESPN, Mark Kriegel (déc. 2017)",
+     "url": "https://africa.espn.com/boxing/story/_/id/21681715/training-just-piece-puzzle-vasiliy-lomachenko-lomachenko-vs-rigondeaux-espn"
+    }
+   ]
+  },
+  "canelo": {
+   "nom": "Canelo Álvarez",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "Men's Health UK (nov. 2021)",
+     "url": "https://uk.style.yahoo.com/canelo-lvarez-shares-workout-uses-102700836.html"
+    }
+   ]
+  },
+  "crawford": {
+   "nom": "Terence Crawford",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "Boxing News, « Inside Terence Crawford's training camp » (juin 2016)",
+     "url": "https://boxingnewsonline.net/inside-terence-crawfords-training-camp/"
+    }
+   ]
+  },
+  "usyk": {
+   "nom": "Oleksandr Usyk",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "ESPN, James Regan (juillet 2025)",
+     "url": "https://africa.espn.com/boxing/story/_/id/45737495/in-camp-oleksandr-usyk-scenes-boxing-heavyweight-champion"
+    }
+   ]
+  },
+  "inoue": {
+   "nom": "Naoya Inoue",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "Nippon.com (sept. 2019)",
+     "url": "https://www.nippon.com/en/japan-topics/g00734/the-monster-shaking-up-the-world-of-boxing.html"
+    }
+   ]
+  },
+  "pacquiao": {
+   "nom": "Manny Pacquiao",
+   "gaucher": true,
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "Premier Boxing Champions (juillet 2019)",
+     "url": "https://www.premierboxingchampions.com/node/29594"
+    },
+    {
+     "titre": "Sports Illustrated (avril 2015)",
+     "url": "https://www.si.com/boxing/2015/04/08/freddie-roach-training-techniques-manny-pacquaio-floyd-mayweather"
+    }
+   ]
+  },
+  "whitaker": {
+   "nom": "Pernell Whitaker",
+   "gaucher": true,
+   "fiabilite": "moyen",
+   "sources": [
+    {
+     "titre": "Boxing News, « Pernell Whitaker – The Escape Artist » (juillet 2021)",
+     "url": "https://boxingnewsonline.net/pernell-whitaker-the-escape-artist/"
+    }
+   ]
+  },
+  "hopkins": {
+   "nom": "Bernard Hopkins",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "Sports Illustrated (avril 2014)",
+     "url": "https://www.si.com/edge/2014/04/21/bernard-hopkins-boxings-ageless-wonder"
+    },
+    {
+     "titre": "Philadelphia Inquirer (mai 2011)",
+     "url": "https://www.inquirer.com/philly/sports/boxing/20110519_A_fitness_Q___A_with_Bernard_Hopkins.html"
+    }
+   ]
+  },
+  "leonard": {
+   "nom": "Sugar Ray Leonard",
+   "fiabilite": "solide",
+   "sources": [
+    {
+     "titre": "InsideHook (juillet 2021)",
+     "url": "https://www.insidehook.com/article/sports/boxer-sugar-ray-leonard-fighting-shape-age-65"
+    }
+   ]
+  }
+ },
+ "exercices": [
+  {
+   "id": "jab-trois-vitesses",
+   "numero": 2,
+   "nom": "Le jab à trois vitesses",
+   "categorie": "technique",
+   "boxeurs": [
+    "davis"
+   ],
+   "fiabilite": "solide",
+   "origine": "Calvin Ford, coach de Davis : jab normal, jab dur et appuyé, jab très rapide pour préparer un coup puissant.",
+   "niveaux": [
+    {
+     "consigne": "En shadow face au miroir. Un round par vitesse : normal, puis appuyé, puis rapide. Garde haute, la main {av_f} revient au menton.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 120,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    },
+    {
+     "consigne": "Au sac, en alternant les 3 vitesses à ton signal.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 120,
+      "repos_s": 60,
+      "repos_suppose": true
+     },
+     "materiel": [
+      "sac",
+      "gants",
+      "bandes"
+     ],
+     "sans": {
+      "sac": "Sans sac : en shadow, en alternant les 3 vitesses à ton signal, toujours avec le retour de la main au menton."
+     }
+    },
+    {
+     "consigne": "Jab rapide, jab au corps, direct (1, 1 au corps, 2), avec un pas de côté après chaque enchaînement.",
+     "chrono": {
+      "rounds": 4,
+      "round_s": 120,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "pas-de-cote-pivots",
+   "numero": 3,
+   "nom": "Pas de côté et pivots",
+   "categorie": "deplacements",
+   "boxeurs": [
+    "davis"
+   ],
+   "fiabilite": "solide",
+   "origine": "Calvin Ford : pas de côté et pivots pour sortir de l'axe.",
+   "niveaux": [
+    {
+     "consigne": "Au sol, sans frapper : pas avant, arrière, côté, en gardant la distance entre les pieds.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 90,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    },
+    {
+     "consigne": "Jab, pas de côté, puis pivot sur le pied avant ({av_m}), en shadow.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 120,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    },
+    {
+     "consigne": "Même chose au sac, en finissant chaque enchaînement hors de l'axe.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 120,
+      "repos_s": 60,
+      "repos_suppose": true
+     },
+     "materiel": [
+      "sac",
+      "gants",
+      "bandes"
+     ],
+     "sans": {
+      "sac": "Sans sac : en shadow face à un repère au sol, en finissant chaque enchaînement hors de l'axe du repère."
+     }
+    }
+   ]
+  },
+  {
+   "id": "prepa-garcia",
+   "numero": 5,
+   "nom": "Préparation physique à la maison",
+   "categorie": "renforcement",
+   "boxeurs": [
+    "garcia"
+   ],
+   "fiabilite": "solide",
+   "origine": "Le circuit maison présenté par Garcia pour Men's Health.",
+   "niveaux": [
+    {
+     "consigne": "Squat au poids du corps 3 × 10, planche 3 × 20 s, montées de genoux 4 × 10 s. Ni élastique ni Bosu."
+    },
+    {
+     "consigne": "Squat + développé avec élastique léger 3 × 12, planche avec levée de jambe 3 × 6 par côté, pas chassés latéraux 4 × 10 s.",
+     "materiel": [
+      "elastique"
+     ]
+    },
+    {
+     "consigne": "Le circuit complet de Garcia avec élastique (4 × 15). Sans Bosu : montées sur une marche à la place.",
+     "materiel": [
+      "elastique"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "regle-derrick-james",
+   "numero": 7,
+   "nom": "Un geste par semaine (règle Derrick James)",
+   "categorie": "technique",
+   "boxeurs": [
+    "james"
+   ],
+   "fiabilite": "solide",
+   "origine": "Derrick James répète un geste « pas jusqu'à ce qu'il le fasse bien, mais jusqu'à ce qu'il ne puisse plus le faire mal ».",
+   "niveaux": [
+    {
+     "consigne": "Choisis un seul geste pour la semaine (par exemple le jab, ou le retour en garde). Fais-en 50 répétitions lentes et propres à chaque séance avant de l'accélérer."
+    }
+   ]
+  },
+  {
+   "id": "appuis-danses",
+   "numero": 8,
+   "nom": "Appuis dansés",
+   "categorie": "deplacements",
+   "boxeurs": [
+    "lomachenko"
+   ],
+   "fiabilite": "solide",
+   "origine": "Lomachenko a pris des cours de danse traditionnelle pendant 4 ans pour ses appuis.",
+   "niveaux": [
+    {
+     "consigne": "Corde à sauter en variant : pieds joints, pas alternés, petits sauts sur le côté.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 60,
+      "repos_s": 60,
+      "repos_suppose": true
+     },
+     "materiel": [
+      "corde"
+     ],
+     "sans": {
+      "corde": "Sans corde : corde simulée, avec les mêmes variations de pieds."
+     }
+    },
+    {
+     "consigne": "Shadow sans frapper, uniquement des déplacements : avant, arrière, pas de côté, pivots. Reste sur l'avant des pieds.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 120,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    },
+    {
+     "consigne": "Avec un partenaire ou un repère au sol : à chaque signal, tu changes d'angle en 2 pas maximum.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 120,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "coordination-loma",
+   "numero": 9,
+   "nom": "Coordination",
+   "categorie": "coordination",
+   "boxeurs": [
+    "lomachenko"
+   ],
+   "fiabilite": "solide",
+   "origine": "Jonglage, tennis seul, hacky sack : Lomachenko travaille la coordination hors du ring.",
+   "niveaux": [
+    {
+     "consigne": "Jongler avec 2 balles de tennis.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 60,
+      "repos_s": 60,
+      "repos_suppose": true
+     },
+     "materiel": [
+      "balles"
+     ]
+    },
+    {
+     "consigne": "Jongler avec 3 balles, ou lancer une balle de tennis contre un mur et la rattraper main gauche puis main droite.",
+     "materiel": [
+      "balles"
+     ]
+    },
+    {
+     "consigne": "Balle de tennis attachée à une casquette (balle réflexe). Jamais d'apnée.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 60,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "circuit-canelo",
+   "numero": 10,
+   "nom": "Circuit de puissance",
+   "categorie": "renforcement",
+   "boxeurs": [
+    "canelo"
+   ],
+   "fiabilite": "solide",
+   "origine": "Le circuit montré par Canelo et son préparateur Munir Somoya.",
+   "niveaux": [
+    {
+     "consigne": "Montées sur une marche 1 min, mountain climbers mains sur un banc 3 × 20 s, crunch 3 × 10."
+    },
+    {
+     "consigne": "Ajoute les enjambées sur une jambe (30 s par jambe) et la planche creuse (hollow) 3 × 15 s."
+    },
+    {
+     "consigne": "Avec élastique : montées de genoux retenues, poussée rotative en position de garde 2 × 8 par côté.",
+     "materiel": [
+      "elastique"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "circuit-usyk",
+   "numero": 12,
+   "nom": "Circuit d'Usyk simplifié",
+   "categorie": "renforcement",
+   "boxeurs": [
+    "usyk"
+   ],
+   "fiabilite": "solide",
+   "origine": "Séance de force observée au camp d'Usyk : corde, circuits au poids du corps, abdos au médecine-ball.",
+   "niveaux": [
+    {
+     "consigne": "Corde 1 min, 10 squats, 10 abdos, 30 s de repos. 3 tours.",
+     "materiel": [
+      "corde"
+     ],
+     "sans": {
+      "corde": "Sans corde : corde simulée 1 min."
+     }
+    },
+    {
+     "consigne": "Corde 2 min, 15 squats, 8 pompes, 15 abdos. 4 tours.",
+     "materiel": [
+      "corde"
+     ],
+     "sans": {
+      "corde": "Sans corde : corde simulée 2 min."
+     }
+    },
+    {
+     "consigne": "Ajoute un médecine-ball léger (3 kg) lancé contre un mur pendant les abdos.",
+     "materiel": [
+      "corde",
+      "medecine-ball"
+     ],
+     "sans": {
+      "corde": "Sans corde : corde simulée."
+     }
+    }
+   ]
+  },
+  {
+   "id": "retour-main-inoue",
+   "numero": 14,
+   "nom": "Le retour de main d'Inoue",
+   "categorie": "technique",
+   "boxeurs": [
+    "inoue"
+   ],
+   "fiabilite": "solide",
+   "origine": "Le père d'Inoue lui fait ramener la main immédiatement après chaque coup, puis changer de position en se préparant au contre.",
+   "niveaux": [
+    {
+     "consigne": "Devant le miroir, jabs lents (main {av_f}) : vérifie que la main revient au visage avant le coup suivant.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 90,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    },
+    {
+     "consigne": "Jab-direct (main {av_f} puis main {ar_f}), avec le même contrôle du retour.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 90,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    },
+    {
+     "consigne": "Enchaînement de 3 coups, puis 2 pas pour changer d'angle, garde haute.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 120,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "angle-gaucher",
+   "numero": 15,
+   "nom": "L'angle du gaucher",
+   "categorie": "deplacements",
+   "boxeurs": [
+    "pacquiao",
+    "whitaker"
+   ],
+   "fiabilite": "solide",
+   "origine": "Contre un droitier, le gaucher garde son pied avant à l'extérieur du pied avant adverse (Pacquiao) ; Whitaker ressortait par des rotations du buste.",
+   "pour_garde": "fausse-garde",
+   "reserve": "La rotation du buste du niveau 3 vient de Whitaker, dont la source est seulement moyenne. Le reste de l'exercice repose sur la source solide de Pacquiao.",
+   "niveaux": [
+    {
+     "consigne": "Place un repère au sol (l'« adversaire »). En shadow : jab, puis petit pas vers ta {av_f} pour sortir de l'axe.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 90,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    },
+    {
+     "consigne": "Jab, direct de la main {ar_f}, puis pivot sur le pied {av_m} vers la {av_f}.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 90,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    },
+    {
+     "consigne": "Comme le niveau 2, plus une rotation du buste (façon Whitaker) avant de ressortir.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 90,
+      "repos_s": 60,
+      "repos_suppose": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "coordination-hopkins",
+   "numero": 16,
+   "nom": "Coordination à la Hopkins",
+   "categorie": "coordination",
+   "boxeurs": [
+    "hopkins"
+   ],
+   "fiabilite": "solide",
+   "origine": "Hopkins dribblait une balle de tennis en bougeant les pieds.",
+   "niveaux": [
+    {
+     "consigne": "Faire rebondir une balle de tennis au sol en marchant, main droite puis main gauche.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 60,
+      "repos_s": 60,
+      "repos_suppose": true
+     },
+     "materiel": [
+      "balles"
+     ]
+    },
+    {
+     "consigne": "Même chose en pas chassés, en garde.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 60,
+      "repos_s": 60,
+      "repos_suppose": true
+     },
+     "materiel": [
+      "balles"
+     ]
+    },
+    {
+     "consigne": "Dribble d'une main (la main {ar_f}) et jab de l'autre en shadow léger.",
+     "chrono": {
+      "rounds": 3,
+      "round_s": 60,
+      "repos_s": 60,
+      "repos_suppose": true
+     },
+     "materiel": [
+      "balles"
+     ]
+    }
+   ]
+  }
+ ],
+ "regles": [
+  {
+   "id": "crawford",
+   "numero": 11,
+   "nom": "La semaine à la Crawford",
+   "boxeurs": [
+    "crawford"
+   ],
+   "fiabilite": "solide",
+   "texte": "Pas de renforcement lourd le jour du club (sparring ou séance dure), et footing facile si les jambes sont lourdes.",
+   "dans_app": "Le coach te le rappelle les jours de club et quand tu notes du sparring dans le carnet."
+  },
+  {
+   "id": "repos",
+   "numero": 18,
+   "nom": "Récupération",
+   "boxeurs": [
+    "leonard",
+    "pacquiao",
+    "hopkins"
+   ],
+   "fiabilite": "solide",
+   "texte": "Un jour de repos complet par semaine (Leonard, le dimanche). Alléger quand la fatigue est haute (l'équipe de Pacquiao réduisait la charge). Renforcement au poids du corps et à l'élastique plutôt qu'avec des charges lourdes (Hopkins, Mayweather, Leonard).",
+   "dans_app": "Le planning garde des jours de repos, la séance est allégée après un cours dur ou une fatigue notée à 7 ou plus, et les circuits restent au poids du corps."
+  }
+ ],
+ "retires": [
+  {
+   "numero": 1,
+   "nom": "Cardio du matin",
+   "boxeurs": [
+    "mayweather",
+    "garcia",
+    "davis"
+   ]
+  },
+  {
+   "numero": 4,
+   "nom": "Circuit technique façon Mayweather",
+   "boxeurs": [
+    "mayweather"
+   ]
+  },
+  {
+   "numero": 6,
+   "nom": "Gainage et cou",
+   "boxeurs": [
+    "mayweather"
+   ]
+  },
+  {
+   "numero": 13,
+   "nom": "Le numéro et la défense",
+   "boxeurs": [
+    "tyson"
+   ]
+  },
+  {
+   "numero": 17,
+   "nom": "Le miroir en musique",
+   "boxeurs": [
+    "jones"
+   ]
+  }
+ ],
+ "materiel_extra": [
+  {
+   "id": "elastique",
+   "nom": "Élastique de résistance"
+  },
+  {
+   "id": "balles",
+   "nom": "Balles de tennis"
+  },
+  {
+   "id": "medecine-ball",
+   "nom": "Médecine-ball léger"
+  }
+ ]
+}

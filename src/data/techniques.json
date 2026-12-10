@@ -1,0 +1,1359 @@
+{
+  "version": 2,
+  "convention": "Les textes contiennent des marqueurs {av_m}, {av_f}, {ar_m}, {ar_f} à remplacer selon la garde du profil (voir gardes[].variables).",
+  "gardes": {
+    "orthodoxe": {
+      "nom": "Garde orthodoxe",
+      "description": "Pied gauche devant, main droite à l'arrière.",
+      "variables": {
+        "av_m": "gauche",
+        "av_f": "gauche",
+        "ar_m": "droit",
+        "ar_f": "droite"
+      }
+    },
+    "fausse-garde": {
+      "nom": "Fausse garde (garde de gaucher)",
+      "description": "Pied droit devant, main gauche à l'arrière.",
+      "variables": {
+        "av_m": "droit",
+        "av_f": "droite",
+        "ar_m": "gauche",
+        "ar_f": "gauche"
+      }
+    }
+  },
+  "numerotation_coups": {
+    "1": "jab",
+    "2": "direct",
+    "3": "crochet avant",
+    "4": "crochet arrière",
+    "5": "uppercut avant",
+    "6": "uppercut arrière"
+  },
+  "niveaux": {
+    "1": "Fondamental",
+    "2": "Intermédiaire débutant",
+    "3": "Avancé (plus tard)"
+  },
+  "categories": [
+    {
+      "id": "garde",
+      "nom": "Garde et posture",
+      "ordre": 1
+    },
+    {
+      "id": "deplacements",
+      "nom": "Déplacements",
+      "ordre": 2
+    },
+    {
+      "id": "coups",
+      "nom": "Coups",
+      "ordre": 3
+    },
+    {
+      "id": "defense",
+      "nom": "Défense et esquives",
+      "ordre": 4
+    },
+    {
+      "id": "combinaisons",
+      "nom": "Combinaisons",
+      "ordre": 5
+    }
+  ],
+  "techniques": [
+    {
+      "id": "garde-de-base",
+      "nom": "La garde",
+      "categorie": "garde",
+      "niveau": 1,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [],
+      "resume": "La position de base d'où partent tous les coups et toutes les défenses. Une bonne garde protège le menton et le corps tout en gardant l'équilibre.",
+      "execution": [
+        "Pieds écartés à largeur d'épaules, pied {av_m} devant, pied {ar_m} derrière et décalé vers la {ar_f} (comme sur deux rails, pas sur une ligne).",
+        "Pied avant orienté légèrement vers l'intérieur (environ 30°), pied arrière à 45°, talon arrière légèrement décollé.",
+        "Genoux souplement fléchis, poids réparti à peu près 50/50 entre les deux jambes.",
+        "Main avant ({av_f}) à hauteur de la pommette, à une vingtaine de centimètres devant le visage.",
+        "Main arrière ({ar_f}) collée contre la joue ou le menton, coude {ar_m} qui protège les côtes.",
+        "Coudes serrés vers le corps, menton rentré, épaules légèrement montées, regard vers l'adversaire par le haut des yeux."
+      ],
+      "points_cles": [
+        "Menton rentré en permanence",
+        "Coudes près du corps",
+        "Genoux jamais tendus",
+        "Les mains reviennent toujours à la garde après un coup"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Pieds sur une même ligne, ce qui fait perdre l'équilibre sur le côté.",
+          "correction": "Garder un écart latéral d'environ la largeur d'une main entre les deux pieds."
+        },
+        {
+          "erreur": "Jambes tendues et raides.",
+          "correction": "Fléchir légèrement les genoux, comme prêt à sauter."
+        },
+        {
+          "erreur": "Menton levé.",
+          "correction": "Imaginer tenir une balle de tennis entre le menton et la poitrine."
+        },
+        {
+          "erreur": "Mains qui descendent avec la fatigue.",
+          "correction": "Vérifier la garde dans le miroir à chaque fin de round."
+        },
+        {
+          "erreur": "Coudes écartés qui laissent le corps ouvert.",
+          "correction": "Serrer les coudes, comme pour tenir un journal sous chaque bras."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Garde statique au miroir",
+          "consigne": "Tenir la garde 3 × 1 minute, en contrôlant chaque point clé."
+        },
+        {
+          "nom": "Garde en mouvement",
+          "consigne": "Marcher en garde dans la pièce, s'arrêter au signal et vérifier la posture."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "pas-avant-arriere",
+      "nom": "Pas avant et pas arrière",
+      "categorie": "deplacements",
+      "niveau": 1,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "garde-de-base"
+      ],
+      "resume": "Avancer et reculer en gardant sa garde et son équilibre. C'est la base pour se mettre à distance ou s'en sortir.",
+      "execution": [
+        "Pour avancer : pousser avec le pied arrière, le pied avant glisse d'environ 15 à 20 cm, puis le pied arrière suit de la même distance.",
+        "Pour reculer : pousser avec le pied avant, le pied arrière recule en premier, puis le pied avant suit.",
+        "Les pieds rasent le sol, sans sauter ni croiser.",
+        "Après chaque pas, on retrouve exactement la position de garde."
+      ],
+      "points_cles": [
+        "Le pied le plus proche de la direction bouge en premier",
+        "Petits pas",
+        "Ne jamais croiser les pieds",
+        "La tête reste à la même hauteur"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Faire de trop grands pas.",
+          "correction": "Faire des pas courts et rapides : on doit pouvoir frapper à tout moment."
+        },
+        {
+          "erreur": "Rapprocher les pieds jusqu'à les coller.",
+          "correction": "Retrouver l'écart de garde après chaque pas."
+        },
+        {
+          "erreur": "Sauter ou rebondir.",
+          "correction": "Glisser les pieds, le poids reste bas."
+        },
+        {
+          "erreur": "Baisser les mains en se déplaçant.",
+          "correction": "Se filmer : la garde ne doit pas bouger pendant le pas."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Ligne au sol",
+          "consigne": "Utiliser une ligne (scotch, carrelage) : 10 pas avant, 10 pas arrière, 3 séries."
+        },
+        {
+          "nom": "Réaction au signal",
+          "consigne": "Avancer ou reculer au signal sonore du chrono pendant 2 minutes."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "pas-lateraux",
+      "nom": "Pas latéraux",
+      "categorie": "deplacements",
+      "niveau": 1,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "pas-avant-arriere"
+      ],
+      "resume": "Se déplacer vers la gauche ou la droite pour sortir de la ligne d'attaque.",
+      "execution": [
+        "Vers la {av_f} : le pied avant ({av_m}) part en premier, le pied arrière suit.",
+        "Vers la {ar_f} : le pied arrière ({ar_m}) part en premier, le pied avant suit.",
+        "Les pas restent courts, les pieds ne se croisent jamais."
+      ],
+      "points_cles": [
+        "Le pied du côté où l'on va bouge en premier",
+        "Garder l'écart de garde",
+        "Garde haute"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Croiser les pieds.",
+          "correction": "Toujours commencer par le pied du côté du déplacement."
+        },
+        {
+          "erreur": "Se redresser en bougeant.",
+          "correction": "Rester fléchi, comme en garde."
+        },
+        {
+          "erreur": "Regarder ses pieds.",
+          "correction": "Fixer un point devant soi à hauteur des yeux."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Carré de déplacement",
+          "consigne": "Avant, gauche, arrière, droite en boucle pendant 2 minutes."
+        },
+        {
+          "nom": "Shadow en cercle",
+          "consigne": "Tourner autour d'un objet (chaise, sac) dans les deux sens, 1 minute chaque sens."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "pivot",
+      "nom": "Le pivot",
+      "categorie": "deplacements",
+      "niveau": 2,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "pas-lateraux"
+      ],
+      "resume": "Tourner sur le pied avant pour changer d'angle et sortir de l'axe de l'adversaire.",
+      "execution": [
+        "Le poids passe légèrement sur l'avant du pied avant (la plante).",
+        "Le pied arrière balaie le sol vers la {ar_f} en arc de cercle, d'environ un quart de tour.",
+        "Les épaules tournent avec les hanches, la garde reste en place.",
+        "On termine face à la nouvelle direction, en position de garde complète."
+      ],
+      "points_cles": [
+        "Pivoter sur la plante du pied avant, pas sur le talon",
+        "Le quart de tour suffit",
+        "Garde haute pendant toute la rotation"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Pivoter sur le talon.",
+          "correction": "Lever légèrement le talon pour tourner sur l'avant du pied."
+        },
+        {
+          "erreur": "Tourner trop loin et se retrouver de profil.",
+          "correction": "Limiter à un quart de tour et vérifier la garde à l'arrivée."
+        },
+        {
+          "erreur": "Perdre l'équilibre.",
+          "correction": "Garder les genoux fléchis pendant tout le mouvement."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Pivots au miroir",
+          "consigne": "10 pivots vers la {ar_f}, lents, en vérifiant la position d'arrivée, 3 séries."
+        },
+        {
+          "nom": "Jab puis pivot",
+          "consigne": "Jab, pivot, garde. 10 répétitions × 3 séries."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "jab",
+      "nom": "Le jab (1)",
+      "categorie": "coups",
+      "niveau": 1,
+      "numero": 1,
+      "sequence": null,
+      "prerequis": [
+        "garde-de-base"
+      ],
+      "resume": "Coup droit du bras avant. Le coup le plus important de la boxe : il mesure la distance, prépare les combinaisons et gêne l'adversaire.",
+      "execution": [
+        "Depuis la garde, la main avant ({av_f}) part en ligne droite vers la cible.",
+        "Le bras se tend en tournant le poing en fin de course (paume vers le sol).",
+        "L'épaule avant monte pour protéger le menton.",
+        "Petit transfert de poids vers l'avant, le pied avant peut glisser légèrement.",
+        "La main revient par le même chemin, aussi vite qu'elle est partie.",
+        "La main arrière ({ar_f}) reste collée au visage pendant tout le coup."
+      ],
+      "points_cles": [
+        "Aller-retour en ligne droite",
+        "Rotation du poing en fin de course",
+        "Épaule qui protège le menton",
+        "Main arrière immobile au visage"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Armer le coup en reculant la main avant de frapper.",
+          "correction": "Partir directement de la garde, sans élan."
+        },
+        {
+          "erreur": "Laisser retomber la main au retour.",
+          "correction": "Revenir à la pommette, comme si un élastique ramenait le poing."
+        },
+        {
+          "erreur": "Tendre complètement le coude en le verrouillant.",
+          "correction": "Tendre presque entièrement, sans bloquer l'articulation."
+        },
+        {
+          "erreur": "Baisser la main arrière pendant le jab.",
+          "correction": "Garder la main arrière collée à la joue, la vérifier au miroir."
+        },
+        {
+          "erreur": "Pencher le buste en avant pour aller plus loin.",
+          "correction": "Faire un petit pas plutôt que se pencher."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Jab au miroir",
+          "consigne": "3 × 1 minute de jabs lents et propres en contrôlant le retour."
+        },
+        {
+          "nom": "Jab en avançant",
+          "consigne": "Un pas avant + jab, un pas arrière, 3 × 1 minute."
+        },
+        {
+          "nom": "Double jab",
+          "consigne": "Deux jabs rapides de suite, le second un peu plus long."
+        }
+      ],
+      "securite": "Toujours porter des bandes et des gants pour frapper le sac.",
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "direct",
+      "nom": "Le direct du bras arrière (2)",
+      "categorie": "coups",
+      "niveau": 1,
+      "numero": 2,
+      "sequence": null,
+      "prerequis": [
+        "jab"
+      ],
+      "resume": "Coup droit de la main arrière. Le coup le plus puissant parmi les coups droits, grâce à la rotation des hanches.",
+      "execution": [
+        "La main arrière ({ar_f}) part en ligne droite depuis le menton.",
+        "Le pied arrière pivote sur la plante (le talon tourne vers l'extérieur).",
+        "La hanche et l'épaule arrière ({ar_f}s) tournent vers l'avant.",
+        "Le poing tourne paume vers le sol en fin de course, l'épaule arrière protège le menton.",
+        "La main avant ({av_f}) reste au visage pendant le coup.",
+        "Retour rapide à la garde, les hanches reviennent en place."
+      ],
+      "points_cles": [
+        "La puissance vient du pied arrière et des hanches",
+        "Ligne droite depuis le menton",
+        "Main avant qui protège",
+        "Retour immédiat"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Frapper seulement avec le bras.",
+          "correction": "Pivoter le pied arrière comme pour écraser un insecte."
+        },
+        {
+          "erreur": "Baisser la main avant pendant le direct.",
+          "correction": "Garder la main avant à la pommette, elle protège la contre."
+        },
+        {
+          "erreur": "Se pencher trop loin, la tête dépasse le genou avant.",
+          "correction": "La tête reste au-dessus ou derrière le genou avant."
+        },
+        {
+          "erreur": "Lever le coude sur le côté au départ.",
+          "correction": "Le coude reste vers le bas jusqu'à l'extension."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Pivot à vide",
+          "consigne": "Sans frapper, 20 rotations pied arrière + hanche, lentement."
+        },
+        {
+          "nom": "Direct au miroir",
+          "consigne": "3 × 1 minute de directs lents, contrôle de la main avant."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "crochet-avant",
+      "nom": "Le crochet du bras avant (3)",
+      "categorie": "coups",
+      "niveau": 1,
+      "numero": 3,
+      "sequence": null,
+      "prerequis": [
+        "direct"
+      ],
+      "resume": "Coup circulaire court de la main avant, visant le côté de la tête ou le corps. Très efficace à courte distance.",
+      "execution": [
+        "Le poids passe légèrement sur la jambe avant.",
+        "Le bras avant ({av_m}) forme un angle d'environ 90° au coude, coude à hauteur du poing.",
+        "Le pied avant pivote sur la plante, la hanche et l'épaule avant tournent vers la {ar_f}.",
+        "Le poing traverse horizontalement, pouce vers le haut ou paume vers le sol (choisir l'un et s'y tenir avec son coach).",
+        "La main arrière ({ar_f}) reste collée au visage.",
+        "Retour à la garde en ramenant les hanches."
+      ],
+      "points_cles": [
+        "Le bras reste fixe, c'est le corps qui tourne",
+        "Coude à hauteur du poing",
+        "Mouvement court",
+        "Main arrière au visage"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Faire un grand mouvement circulaire en écartant le bras.",
+          "correction": "Garder le bras plié et serré : c'est un coup court."
+        },
+        {
+          "erreur": "Ne tourner que le bras, sans pivoter le pied avant.",
+          "correction": "Pivoter sur la plante du pied avant."
+        },
+        {
+          "erreur": "Dépasser la cible et se retrouver déséquilibré.",
+          "correction": "S'arrêter quand le poing arrive au milieu de sa propre ligne."
+        },
+        {
+          "erreur": "Baisser le coude, ce qui transforme le coup en uppercut raté.",
+          "correction": "Coude et poing à la même hauteur."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Crochet lent au miroir",
+          "consigne": "3 × 1 minute, vérifier l'angle du coude à chaque répétition."
+        },
+        {
+          "nom": "Jab puis crochet",
+          "consigne": "Enchaîner 1-3 lentement pour sentir le transfert de poids."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "crochet-arriere",
+      "nom": "Le crochet du bras arrière (4)",
+      "categorie": "coups",
+      "niveau": 2,
+      "numero": 4,
+      "sequence": null,
+      "prerequis": [
+        "crochet-avant"
+      ],
+      "resume": "Coup circulaire de la main arrière. Puissant mais plus long à arriver : à utiliser en combinaison, rarement seul.",
+      "execution": [
+        "Le pied arrière pivote sur la plante, la hanche arrière ({ar_f}) tourne vers l'avant.",
+        "Le bras arrière ({ar_m}) forme un angle d'environ 90°, coude à hauteur du poing.",
+        "Le poing traverse horizontalement vers la cible.",
+        "La main avant ({av_f}) reste à la pommette.",
+        "Retour à la garde immédiatement."
+      ],
+      "points_cles": [
+        "Rotation complète du pied arrière et des hanches",
+        "Bras fixe et plié",
+        "Main avant au visage"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Armer le coup en reculant le bras, ce qui le rend visible.",
+          "correction": "Partir de la garde sans élan."
+        },
+        {
+          "erreur": "Ouvrir largement le bras.",
+          "correction": "Bras serré, angle de 90°."
+        },
+        {
+          "erreur": "Rester figé après le coup, menton exposé.",
+          "correction": "Revenir à la garde ou enchaîner un crochet avant."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Pivot hanche arrière",
+          "consigne": "20 rotations à vide, contrôle de l'équilibre."
+        },
+        {
+          "nom": "2-3-2 au ralenti",
+          "consigne": "Pour apprendre à revenir et à enchaîner."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "uppercut-avant",
+      "nom": "L'uppercut du bras avant (5)",
+      "categorie": "coups",
+      "niveau": 2,
+      "numero": 5,
+      "sequence": null,
+      "prerequis": [
+        "crochet-avant"
+      ],
+      "resume": "Coup qui monte de bas en haut vers le menton ou le plexus. Coup de courte distance.",
+      "execution": [
+        "Fléchir légèrement les genoux et transférer un peu de poids sur la jambe avant.",
+        "Le poing avant ({av_m}) descend très peu (à hauteur de la poitrine), paume vers soi.",
+        "Pousser sur les jambes et tourner légèrement la hanche avant pour faire monter le poing.",
+        "Le coude reste près du corps, angle du bras autour de 90°.",
+        "Retour à la garde."
+      ],
+      "points_cles": [
+        "Le coup part des jambes",
+        "Le poing ne descend presque pas",
+        "Paume vers soi",
+        "Coup court"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Laisser tomber la main très bas avant de frapper.",
+          "correction": "Descendre à peine : on ne fait pas un lancer de bowling."
+        },
+        {
+          "erreur": "Frapper uniquement avec le bras.",
+          "correction": "Plier et pousser avec les jambes."
+        },
+        {
+          "erreur": "Se pencher en arrière.",
+          "correction": "Garder le buste droit, au-dessus des hanches."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Uppercut lent",
+          "consigne": "3 × 1 minute en alternant fléchir / pousser sur les jambes."
+        },
+        {
+          "nom": "Esquive rotative + uppercut",
+          "consigne": "Plus tard, après avoir appris l'esquive rotative."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "uppercut-arriere",
+      "nom": "L'uppercut du bras arrière (6)",
+      "categorie": "coups",
+      "niveau": 2,
+      "numero": 6,
+      "sequence": null,
+      "prerequis": [
+        "uppercut-avant"
+      ],
+      "resume": "Uppercut de la main arrière, très puissant à courte distance.",
+      "execution": [
+        "Légère flexion des genoux, poids légèrement sur la jambe arrière.",
+        "Le pied arrière pivote, la hanche arrière ({ar_f}) tourne et monte.",
+        "Le poing arrière ({ar_m}) monte vers la cible, paume vers soi, coude près du corps.",
+        "La main avant ({av_f}) reste au visage.",
+        "Retour à la garde."
+      ],
+      "points_cles": [
+        "Pivot du pied arrière",
+        "Hanche qui pousse vers le haut",
+        "Main avant au visage"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Abaisser la main arrière très bas avant de frapper.",
+          "correction": "Partir de la garde, la main descend à peine."
+        },
+        {
+          "erreur": "Laisser la main avant descendre.",
+          "correction": "La main avant ne bouge pas de la pommette."
+        },
+        {
+          "erreur": "Se pencher en avant au-delà du genou avant.",
+          "correction": "Rester centré au-dessus des hanches."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Enchaînement 6-3",
+          "consigne": "Uppercut arrière puis crochet avant, lent, 3 × 1 minute."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "coups-au-corps",
+      "nom": "Les coups au corps",
+      "categorie": "coups",
+      "niveau": 2,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "jab",
+        "direct"
+      ],
+      "resume": "Jab, direct ou crochet portés au plexus ou aux côtes. On fléchit les jambes pour descendre à la bonne hauteur au lieu de baisser le poing.",
+      "execution": [
+        "Fléchir les genoux pour descendre les épaules au niveau de la cible.",
+        "Garder la tête décalée de la ligne centrale (légèrement sur le côté du bras qui frappe).",
+        "Exécuter le coup comme au niveau de la tête.",
+        "Remonter immédiatement en garde ou enchaîner un coup à la tête."
+      ],
+      "points_cles": [
+        "Descendre avec les jambes, pas avec le dos",
+        "Tête décalée",
+        "Revenir vite au niveau de la tête"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Se pencher en avant en courbant le dos.",
+          "correction": "Plier les genoux, le dos reste droit."
+        },
+        {
+          "erreur": "Rester bas trop longtemps.",
+          "correction": "Coup au corps puis remontée immédiate."
+        },
+        {
+          "erreur": "Baisser les deux mains.",
+          "correction": "La main qui ne frappe pas reste au visage."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Corps-tête",
+          "consigne": "Jab au corps puis jab à la tête, 3 × 1 minute."
+        },
+        {
+          "nom": "Flexion contrôlée",
+          "consigne": "10 flexions en garde sans frapper pour trouver la bonne hauteur."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "blocage-couvert",
+      "nom": "Le blocage couvert",
+      "categorie": "defense",
+      "niveau": 1,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "garde-de-base"
+      ],
+      "resume": "Bloquer un coup avec les gants et les avant-bras en resserrant la garde. La première défense à maîtriser.",
+      "execution": [
+        "Contre un crochet à la tête : monter le gant du côté du coup contre la tempe, coude serré.",
+        "Contre un coup droit : resserrer les deux gants devant le visage, coudes serrés.",
+        "Contre un coup au corps : descendre légèrement le coude pour couvrir les côtes, en fléchissant les genoux.",
+        "Garder les yeux ouverts et rester en position de pouvoir répondre."
+      ],
+      "points_cles": [
+        "Petits mouvements",
+        "Yeux ouverts",
+        "Coudes serrés",
+        "Répondre juste après avoir bloqué"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Fermer les yeux ou détourner la tête.",
+          "correction": "S'entraîner avec un partenaire très lentement pour s'habituer."
+        },
+        {
+          "erreur": "Faire de grands gestes pour aller chercher le coup.",
+          "correction": "Le gant reste près de la tête, il ne va pas au-devant du coup."
+        },
+        {
+          "erreur": "Rester couvert sans répondre.",
+          "correction": "Bloquer puis répondre immédiatement par un coup."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow défensif",
+          "consigne": "Au signal, simuler un blocage à gauche, à droite ou au corps, 2 × 2 minutes."
+        },
+        {
+          "nom": "Bloquer-répondre",
+          "consigne": "Avec un partenaire du club, à vitesse lente et contrôlée."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "parade",
+      "nom": "La parade",
+      "categorie": "defense",
+      "niveau": 1,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "garde-de-base",
+        "jab"
+      ],
+      "resume": "Dévier un coup droit avec une petite tape de la main, plutôt que de le subir.",
+      "execution": [
+        "Contre le jab adverse : la main arrière ({ar_f}) donne une petite tape vers l'intérieur au gant qui arrive.",
+        "Le mouvement est court, la main ne dépasse pas l'épaule avant.",
+        "La main revient immédiatement au visage.",
+        "La parade ouvre souvent une réponse avec le jab."
+      ],
+      "points_cles": [
+        "Geste court",
+        "Dévier, pas bloquer",
+        "La main revient tout de suite"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Aller chercher le coup loin devant soi.",
+          "correction": "Attendre que le coup arrive près du visage."
+        },
+        {
+          "erreur": "Faire un geste trop large qui ouvre la garde.",
+          "correction": "La tape est courte, de quelques centimètres."
+        },
+        {
+          "erreur": "Parer en regardant le gant plutôt que l'adversaire.",
+          "correction": "Garder le regard sur le haut du torse adverse."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Parade au partenaire",
+          "consigne": "Le partenaire envoie des jabs lents, on pare 30 fois de chaque main."
+        },
+        {
+          "nom": "Parade + jab",
+          "consigne": "Parer puis répondre jab dans la foulée."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "retrait",
+      "nom": "Le retrait",
+      "categorie": "defense",
+      "niveau": 1,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "pas-avant-arriere"
+      ],
+      "resume": "Éviter un coup en reculant la tête ou en faisant un petit pas arrière, hors de portée.",
+      "execution": [
+        "Pas arrière court pour sortir de la distance, garde haute.",
+        "Ou : transférer le poids sur la jambe arrière en reculant légèrement le buste, sans se cambrer.",
+        "Revenir aussitôt à distance pour répondre (souvent avec un direct)."
+      ],
+      "points_cles": [
+        "Le poids recule, pas seulement la tête",
+        "Mains hautes",
+        "Retour immédiat pour répondre"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Se pencher en arrière en levant le menton.",
+          "correction": "Menton rentré, c'est le poids qui recule."
+        },
+        {
+          "erreur": "Reculer en ligne droite trop longtemps.",
+          "correction": "Combiner avec un pas latéral ou un pivot."
+        },
+        {
+          "erreur": "Baisser les mains en reculant.",
+          "correction": "Garde haute pendant tout le retrait."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Retrait + direct",
+          "consigne": "Simuler le retrait puis répondre avec un direct, 3 × 1 minute."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "esquive-laterale",
+      "nom": "L'esquive latérale (slip)",
+      "categorie": "defense",
+      "niveau": 2,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "garde-de-base",
+        "direct"
+      ],
+      "resume": "Faire passer un coup droit à côté de la tête par une petite rotation du buste.",
+      "execution": [
+        "Contre un jab : tourner légèrement les épaules vers la {ar_f} en fléchissant un peu les genoux, la tête sort à l'extérieur du jab.",
+        "Contre un direct : tourner légèrement vers la {av_f}, la tête passe à l'extérieur.",
+        "La tête ne bouge que de quelques centimètres, juste assez pour sortir de la ligne.",
+        "Les mains restent en garde."
+      ],
+      "points_cles": [
+        "Mouvement des hanches et des genoux, pas du cou",
+        "Quelques centimètres suffisent",
+        "Les yeux restent sur l'adversaire"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Pencher la tête sur le côté sans bouger le corps.",
+          "correction": "Tourner les épaules et fléchir les genoux."
+        },
+        {
+          "erreur": "Esquiver trop loin et perdre l'équilibre.",
+          "correction": "La tête ne dépasse pas le genou."
+        },
+        {
+          "erreur": "Baisser les mains en esquivant.",
+          "correction": "Les gants restent au visage."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Corde tendue",
+          "consigne": "Une corde tendue à hauteur des épaules, on esquive en suivant la corde, 2 × 2 minutes."
+        },
+        {
+          "nom": "Slip + réponse",
+          "consigne": "Esquive vers la {ar_f} puis direct, esquive vers la {av_f} puis crochet avant."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "esquive-rotative",
+      "nom": "L'esquive rotative (rouler sous le coup)",
+      "categorie": "defense",
+      "niveau": 2,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "esquive-laterale"
+      ],
+      "resume": "Passer sous un crochet en fléchissant les genoux et en décrivant un U avec la tête.",
+      "execution": [
+        "Quand le crochet arrive, fléchir les genoux pour descendre (le dos reste droit).",
+        "Déplacer la tête en U sous le coup, d'un côté vers l'autre.",
+        "Remonter de l'autre côté, en garde, prêt à répondre."
+      ],
+      "points_cles": [
+        "Descendre avec les jambes",
+        "Dos droit, regard devant",
+        "Remonter en garde"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Se pencher en avant en courbant le dos.",
+          "correction": "Plier les genoux comme pour un squat."
+        },
+        {
+          "erreur": "Baisser le regard vers le sol.",
+          "correction": "Regarder l'adversaire pendant toute l'esquive."
+        },
+        {
+          "erreur": "Descendre trop bas.",
+          "correction": "Juste assez pour passer sous le coup, à hauteur de l'épaule adverse."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Corde tendue en U",
+          "consigne": "Passer sous la corde en avançant, 2 × 2 minutes."
+        },
+        {
+          "nom": "Esquive + crochet",
+          "consigne": "Esquive rotative puis crochet du côté où l'on remonte."
+        }
+      ],
+      "securite": "Exercice exigeant pour les cuisses : rester en contrôle, sans vitesse au début.",
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-1",
+      "nom": "Double jab (1-1)",
+      "categorie": "combinaisons",
+      "niveau": 1,
+      "numero": null,
+      "sequence": [
+        "1",
+        "1"
+      ],
+      "prerequis": [
+        "jab",
+        "pas-avant-arriere"
+      ],
+      "resume": "Deux jabs enchaînés : le premier mesure ou gêne, le second touche.",
+      "execution": [
+        "Premier jab court et rapide.",
+        "Second jab avec un petit pas avant.",
+        "Retour à la garde."
+      ],
+      "points_cles": [
+        "Le premier jab ne revient pas complètement",
+        "Petit pas sur le second"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Deux jabs identiques et lents.",
+          "correction": "Rythme : un jab rapide, un jab avec le pas."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow 1-1",
+          "consigne": "3 × 1 minute en se déplaçant."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-2",
+      "nom": "Jab-direct (1-2)",
+      "categorie": "combinaisons",
+      "niveau": 1,
+      "numero": null,
+      "sequence": [
+        "1",
+        "2"
+      ],
+      "prerequis": [
+        "jab",
+        "direct"
+      ],
+      "resume": "La combinaison de base de la boxe. Le jab ouvre, le direct frappe.",
+      "execution": [
+        "Jab.",
+        "Pendant que le jab revient, le direct part.",
+        "Retour à la garde, mains hautes."
+      ],
+      "points_cles": [
+        "Le direct part pendant le retour du jab",
+        "Rotation des hanches sur le direct",
+        "Les deux mains reviennent"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Attendre que le jab revienne complètement avant de partir.",
+          "correction": "Les deux coups s'enchaînent comme un 'ta-tac'."
+        },
+        {
+          "erreur": "Baisser la main avant sur le direct.",
+          "correction": "La main avant revient au visage pendant que la main arrière part."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow 1-2",
+          "consigne": "3 × 1 minute, en avançant, en reculant puis sur place."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-1-2",
+      "nom": "Double jab-direct (1-1-2)",
+      "categorie": "combinaisons",
+      "niveau": 1,
+      "numero": null,
+      "sequence": [
+        "1",
+        "1",
+        "2"
+      ],
+      "prerequis": [
+        "combo-1-1",
+        "combo-1-2"
+      ],
+      "resume": "Deux jabs pour avancer puis le direct.",
+      "execution": [
+        "Jab.",
+        "Jab avec un petit pas.",
+        "Direct.",
+        "Retour à la garde ou sortie latérale."
+      ],
+      "points_cles": [
+        "Pas sur le deuxième jab",
+        "Rotation complète sur le direct"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "S'arrêter entre les coups.",
+          "correction": "Travailler lentement puis accélérer progressivement."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow 1-1-2",
+          "consigne": "3 × 1 minute."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-2-3",
+      "nom": "Jab-direct-crochet avant (1-2-3)",
+      "categorie": "combinaisons",
+      "niveau": 1,
+      "numero": null,
+      "sequence": [
+        "1",
+        "2",
+        "3"
+      ],
+      "prerequis": [
+        "combo-1-2",
+        "crochet-avant"
+      ],
+      "resume": "Après le direct, les hanches sont tournées vers la {av_f} : le crochet avant utilise ce retour naturel.",
+      "execution": [
+        "Jab.",
+        "Direct.",
+        "Crochet avant en ramenant les hanches.",
+        "Retour à la garde."
+      ],
+      "points_cles": [
+        "Le crochet utilise le retour des hanches",
+        "Crochet court"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Revenir en garde avant le crochet, ce qui casse le rythme.",
+          "correction": "Enchaîner le crochet directement à partir de la rotation du direct."
+        },
+        {
+          "erreur": "Crochet trop large.",
+          "correction": "Bras plié à 90°."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow 1-2-3",
+          "consigne": "3 × 1 minute, lent puis à vitesse moyenne."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-2-3-2",
+      "nom": "Jab-direct-crochet-direct (1-2-3-2)",
+      "categorie": "combinaisons",
+      "niveau": 2,
+      "numero": null,
+      "sequence": [
+        "1",
+        "2",
+        "3",
+        "2"
+      ],
+      "prerequis": [
+        "combo-1-2-3"
+      ],
+      "resume": "Une combinaison de quatre coups qui alterne les deux mains.",
+      "execution": [
+        "Jab.",
+        "Direct.",
+        "Crochet avant.",
+        "Direct.",
+        "Sortie latérale ou retour en garde."
+      ],
+      "points_cles": [
+        "Alternance main avant, main arrière fluide",
+        "Les hanches pilotent chaque coup"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Perdre la garde en fin de série.",
+          "correction": "Finir par une sortie (pas latéral ou pivot) mains hautes."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow 1-2-3-2",
+          "consigne": "3 × 1 minute."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-2-3-2",
+      "nom": "Direct-crochet-direct (2-3-2)",
+      "categorie": "combinaisons",
+      "niveau": 2,
+      "numero": null,
+      "sequence": [
+        "2",
+        "3",
+        "2"
+      ],
+      "prerequis": [
+        "combo-1-2-3"
+      ],
+      "resume": "Combinaison qui commence par la main arrière, utile en contre.",
+      "execution": [
+        "Direct.",
+        "Crochet avant.",
+        "Direct."
+      ],
+      "points_cles": [
+        "Rotation des hanches d'un côté à l'autre à chaque coup"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Se déséquilibrer vers l'avant sur le premier direct.",
+          "correction": "La tête reste au-dessus du genou avant."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow 2-3-2",
+          "consigne": "3 × 1 minute."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-corps-1",
+      "nom": "Jab au corps-jab à la tête",
+      "categorie": "combinaisons",
+      "niveau": 2,
+      "numero": null,
+      "sequence": [
+        "1 corps",
+        "1"
+      ],
+      "prerequis": [
+        "coups-au-corps"
+      ],
+      "resume": "Faire baisser la garde adverse avec un coup au corps, puis toucher la tête.",
+      "execution": [
+        "Fléchir et jab au corps.",
+        "Remonter et jab à la tête.",
+        "Retour à la garde."
+      ],
+      "points_cles": [
+        "Descendre avec les jambes",
+        "Remonter vite"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Se pencher au lieu de fléchir.",
+          "correction": "Dos droit, genoux fléchis."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow corps-tête",
+          "consigne": "3 × 1 minute."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-2-esquive-2",
+      "nom": "1-2, esquive, direct",
+      "categorie": "combinaisons",
+      "niveau": 2,
+      "numero": null,
+      "sequence": [
+        "1",
+        "2",
+        "esquive",
+        "2"
+      ],
+      "prerequis": [
+        "combo-1-2",
+        "esquive-laterale"
+      ],
+      "resume": "Attaquer, esquiver la réponse adverse, puis contre-attaquer.",
+      "execution": [
+        "Jab-direct.",
+        "Esquive latérale (imaginer le jab adverse).",
+        "Direct en contre."
+      ],
+      "points_cles": [
+        "Défense intégrée à l'attaque",
+        "Les mains restent hautes pendant l'esquive"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Oublier la défense après avoir frappé.",
+          "correction": "Toujours imaginer la réponse adverse."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow attaque-défense",
+          "consigne": "3 × 2 minutes."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-2-pivot",
+      "nom": "1-2 et sortie en pivot",
+      "categorie": "combinaisons",
+      "niveau": 2,
+      "numero": null,
+      "sequence": [
+        "1",
+        "2",
+        "pivot"
+      ],
+      "prerequis": [
+        "combo-1-2",
+        "pivot"
+      ],
+      "resume": "Frapper puis changer d'angle pour ne pas rester devant l'adversaire.",
+      "execution": [
+        "Jab-direct.",
+        "Pivot sur le pied avant.",
+        "Garde, prêt à repartir."
+      ],
+      "points_cles": [
+        "Ne jamais rester en face après une attaque"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Pivoter en baissant les mains.",
+          "correction": "Garde haute pendant le pivot."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow 1-2-pivot",
+          "consigne": "3 × 1 minute."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    }
+  ]
+}
