@@ -24,7 +24,7 @@ export const prosListe = {
   rendre(ctx) {
     const { pros, store } = ctx;
     return html`
-      ${enTete("Bibliothèque", `${pros.exercices.length} exercices tirés de ${Object.keys(pros.boxeurs).length} boxeurs et coachs`)}
+      ${enTete("Apprendre", `${pros.exercices.length} exercices tirés de ${Object.keys(pros.boxeurs).length} boxeurs et coachs`)}
       ${ongletsBiblio("pros")}
       <section class="bloc">
         <p>${pros.regle_progression}</p>

@@ -78,6 +78,10 @@ export const accueil = {
             <span class="j">${j.slice(0, 3)}</span><span class="n">${d.getDate()}</span><span class="code">${fait ? "✓" : code ? (code === "club" ? "Club" : code) : "·"}</span></div>`;
         })}</div>
       </section>
+      <nav class="liste-raccourcis" aria-label="Outils">
+        <button data-action="aller" data-route="chrono"><span class="ico-carre">${icone("chrono")}</span><span><b>Chrono libre</b><small>Rounds et récupération</small></span><span class="chev" aria-hidden="true">›</span></button>
+        <button data-action="aller" data-route="programme"><span class="ico-carre">${icone("programme")}</span><span><b>Programme</b><small>8 semaines et calendrier</small></span><span class="chev" aria-hidden="true">›</span></button>
+      </nav>
       ${es.complete ? html`<section class="bloc carte-suite">
         <h3>Semaine ${p.semaine} terminée</h3>
         <p class="discret">${sem.critere_validation}</p>

@@ -15,7 +15,7 @@ export const techniques = {
     const liste = tech.techniques.map((t) => ctx.technique(t.id)).filter((t) =>
       (filtre.cat === "tout" || t.categorie === filtre.cat) && (!q || sansAccents(`${t.nom} ${t.resume} ${t.numero ?? ""}`).includes(q)));
     return html`
-      ${enTete("Bibliothèque", `${tech.techniques.length} fiches techniques · ${garde.nom}`)}
+      ${enTete("Apprendre", `${tech.techniques.length} fiches techniques · ${garde.nom}`)}
       ${ongletsBiblio("techniques")}
       <section class="bloc collant">
         <input class="recherche" type="search" placeholder="Chercher : jab, esquive, 1-2…" value="${filtre.q}" data-action="chercher" aria-label="Chercher une technique">

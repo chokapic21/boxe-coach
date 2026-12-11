@@ -39,7 +39,8 @@ verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count(
 verifier(await page.locator(".conseil").count() <= 1, "un seul conseil à la fois");
 await shot("02b-accueil-simple");
 
-await page.click('#onglets [data-route="programme"]');
+verifier(await page.locator("#onglets button").count() === 3, "trois onglets : Aujourd'hui, Apprendre, Progrès");
+await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="programme"]');
 await page.waitForSelector(".grille-mois");
 verifier(await page.locator(".jcal").count() >= 28, "le calendrier du mois s'affiche");
 verifier(await page.locator(".jcal .m.club.prevu").count() >= 1, "les jours de club à venir sont marqués");
@@ -95,7 +96,7 @@ await shot("08-accueil-apres");
 await page.reload();
 await page.waitForSelector(".carte-jour");
 verifier((await page.locator(".jour.fait").count()) === 1, "les données survivent au rechargement");
-await page.click('#onglets [data-route="programme"]');
+await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="programme"]');
 await page.click('[data-action="onglet-prog"][data-o="calendrier"]');
 await page.waitForSelector(".grille-mois");
 verifier(await page.locator(".jcal.auj .m.fait").count() === 1, "calendrier : la séance du jour est marquée faite");
@@ -133,7 +134,7 @@ await page.click('[data-action="anim-pause"]');
 verifier((await page.locator('[data-action="anim-pause"]').innerText()) === "Lecture", "pause de l'animation");
 await shot("10-fiche-jab");
 
-await page.click('#onglets [data-route="chrono"]');
+await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="chrono"]');
 await page.waitForSelector("#zone-chrono .chrono");
 await page.click('[data-action="preset"][data-i="1"]');
 await page.click('details.replie summary >> text=Régler moi-même');
@@ -177,7 +178,7 @@ await page.goto(url + "#accueil");
 await page.waitForSelector(".carte-jour");
 verifier(await page.locator(".conseil").count() <= 2, "accueil sobre après le cours : " + (await page.locator(".conseil").allInnerTexts()).join(" | "));
 await shot("15-accueil-apres-club");
-await page.click('#onglets [data-route="programme"]');
+await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="programme"]');
 await page.click('[data-action="onglet-prog"][data-o="semaines"]');
 await page.click('.semaine-prog.courante [data-seance="s1-b"]');
 await page.waitForSelector('[data-action="fatigue"]');
@@ -191,7 +192,7 @@ verifier(alleges >= 2, `blocs allégés signalés (${alleges})`);
 await page.click('[data-action="abandonner"]');
 await page.click('#dialogue [data-r="1"]');
 
-await page.click('#onglets [data-route="chrono"]');
+await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="chrono"]');
 await page.waitForSelector("#zone-chrono .chrono");
 await page.click('details.replie summary >> text=Réglages de la voix');
 verifier((await page.locator(".bloc", { hasText: "Coach vocal" }).innerText()).includes("appris au club"), "le coach vocal connaît les combos du club");
