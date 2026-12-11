@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { videosDe, fichesAvecVideo, urlIntegration, urlYoutube, noteGarde, problemesCatalogue, passagesDe, minutes } from "../src/domain/videos.js";
+import { videosDe, fichesAvecVideo, urlIntegration, urlYoutube, noteGarde, problemesCatalogue, passagesDe, passagesPour, minutes } from "../src/domain/videos.js";
 import { filtrer } from "../src/domain/bibliotheque.js";
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url)));
@@ -56,6 +56,21 @@ test("passages : la vidéo démarre et s'arrête sur le moment utile", () => {
   assert.equal(urlIntegration(v, { debut: 150, fin: null }), "https://www.youtube-nocookie.com/embed/sK-6Ujp3KYY?autoplay=1&playsinline=1&rel=0&start=150");
   assert.equal(minutes(384), "6:24");
   assert.deepEqual(passagesDe({}), []);
+});
+
+test("depuis une fiche, la vidéo ouvre sur le passage de cette fiche", () => {
+  const v = catalogue.videos.find((x) => x.id === "jeffries-defenses");
+  assert.equal(passagesPour(v, "parade")[0].titre, "Parer");
+  assert.equal(passagesPour(v, "retrait")[0].titre, "Se pencher en arrière");
+  assert.equal(passagesPour(v, "esquive-laterale")[0].debut, 183);
+  assert.equal(passagesPour(v, "parade").length, passagesDe(v).length, "les autres passages restent proposés");
+  assert.equal(passagesPour(v, "autre")[0].titre, "Parer");
+});
+
+test("étape 3 : toute la défense et les déplacements ont une vidéo", () => {
+  for (const id of ["parade", "blocage-couvert", "esquive-laterale", "esquive-rotative", "retrait", "pivot", "pas-avant-arriere", "pas-lateraux", "garde-de-base"]) {
+    assert.ok(videosDe(catalogue, id).length, id);
+  }
 });
 
 test("passages incohérents repérés", () => {

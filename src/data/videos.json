@@ -291,6 +291,175 @@
         "date": "2026-12-11",
         "methode": "oembed+titre"
       }
+    },
+    {
+      "id": "jeffries-defenses",
+      "youtube": "ReD58z0jFJM",
+      "titre": "How to Defend Any Punch in Boxing (2026 Update)",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "parade",
+        "blocage-couvert",
+        "esquive-laterale",
+        "esquive-rotative",
+        "retrait"
+      ],
+      "resume": "Les cinq défenses de base comparées : parer, bloquer, esquiver, rouler, se pencher en arrière, avec leurs avantages et leurs limites.",
+      "passages": [
+        {
+          "debut": 59,
+          "fin": 105,
+          "titre": "Parer",
+          "techniques": [
+            "parade"
+          ]
+        },
+        {
+          "debut": 105,
+          "fin": 183,
+          "titre": "Bloquer",
+          "techniques": [
+            "blocage-couvert"
+          ]
+        },
+        {
+          "debut": 183,
+          "fin": 244,
+          "titre": "Esquiver sur le côté",
+          "techniques": [
+            "esquive-laterale"
+          ]
+        },
+        {
+          "debut": 244,
+          "fin": 326,
+          "titre": "Rouler sous le coup",
+          "techniques": [
+            "esquive-rotative"
+          ]
+        },
+        {
+          "debut": 326,
+          "fin": 426,
+          "titre": "Se pencher en arrière",
+          "techniques": [
+            "retrait"
+          ]
+        },
+        {
+          "debut": 426,
+          "fin": null,
+          "titre": "La meilleure défense selon lui"
+        }
+      ],
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-rouler",
+      "youtube": "XIja1S9SXI4",
+      "titre": "How to Roll a Punch in Boxing | Defense 101",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "esquive-rotative"
+      ],
+      "resume": "Rouler sous un coup : garde haute, menton rentré, yeux sur l'adversaire, puis transfert du poids, double rotation et contre.",
+      "passages": [
+        {
+          "debut": 0,
+          "fin": 90,
+          "titre": "Rouler sous le coup"
+        },
+        {
+          "debut": 90,
+          "fin": 111,
+          "titre": "Le transfert du poids"
+        },
+        {
+          "debut": 111,
+          "fin": 155,
+          "titre": "La double rotation"
+        },
+        {
+          "debut": 194,
+          "fin": null,
+          "titre": "Rouler puis contrer"
+        }
+      ],
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-pivot",
+      "youtube": "72M0E5LM92M",
+      "titre": "How To Pivot in Boxing 101 | step by step Tutorial",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "pivot",
+        "combo-1-2-pivot"
+      ],
+      "resume": "Le pivot pas à pas : pourquoi pivoter (sortir de l'axe et retrouver un angle), comment pivoter, puis en avançant.",
+      "passages": [
+        {
+          "debut": 214,
+          "fin": 332,
+          "titre": "Comment pivoter"
+        },
+        {
+          "debut": 193,
+          "fin": 214,
+          "titre": "Pourquoi pivoter"
+        },
+        {
+          "debut": 332,
+          "fin": 374,
+          "titre": "Pivoter en avançant"
+        },
+        {
+          "debut": 413,
+          "fin": 674,
+          "titre": "Le crochet pivot (avancé)"
+        }
+      ],
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-pas-debutant",
+      "youtube": "v0y86288Wt0",
+      "titre": "#1 Boxing Footwork Drill for Beginners",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "pas-avant-arriere",
+        "pas-lateraux"
+      ],
+      "resume": "Un exercice de déplacement pour débutants.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
     }
   ]
 }

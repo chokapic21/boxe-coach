@@ -188,6 +188,13 @@ await page.click('#ecran-jeffries-cross-erreurs .video-vignette');
 verifier((await page.locator("#ecran-jeffries-cross-erreurs iframe").getAttribute("src")).includes("start=384&end=473"), "direct : lecture de la seule démonstration (6:24 à 7:53)");
 await page.locator("#ecran-jeffries-cross-erreurs").scrollIntoViewIfNeeded();
 await shot("10d2-passages");
+await page.goto(url + "#tech-parade");
+await page.waitForSelector(".videos");
+verifier((await page.locator("#ecran-jeffries-defenses").innerText()).includes("Parer · 0:59 à 1:45"), "une vidéo sur 5 défenses ouvre sur la parade dans la fiche Parade");
+await page.goto(url + "#tech-retrait");
+await page.waitForSelector(".videos");
+await page.click("#ecran-jeffries-defenses .video-vignette");
+verifier((await page.locator("#ecran-jeffries-defenses iframe").getAttribute("src")).includes("start=326&end=426"), "… et sur « se pencher en arrière » dans la fiche Retrait");
 await page.goto(url + "#tech-crochet-avant");
 await page.waitForSelector(".videos");
 // Hors connexion : la fiche reste lisible, les vidéos sont annoncées indisponibles.

@@ -34,6 +34,16 @@ export function urlIntegration(v, passage = null) {
 /** Passages d'une vidéo (le premier est lu par défaut) ; [] = vidéo entière. */
 export const passagesDe = (v) => (Array.isArray(v.passages) ? v.passages : []);
 
+/**
+ * Passages vus depuis une fiche : ceux qui concernent cette fiche d'abord
+ * (une vidéo sur les 5 défenses ouvre sur la parade dans la fiche Parade).
+ */
+export function passagesPour(v, ficheId) {
+  const ps = passagesDe(v);
+  const pour = ps.filter((p) => p.techniques?.includes(ficheId));
+  return pour.length ? [...pour, ...ps.filter((p) => !pour.includes(p))] : ps;
+}
+
 /** « 6:24 » */
 export const minutes = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -65,6 +75,7 @@ export function problemesCatalogue(catalogue, idsTechniques) {
     if (!v.titre || !v.chaine || !v.resume) pb.push(`${nom} : titre, chaîne ou résumé manquant`);
     for (const p of passagesDe(v)) {
       if (!(Number.isFinite(p.debut) && p.debut >= 0) || (p.fin != null && !(p.fin > p.debut)) || !p.titre) pb.push(`${nom} : passage incohérent (${p.titre ?? "?"})`);
+      for (const t of p.techniques ?? []) if (!v.techniques.includes(t)) pb.push(`${nom} : le passage « ${p.titre} » vise une fiche que la vidéo ne couvre pas (${t})`);
     }
   }
   for (const [id, c] of Object.entries(catalogue.coachs ?? {})) {

@@ -4,7 +4,7 @@ import { html } from "../dom.js";
 import { enTete } from "../commun.js";
 import { ongletsBiblio } from "./pros.js";
 
-import { videosDe, fichesAvecVideo, urlYoutube, urlVignette, urlIntegration, noteGarde, passagesDe, minutes, LANGUES } from "../../domain/videos.js";
+import { videosDe, fichesAvecVideo, urlYoutube, urlVignette, urlIntegration, noteGarde, passagesDe, passagesPour, minutes, LANGUES } from "../../domain/videos.js";
 import { CATEGORIES, NIVEAUX, categorieDe, filtrer, compterParCategorie, idsDeLaSemaine } from "../../domain/bibliotheque.js";
 
 // État de l'écran (gardé quand on ouvre une fiche puis revient).
@@ -116,7 +116,7 @@ function lire(id, i) {
 function sectionVideos(ctx, id) {
   const vs = videosDe(ctx.videos, id);
   if (!vs.length) return "";
-  for (const v of vs) ctxVideos.set(v.id, v);
+  for (const v of vs) ctxVideos.set(v.id, { ...v, passages: passagesPour(v, id) });
   const enLigne = navigator.onLine !== false;
   // Dans la copie Claude, le lecteur intégré est bloqué : lien seulement.
   const integrable = enLigne && !globalThis.claude;
@@ -127,7 +127,7 @@ function sectionVideos(ctx, id) {
     ${vs.map((v) => {
       const c = ctx.videos.coachs[v.coach];
       const ng = noteGarde(v, garde);
-      const ps = passagesDe(v);
+      const ps = passagesPour(v, id);
       const duree = (p) => (p.fin != null ? `${minutes(p.debut)} à ${minutes(p.fin)}` : `dès ${minutes(p.debut)}`);
       return html`<article class="video">
         ${integrable ? html`<div class="video-ecran" id="ecran-${v.id}"><button class="video-vignette" data-action="video-lire" data-v="${v.id}" data-p="0" aria-label="Lire ${ps.length ? `le passage : ${ps[0].titre}` : "la vidéo"}">
