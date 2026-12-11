@@ -21,8 +21,9 @@ import { suivi } from "./views/suivi.js";
 import { profil, bienvenue } from "./views/profil.js";
 
 const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe };
-const ONGLETS = [["accueil", "Accueil"], ["programme", "Programme"], ["chrono", "Chrono"], ["techniques", "Biblio"], ["suivi", "Suivi"]];
-const ONGLET_DE = { seance: "programme", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques" };
+// Trois espaces (choix du 11 déc.) : Aujourd'hui (séance, chrono, programme), Apprendre (techniques, pros), Progrès (suivi, carnet du club).
+const ONGLETS = [["accueil", "Aujourd'hui", "gant"], ["techniques", "Apprendre", "techniques"], ["suivi", "Progrès", "suivi"]];
+const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques" };
 
 const store = new Store({ local: stockageLocal() });
 
@@ -124,7 +125,7 @@ function actionsDe() {
 }
 
 function demarrer() {
-  document.getElementById("onglets").innerHTML = ONGLETS.map(([id, nom]) => html`<button data-action="aller" data-route="${id}">${icone(id)}<span>${nom}</span></button>`.s).join("");
+  document.getElementById("onglets").innerHTML = ONGLETS.map(([id, nom, ico]) => html`<button data-action="aller" data-route="${id}">${icone(ico)}<span>${nom}</span></button>`.s).join("");
   const racine = document.body;
   const appeler = (el, e) => { const fn = actionsDe()[el.dataset.action]; if (fn) fn(el, e, ctx); };
   const champ = (el) => ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);

@@ -1,5 +1,5 @@
 import { html } from "../dom.js";
-import { enTete, nomBloc, TYPES_BLOC } from "../commun.js";
+import { enTeteRetour, nomBloc, TYPES_BLOC } from "../commun.js";
 import { etatSemaine } from "../../domain/coach.js";
 import { calendrierMois, resumeMois } from "../../domain/calendrier.js";
 import { dateCourte } from "../commun.js";
@@ -69,9 +69,9 @@ export const programme = {
     const onglets = html`<div class="segments biblio">
         <button class="${vue.onglet === "calendrier" ? "active" : ""}" aria-pressed="${vue.onglet === "calendrier"}" data-action="onglet-prog" data-o="calendrier">Calendrier</button>
         <button class="${vue.onglet === "semaines" ? "active" : ""}" aria-pressed="${vue.onglet === "semaines"}" data-action="onglet-prog" data-o="semaines">Les 8 semaines</button></div>`;
-    if (vue.onglet === "calendrier") return html`${enTete("Programme", `Semaine ${p.semaine}/8`)}${onglets}${calendrier(ctx)}`;
+    if (vue.onglet === "calendrier") return html`${enTeteRetour("Programme", `Semaine ${p.semaine}/8`)}${onglets}${calendrier(ctx)}`;
     return html`
-      ${enTete("Programme", "8 semaines en complément du club")}
+      ${enTeteRetour("Programme", "8 semaines en complément du club")}
       ${onglets}
       <details class="replie"><summary>Ta semaine type</summary>
         <ul class="semaine-type">${Object.entries(prog.semaine_type.planning).map(([j, v]) => html`<li class="${v === "Repos" ? "discret" : ""}"><span class="j">${j}</span><span>${v}</span></li>`)}</ul>

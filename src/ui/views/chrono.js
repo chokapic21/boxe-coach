@@ -1,5 +1,5 @@
 import { html } from "../dom.js";
-import { enTete } from "../commun.js";
+import { enTeteRetour } from "../commun.js";
 import { normaliser, mmss } from "../../domain/chrono.js";
 import { ChronoUI } from "../chrono-ui.js";
 import { RYTHMES, enMots, enChiffres } from "../../domain/annonces.js";
@@ -31,7 +31,7 @@ export const chronoVue = {
   rendre(ctx) {
     const c = normaliser(ctx.store.profil.chrono);
     return html`
-      ${enTete("Chrono", "Rounds et récupération")}
+      ${enTeteRetour("Chrono", "Rounds et récupération")}
       <div id="zone-chrono"></div>
       <section class="bloc">
         <div class="puces defile">${PRESETS.map((p, i) => {

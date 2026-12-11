@@ -83,7 +83,7 @@ function historique(ctx) {
 export const suivi = {
   rendre(ctx) {
     return html`
-      ${enTete("Suivi", "Ta progression")}
+      ${enTete("Progrès", "Ta progression")}
       <div class="segments biblio">
         <button class="${vue.onglet === "progres" ? "active" : ""}" aria-pressed="${vue.onglet === "progres"}" data-action="onglet-suivi" data-o="progres">Progrès</button>
         <button class="${vue.onglet === "historique" ? "active" : ""}" aria-pressed="${vue.onglet === "historique"}" data-action="onglet-suivi" data-o="historique">Historique</button>
