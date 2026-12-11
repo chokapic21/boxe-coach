@@ -320,3 +320,16 @@ details.replie[open]>summary::after{content:"－"}
 .biblio-titre{margin:4px 0 6px}.biblio-titre h2{margin:2px 0 4px;font-family:var(--titre);text-transform:uppercase;letter-spacing:.04em;font-size:22px}
 .filtres-niveau{margin:6px 0 12px}
 .tech-num.shadow{background:#22252c;color:#c9d2e3}.tech-num.sac{background:#3a1a14;color:#f0b49e}.tech-num.physique{background:#14283a;color:#9ec9f0}.tech-num.tactique{background:#2a1838;color:#d2b0ef}
+/* Vidéos (V5) */
+.videos .video{margin-top:14px;padding-top:14px;border-top:1px solid var(--trait)}.videos .video:first-of-type{border-top:0;padding-top:0}
+.video-vignette{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--s2);padding:0}
+.video-vignette img{width:100%;height:100%;object-fit:cover;display:block}
+.video-lecture{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--rouge);color:var(--sur-or);display:grid;place-items:center;font-size:26px;padding-left:4px;box-shadow:0 6px 20px -6px #000}
+.video-cadre{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}
+.video-resume{margin:10px 0 2px}
+.video-liens{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.source-video summary{color:var(--doux);font-size:14px;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.source-video p{font-size:14px;margin:4px 0}
+.a-video{font-style:normal;color:var(--rouge);font-size:12px;vertical-align:middle}
+.hors-ligne{margin:8px 0}
+.source-video a{color:var(--rouge)}

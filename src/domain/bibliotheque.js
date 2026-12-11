@@ -47,10 +47,11 @@ function champs(t) {
 /**
  * Filtre et trie les fiches.
  * @param {object[]} fiches techniques (textes déjà adaptés à la garde)
- * @param {{q?:string, categorie?:string|null, niveau?:number|null, ids?:string[]|null}} f
- *   ids : ne garder que ces fiches (par exemple celles de la semaine du programme).
+ * @param {{q?:string, categorie?:string|null, niveau?:number|null, ids?:string[]|null, avec?:Set<string>|null}} f
+ *   ids : ne garder que ces fiches (par exemple celles de la semaine du programme) ;
+ *   avec : idem, pour un second critère (par exemple les fiches qui ont une vidéo).
  */
-export function filtrer(fiches, { q = "", categorie = null, niveau = null, ids = null } = {}) {
+export function filtrer(fiches, { q = "", categorie = null, niveau = null, ids = null, avec = null } = {}) {
   // « 1-2 », « 1 2 » ou « 12 » : on garde les chiffres collés pour trouver les combinaisons.
   const mots = normaliser(q).replace(/(\d)\s*[-–]\s*(?=\d)/g, "$1-").split(/[^a-z0-9-]+/).filter(Boolean);
   const garder = ids ? new Set(ids) : null;
@@ -59,6 +60,7 @@ export function filtrer(fiches, { q = "", categorie = null, niveau = null, ids =
     if (categorie && categorieDe(t) !== categorie) continue;
     if (niveau && t.niveau !== niveau) continue;
     if (garder && !garder.has(t.id)) continue;
+    if (avec && !avec.has(t.id)) continue;
     let score = 0;
     if (mots.length) {
       const c = champs(t);

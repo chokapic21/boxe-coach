@@ -65,3 +65,10 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Recherche sans accents, tous les mots doivent correspondre, le nom passe avant le reste ; mots anglais courants (hook, slip, roll, cross…) ; combinaisons par numéros (« 1-2 »).
 - Écran Apprendre : raccourci « fiches de la semaine du programme », grille des 8 catégories (vides = « Bientôt »), liste par catégorie avec filtre de niveau (Débutant / Intermédiaire / Avancé).
 - Tests : `tests/bibliotheque.test.mjs` ; parcours e2e mis à jour (catégories, recherche, semaine, filtre niveau).
+
+## V5, étape 2 : vidéos (premier lot)
+- `src/data/videos.json` : catalogue tenu à la main. Pour chaque vidéo : id YouTube, titre exact, chaîne, coach, langue, garde filmée, niveau, fiches liées, résumé en français, date et méthode de vérification. Pour chaque coach : sa qualité et un lien qui la prouve.
+- `src/domain/videos.js` : vidéos d'une fiche, adresses (lecteur `youtube-nocookie`, `playsinline`), rappel « inverse les côtés » en fausse garde, contrôle du catalogue (testé).
+- Fiche : vignette d'abord (rien n'est chargé depuis YouTube avant le toucher), lecteur intégré avec `referrerpolicy="strict-origin-when-cross-origin"` (évite l'erreur 153 sur iPhone), lien « Ouvrir dans YouTube », « Pourquoi cette source ? ». Hors connexion : message, le reste de la fiche reste lisible. Dans la copie Claude : lien seulement.
+- Bibliothèque : ▶ sur les fiches qui ont une vidéo, filtre « Avec vidéo ».
+- Avant chaque publication : `node scripts/verifier-videos.mjs` (oEmbed, sans clé ; demande un accès à youtube.com).

@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "regle": "Seulement des vidéos pédagogiques de coachs ou boxeurs dont le parcours est prouvé par une source indépendante. Aucune vidéo n'est copiée : lecture intégrée YouTube (mode confidentialité renforcée) ou lien vers la source.",
+  "methodes": {
+    "oembed+description": "Existence et intégration autorisée vérifiées (oEmbed YouTube) ; contenu vérifié par la description et les chapitres.",
+    "oembed+titre": "Existence et intégration autorisée vérifiées (oEmbed YouTube) ; contenu jugé sur le titre et la chaîne (description non lue)."
+  },
+  "coachs": {
+    "tony-jeffries": {
+      "nom": "Tony Jeffries",
+      "qualite": "Médaillé de bronze olympique en 2008 (Grande-Bretagne, mi-lourds), ancien boxeur professionnel, entraîneur.",
+      "preuve": "https://www.olympedia.org/athletes/112891"
+    },
+    "ricky-hatton": {
+      "nom": "Ricky Hatton",
+      "qualite": "Ancien champion du monde professionnel (super-légers), réputé pour son travail au corps.",
+      "preuve": "https://en.wikipedia.org/wiki/Ricky_Hatton"
+    }
+  },
+  "videos": [
+    {
+      "id": "jeffries-jab-basics", "youtube": "odM78vAS86M",
+      "titre": "Boxing Basics with Tony Jeffries: How to throw a jab | SANABUL", "chaine": "Sanabul", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 1, "techniques": ["jab"],
+      "resume": "Le jab pas à pas : position du corps et des pieds, extension du bras, puis exercices.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+description" }
+    },
+    {
+      "id": "jeffries-cross-basics", "youtube": "4ps3eNnnGCM",
+      "titre": "Boxing Basics with Tony Jeffries: How to throw a cross punch | SANABUL", "chaine": "Sanabul", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 1, "techniques": ["direct"],
+      "resume": "Les bases du direct du bras arrière, dans la même série que le jab.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+titre" }
+    },
+    {
+      "id": "jeffries-cross-erreurs", "youtube": "sK-6Ujp3KYY",
+      "titre": "How to Throw the Perfect Cross (Right Hand / 2) in Boxing", "chaine": "Tony Jeffries", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 1, "techniques": ["direct"],
+      "resume": "Les erreurs fréquentes sur le direct, puis la bonne forme et les petits détails qui changent tout.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+description" }
+    },
+    {
+      "id": "jeffries-un-deux", "youtube": "vyTaKpylOcU",
+      "titre": "How to Throw a 1 - 2 / Jab - Cross in Boxing", "chaine": "Tony Jeffries", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 1, "techniques": ["combo-1-2"],
+      "resume": "Enchaîner le jab et le direct.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+titre" }
+    },
+    {
+      "id": "jeffries-hook-basics", "youtube": "UFVDcNDnpoU",
+      "titre": "Boxing Basics with Tony Jeffries: How to throw a hook punch | SANABUL", "chaine": "Sanabul", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 1, "techniques": ["crochet-avant"],
+      "resume": "Les bases du crochet, dans la même série que le jab et le direct.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+titre" }
+    },
+    {
+      "id": "jeffries-hook-pouce", "youtube": "0gtMKaCJ5I8",
+      "titre": "The Correct Way To Throw HOOKS in BOXING | Thumb Up or Thumb In", "chaine": "Tony Jeffries", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 2, "techniques": ["crochet-avant"],
+      "resume": "Un détail du crochet avant : pouce vers le haut ou vers soi, et le point le plus important à retenir.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+description" }
+    },
+    {
+      "id": "jeffries-uppercut-avant", "youtube": "zl2bZwxM_ws",
+      "titre": "How to Throw Lead Uppercut in Boxing", "chaine": "Tony Jeffries", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 2, "techniques": ["uppercut-avant"],
+      "resume": "Préparer l'uppercut avant, les erreurs fréquentes, d'où vient la puissance, puis son usage en contre et en feinte.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+description" }
+    },
+    {
+      "id": "jeffries-uppercut-arriere", "youtube": "iInkodqd5pE",
+      "titre": "How to Throw the Rear Uppercut in Boxing | 3 Range", "chaine": "Tony Jeffries", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 2, "techniques": ["uppercut-arriere"],
+      "resume": "L'uppercut arrière à trois distances (longue, moyenne, courte) et quand utiliser chacune.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+description" }
+    },
+    {
+      "id": "jeffries-corps", "youtube": "znheZoziNnE",
+      "titre": "How to throw the PERFECT body shot in boxing (and land it)", "chaine": "Tony Jeffries", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 2, "techniques": ["coups-au-corps"],
+      "resume": "Frapper au corps et réussir à toucher.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+titre" }
+    },
+    {
+      "id": "hatton-corps", "youtube": "2Tas9VC5QcY",
+      "titre": "How to Throw a Bodyshot | Ricky Hatton Masterclass | Boxing for Beginners", "chaine": "Sky Sports Boxing", "coach": "ricky-hatton",
+      "langue": "en", "garde_montree": "orthodoxe", "niveau": 1, "techniques": ["coups-au-corps"],
+      "resume": "Leçon de Ricky Hatton sur le coup au corps, pour débutants (chaîne officielle Sky Sports).",
+      "verification": { "date": "2026-12-11", "methode": "oembed+titre" }
+    },
+    {
+      "id": "jeffries-gardes", "youtube": "g3Wl2XJMKzc",
+      "titre": "Boxing Basics with Tony Jeffries: South paw vs Orthodox boxing stance | SANABUL", "chaine": "Sanabul", "coach": "tony-jeffries",
+      "langue": "en", "garde_montree": "les-deux", "niveau": 1, "techniques": ["garde-de-base"],
+      "resume": "Garde orthodoxe et fausse garde (southpaw) : laquelle choisir et ce qui change.",
+      "verification": { "date": "2026-12-11", "methode": "oembed+titre" }
+    }
+  ]
+}

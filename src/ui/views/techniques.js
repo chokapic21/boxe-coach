@@ -4,10 +4,11 @@ import { html } from "../dom.js";
 import { enTete } from "../commun.js";
 import { ongletsBiblio } from "./pros.js";
 
+import { videosDe, fichesAvecVideo, urlYoutube, urlVignette, urlIntegration, noteGarde, LANGUES } from "../../domain/videos.js";
 import { CATEGORIES, NIVEAUX, categorieDe, filtrer, compterParCategorie, idsDeLaSemaine } from "../../domain/bibliotheque.js";
 
 // État de l'écran (gardé quand on ouvre une fiche puis revient).
-const vue = { cat: null, q: "", niveau: null, semaine: false };
+const vue = { cat: null, q: "", niveau: null, semaine: false, video: false };
 const CAT = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
 const toutes = (ctx) => ctx.tech.techniques.map((t) => ctx.technique(t.id));
@@ -29,6 +30,7 @@ export const techniques = {
     "biblio-cat"(el, e, ctx) { Object.assign(vue, { cat: el.dataset.c, niveau: null, semaine: false }); ctx.rafraichir(); scrollTo(0, 0); },
     "biblio-semaine"(el, e, ctx) { Object.assign(vue, { cat: null, niveau: null, semaine: true }); ctx.rafraichir(); scrollTo(0, 0); },
     "biblio-accueil"(el, e, ctx) { Object.assign(vue, { cat: null, q: "", niveau: null, semaine: false }); ctx.rafraichir(); scrollTo(0, 0); },
+    "biblio-video"(el, e, ctx) { vue.video = !vue.video; document.getElementById("zone-biblio").innerHTML = zone(ctx).s; },
     "biblio-niveau"(el, e, ctx) { vue.niveau = el.dataset.n ? Number(el.dataset.n) : null; document.getElementById("zone-biblio").innerHTML = zone(ctx).s; },
     chercher(el, e, ctx) {
       vue.q = el.value;
@@ -44,8 +46,9 @@ function zone(ctx) {
   if (!q && !vue.cat && !vue.semaine) return accueilBiblio(ctx);
   const semaine = ctx.store.profil.semaine;
   const base = { q, categorie: q ? null : vue.cat, ids: !q && vue.semaine ? idsDeLaSemaine(ctx.brut.semaines, semaine) : null };
+  const avecVideo = fichesAvecVideo(ctx.videos);
   const sansNiveau = filtrer(toutes(ctx), base);
-  const liste = vue.niveau ? filtrer(sansNiveau, { niveau: vue.niveau }) : sansNiveau;
+  const liste = filtrer(sansNiveau, { niveau: vue.niveau, avec: vue.video ? avecVideo : null });
   const niveaux = [...new Set(sansNiveau.map((t) => t.niveau))].sort();
   const titre = q ? `${liste.length} résultat${liste.length > 1 ? "s" : ""}` : vue.semaine ? `Semaine ${semaine} du programme` : CAT[vue.cat].nom;
   return html`
@@ -54,11 +57,12 @@ function zone(ctx) {
       <h2>${titre}</h2>
       ${!q && vue.cat ? html`<p class="discret petit">${CAT[vue.cat].texte}</p>` : ""}
     </div>
-    ${niveaux.length > 1 ? html`<div class="puces filtres-niveau" role="group" aria-label="Niveau">
-      <button class="puce ${!vue.niveau ? "active" : ""}" aria-pressed="${!vue.niveau}" data-action="biblio-niveau" data-n="">Tous</button>
-      ${niveaux.map((n) => html`<button class="puce ${vue.niveau === n ? "active" : ""}" aria-pressed="${vue.niveau === n}" data-action="biblio-niveau" data-n="${n}">${NIVEAUX[n]}</button>`)}
-    </div>` : ""}
-    ${listeTech(liste, ctx)}`;
+    <div class="puces filtres-niveau" role="group" aria-label="Filtres">
+      ${niveaux.length > 1 ? html`<button class="puce ${!vue.niveau ? "active" : ""}" aria-pressed="${!vue.niveau}" data-action="biblio-niveau" data-n="">Tous</button>
+      ${niveaux.map((n) => html`<button class="puce ${vue.niveau === n ? "active" : ""}" aria-pressed="${vue.niveau === n}" data-action="biblio-niveau" data-n="${n}">${NIVEAUX[n]}</button>`)}` : ""}
+      ${sansNiveau.some((t) => avecVideo.has(t.id)) ? html`<button class="puce ${vue.video ? "active" : ""}" aria-pressed="${vue.video}" data-action="biblio-video">▶ Avec vidéo</button>` : ""}
+    </div>
+    ${listeTech(liste, ctx, avecVideo)}`;
 }
 
 function accueilBiblio(ctx) {
@@ -77,16 +81,51 @@ function accueilBiblio(ctx) {
       </button></li>`)}</ul>`;
 }
 
-function listeTech(liste, ctx) {
+function listeTech(liste, ctx, avecVideo = new Set()) {
   if (!liste.length) return html`<p class="vide-ligne">Aucune technique ne correspond.</p>`;
   return html`<ul class="liste-tech">${liste.map((t) => html`<li><button data-action="aller" data-route="tech-${t.id}">
     <span class="tech-num ${categorieDe(t)} ${t.sequence ? "seq" : ""}">${t.numero ?? (t.sequence ? t.sequence.map((n) => n.replace(" corps", "c").replace("esquive", "E").replace("pivot", "P")).join("-") : CAT[categorieDe(t)].lettre)}</span>
-    <span class="txt"><b>${t.nom}</b><small>${t.resume}</small></span>
+    <span class="txt"><b>${t.nom}${avecVideo.has(t.id) ? html` <i class="a-video" title="Vidéo disponible">▶</i>` : ""}</b><small>${t.resume}</small></span>
     <span class="niv" title="${NIVEAUX[t.niveau] ?? ""}">${"●".repeat(t.niveau)}${"○".repeat(3 - t.niveau)}</span>
   </button></li>`)}</ul>`;
 }
 
 let anim = null;
+const ctxVideos = new Map();
+
+/** Vidéos de la fiche : vignette d'abord (rien n'est chargé depuis YouTube avant le toucher). */
+function sectionVideos(ctx, id) {
+  const vs = videosDe(ctx.videos, id);
+  if (!vs.length) return "";
+  for (const v of vs) ctxVideos.set(v.id, v);
+  const enLigne = navigator.onLine !== false;
+  // Dans la copie Claude, le lecteur intégré est bloqué : lien seulement.
+  const integrable = enLigne && !globalThis.claude;
+  const garde = ctx.store.profil.garde;
+  return html`<section class="bloc videos">
+    <h3>Vidéo${vs.length > 1 ? "s" : ""} de démonstration</h3>
+    ${enLigne ? "" : html`<p class="conseil info hors-ligne">Pas de connexion : les vidéos reviendront avec Internet. Tout le reste de la fiche marche hors connexion.</p>`}
+    ${vs.map((v) => {
+      const c = ctx.videos.coachs[v.coach];
+      const ng = noteGarde(v, garde);
+      return html`<article class="video">
+        ${integrable ? html`<button class="video-vignette" data-action="video-lire" data-v="${v.id}" aria-label="Lire la vidéo : ${v.titre}">
+          <img src="${urlVignette(v)}" alt="" loading="lazy" onerror="this.remove()"><span class="video-lecture" aria-hidden="true">▶</span>
+        </button>` : ""}
+        <p class="video-resume">${v.resume}</p>
+        <p class="discret petit">${c.nom} · ${LANGUES[v.langue]}${v.niveau > 1 ? " · pour aller plus loin" : ""}</p>
+        ${ng ? html`<p class="discret petit">${ng}</p>` : ""}
+        <div class="video-liens">
+          ${enLigne ? html`<a class="btn lien" href="${urlYoutube(v)}" target="_blank" rel="noopener">Ouvrir dans YouTube</a>` : ""}
+          <details class="source-video"><summary>Pourquoi cette source ?</summary>
+            <p>${c.qualite} <a href="${c.preuve}" target="_blank" rel="noopener">Preuve</a></p>
+            <p class="discret petit">« ${v.titre} », chaîne ${v.chaine}. Vérifiée le ${v.verification.date.split("-").reverse().join("/")} : ${ctx.videos.methodes[v.verification.methode]}</p>
+          </details>
+        </div>
+      </article>`;
+    })}
+  </section>`;
+}
 
 export const ficheTechnique = {
   rendre(ctx, id) {
@@ -102,6 +141,7 @@ export const ficheTechnique = {
         ${t.sequence ? html`<p class="sequence">${t.sequence.map((n) => html`<span>${n}</span>`)}</p>` : ""}
         ${semaines.length ? html`<p class="discret petit">Au programme en semaine ${semaines.join(", ")}.</p>` : ""}
       </section>
+      ${sectionVideos(ctx, id)}
       <section class="bloc anim-bloc">
         <div id="anim-tech" class="anim"></div>
         <div class="rangee anim-commandes">
@@ -129,6 +169,15 @@ export const ficheTechnique = {
   demonter() { anim?.detruire(); anim = null; },
   actions: {
     retour(el, e, ctx) { history.length > 1 ? history.back() : ctx.aller("techniques"); },
+    "video-lire"(el) {
+      const v = ctxVideos.get(el.dataset.v);
+      if (!v) return;
+      const cadre = document.createElement("iframe");
+      Object.assign(cadre, { src: urlIntegration(v), title: v.titre, allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
+      cadre.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+      cadre.className = "video-cadre";
+      el.replaceWith(cadre);
+    },
     "anim-pause"(el) { if (anim) el.textContent = anim.basculer() ? "Pause" : "Lecture"; },
     "anim-ralenti"(el) {
       if (!anim) return;

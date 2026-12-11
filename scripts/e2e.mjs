@@ -153,6 +153,44 @@ await page.click('[data-action="anim-pause"]');
 verifier((await page.locator('[data-action="anim-pause"]').innerText()) === "Lecture", "pause de l'animation");
 await shot("10-fiche-jab");
 
+// ---------- V5 étape 2 : vidéos ----------
+// YouTube n'est pas joignable depuis la machine de test : on répond à sa place (vignette et lecteur factices).
+await page.route(/i\.ytimg\.com|youtube-nocookie\.com/, (r) => r.request().resourceType() === "image"
+  ? r.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#333"/></svg>' })
+  : r.fulfill({ status: 200, contentType: "text/html", body: "<body style='background:#000;color:#fff'>lecteur YouTube</body>" }));
+await page.goto(url + "#tech-crochet-avant");
+await page.waitForSelector(".videos");
+verifier(await page.locator(".videos .video").count() === 2, "fiche crochet avant : 2 vidéos");
+verifier(await page.locator("iframe").count() === 0, "rien n'est chargé depuis YouTube avant de toucher la vidéo");
+verifier((await page.locator(".videos").innerText()).includes("inverse les côtés"), "rappel fausse garde sous la vidéo filmée en orthodoxe");
+verifier(await page.locator('.videos a[href="https://www.youtube.com/watch?v=UFVDcNDnpoU"]').count() === 1, "lien « Ouvrir dans YouTube » vers la source");
+await page.click('.videos summary >> text=Pourquoi cette source');
+verifier((await page.locator(".source-video[open]").innerText()).includes("Médaillé de bronze olympique"), "la source du coach est expliquée");
+await page.locator(".videos").scrollIntoViewIfNeeded();
+await shot("10c-fiche-videos");
+await page.click('.video-vignette >> nth=0');
+const cadre = page.locator("iframe.video-cadre");
+verifier(await cadre.count() === 1, "toucher la vignette lance le lecteur intégré");
+const src = await cadre.getAttribute("src");
+verifier(src.startsWith("https://www.youtube-nocookie.com/embed/UFVDcNDnpoU") && src.includes("playsinline=1"), "lecteur sans cookies, lecture dans la page sur iPhone");
+verifier(await cadre.getAttribute("referrerpolicy") === "strict-origin-when-cross-origin", "le lecteur s'identifie auprès de YouTube (évite l'erreur 153 sur iPhone)");
+await shot("10d-video-lecteur");
+// Hors connexion : la fiche reste lisible, les vidéos sont annoncées indisponibles.
+await page.context().setOffline(true);
+await page.waitForSelector(".hors-ligne");
+verifier(await page.locator(".video-vignette, iframe").count() === 0, "hors connexion : pas de lecteur");
+verifier(await page.locator(".etapes li").count() >= 4 && await page.locator("#anim-tech svg").count() === 1, "hors connexion : étapes et animation toujours là");
+await shot("10e-hors-ligne");
+await page.context().setOffline(false);
+await page.waitForSelector(".video-vignette");
+verifier(await page.locator(".hors-ligne").count() === 0, "la connexion revient : les vidéos aussi");
+await page.goto(url + "#techniques");
+await page.click('[data-action="biblio-accueil"]').catch(() => {});
+await page.click('.cat-tuile[data-c="coups"]');
+await page.click('[data-action="biblio-video"]');
+verifier(await page.locator(".liste-tech li").count() === 6, "filtre « avec vidéo » : 6 coups sur 7");
+await page.click('[data-action="biblio-video"]');
+
 await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="chrono"]');
 await page.waitForSelector("#zone-chrono .chrono");
 await page.click('[data-action="preset"][data-i="1"]');

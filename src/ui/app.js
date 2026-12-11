@@ -2,6 +2,7 @@
 import programmeBrut from "../data/programme.json";
 import techniquesData from "../data/techniques.json";
 import prosData from "../data/pros.json";
+import videosData from "../data/videos.json";
 import { Store, stockageLocal } from "../store/store.js";
 import { distantClaude } from "../store/distant-claude.js";
 import { programmePourProfil } from "../domain/programme.js";
@@ -30,7 +31,7 @@ const store = new Store({ local: stockageLocal() });
 let cacheProg = { cle: null, val: null };
 let cacheTech = { garde: null, map: new Map() };
 const ctx = {
-  store, brut: programmeBrut, tech: techniquesData, pros: prosData,
+  store, brut: programmeBrut, tech: techniquesData, pros: prosData, videos: videosData,
   prog() {
     const p = store.profil;
     const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel]);
@@ -142,6 +143,10 @@ function demarrer() {
     if (el && champ(el) && el.type !== "checkbox" && el.type !== "file" && el.tagName !== "SELECT") appeler(el, e);
   });
   addEventListener("hashchange", () => { rendre(); scrollTo(0, 0); });
+  // Les vidéos ont besoin d'Internet : on met à jour la fiche ouverte quand la connexion change.
+  const surReseau = () => { if (routeCourante().nom === "fiche") rendre({ garderDefilement: true }); };
+  addEventListener("online", surReseau);
+  addEventListener("offline", surReseau);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("dialogue").hidden) document.getElementById("dialogue").click(); });
   rendre();
   // Copie dans le compte Claude quand l'app tourne comme artifact (sinon : local seulement).
