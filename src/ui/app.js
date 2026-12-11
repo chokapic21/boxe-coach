@@ -2,9 +2,12 @@
 import programmeBrut from "../data/programme.json";
 import techniquesData from "../data/techniques.json";
 import prosData from "../data/pros.json";
+import videosData from "../data/videos.json";
+import fichesV5 from "../data/fiches-v5.json";
 import { Store, stockageLocal } from "../store/store.js";
 import { distantClaude } from "../store/distant-claude.js";
 import { programmePourProfil } from "../domain/programme.js";
+import { programmeAjuste } from "../domain/progression.js";
 import { rendreTechnique } from "../domain/garde.js";
 import { reserveAppels } from "../domain/annonces.js";
 import { combosDuClub, raisonAllegement } from "../domain/carnet.js";
@@ -17,31 +20,34 @@ import { programme } from "./views/programme.js";
 import { seance, commencerSeance } from "./views/seance.js";
 import { chronoVue } from "./views/chrono.js";
 import { techniques, ficheTechnique } from "./views/techniques.js";
-import { suivi } from "./views/suivi.js";
+import { suivi, testMois } from "./views/suivi.js";
 import { profil, bienvenue } from "./views/profil.js";
 
-const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe };
+const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe, "test-mois": testMois };
 // Trois espaces (choix du 11 déc.) : Aujourd'hui (séance, chrono, programme), Apprendre (techniques, pros), Progrès (suivi, carnet du club).
 const ONGLETS = [["accueil", "Aujourd'hui", "gant"], ["techniques", "Apprendre", "techniques"], ["suivi", "Progrès", "suivi"]];
-const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques" };
+const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi" };
 
 const store = new Store({ local: stockageLocal() });
+// Bibliothèque : les 25 fiches d'origine + les fiches V5 (shadow, sac, physique, tactique…).
+// Le coach vocal et le programme gardent les 25 fiches d'origine.
+const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniques, ...fichesV5.fiches], sources: fichesV5.sources };
 
 let cacheProg = { cle: null, val: null };
 let cacheTech = { garde: null, map: new Map() };
 const ctx = {
-  store, brut: programmeBrut, tech: techniquesData, pros: prosData,
+  store, brut: programmeBrut, tech: bibliotheque, pros: prosData, videos: videosData,
   prog() {
     const p = store.profil;
-    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel]);
-    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmePourProfil(programmeBrut, p) };
+    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel, p.ajustements]);
+    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmePourProfil(programmeBrut, p), p.ajustements) };
     return cacheProg.val;
   },
   technique(id) {
     const g = store.profil.garde;
     if (cacheTech.garde !== g) cacheTech = { garde: g, map: new Map() };
     if (!cacheTech.map.has(id)) {
-      const t = techniquesData.techniques.find((x) => x.id === id);
+      const t = bibliotheque.techniques.find((x) => x.id === id);
       cacheTech.map.set(id, t ? rendreTechnique(t, g, techniquesData.gardes) : null);
     }
     return cacheTech.map.get(id);
@@ -50,7 +56,7 @@ const ctx = {
   vocal(focus = []) {
     const p = store.profil;
     return {
-      reserve: reserveAppels({ techniques: techniquesData.techniques, semaines: programmeBrut.semaines, semaine: p.semaine, combosClub: combosDuClub(store.carnet), focus }),
+      reserve: reserveAppels({ techniques: techniquesData.techniques, semaines: programmeBrut.semaines, semaine: p.semaine, combosClub: combosDuClub(store.carnet), focus: focus.length ? [...new Set([...focus, ...(p.revisions ?? [])])] : focus }),
       reglages: { ...p.vocal },
       variables: techniquesData.gardes[p.garde].variables,
       surBascule: (actif) => store.majProfil({ vocal: { ...store.profil.vocal, actif } }),
@@ -135,13 +141,17 @@ function demarrer() {
   });
   racine.addEventListener("change", (e) => {
     const el = e.target.closest("[data-action]");
-    if (el && champ(el) && (el.type === "checkbox" || el.tagName === "SELECT")) appeler(el, e);
+    if (el && champ(el) && (el.type === "checkbox" || el.type === "file" || el.tagName === "SELECT")) appeler(el, e);
   });
   racine.addEventListener("input", (e) => {
     const el = e.target.closest("[data-action]");
-    if (el && champ(el) && el.type !== "checkbox" && el.tagName !== "SELECT") appeler(el, e);
+    if (el && champ(el) && el.type !== "checkbox" && el.type !== "file" && el.tagName !== "SELECT") appeler(el, e);
   });
   addEventListener("hashchange", () => { rendre(); scrollTo(0, 0); });
+  // Les vidéos ont besoin d'Internet : on met à jour la fiche ouverte quand la connexion change.
+  const surReseau = () => { if (routeCourante().nom === "fiche") rendre({ garderDefilement: true }); };
+  addEventListener("online", surReseau);
+  addEventListener("offline", surReseau);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("dialogue").hidden) document.getElementById("dialogue").click(); });
   rendre();
   // Copie dans le compte Claude quand l'app tourne comme artifact (sinon : local seulement).

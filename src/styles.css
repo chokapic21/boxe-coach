@@ -307,3 +307,80 @@ details.replie[open]>summary::after{content:"－"}
 .chev{color:var(--doux);font-size:20px}
 .entete .lien.retour{color:var(--rouge);margin-bottom:4px}
 #onglets .ico{width:26px;height:26px}
+.btn.fichier{cursor:pointer}.btn.fichier:focus-within{outline:2px solid var(--rouge);outline-offset:2px}
+.sauvegarde .replie{margin-top:12px}.sauvegarde .btn.lien{display:block;text-align:left}
+/* Bibliothèque V5 : catégories */
+.grille-cat{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cat-tuile{width:100%;height:100%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px;background:var(--s1);border:1px solid var(--trait);border-radius:8px;color:var(--ink)}
+.cat-tuile b{font-size:15px;line-height:1.2}.cat-tuile small{color:var(--doux);font-size:13px}
+.cat-tuile .tech-num{width:38px;height:38px;font-size:18px}
+.cat-tuile.bientot{opacity:.45}
+.carte-semaine{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;margin-bottom:12px;background:var(--s1);border:1px solid var(--rouge);border-radius:8px;color:var(--ink)}
+.carte-semaine b{font-size:16px}
+.biblio-titre{margin:4px 0 6px}.biblio-titre h2{margin:2px 0 4px;font-family:var(--titre);text-transform:uppercase;letter-spacing:.04em;font-size:22px}
+.filtres-niveau{margin:6px 0 12px}
+.tech-num.shadow{background:#22252c;color:#c9d2e3}.tech-num.sac{background:#3a1a14;color:#f0b49e}.tech-num.physique{background:#14283a;color:#9ec9f0}.tech-num.tactique{background:#2a1838;color:#d2b0ef}
+/* Vidéos (V5) */
+.videos .video{margin-top:14px;padding-top:14px;border-top:1px solid var(--trait)}.videos .video:first-of-type{border-top:0;padding-top:0}
+.video-vignette{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--s2);padding:0}
+.video-vignette img{width:100%;height:100%;object-fit:cover;display:block}
+.video-lecture{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--rouge);color:var(--sur-or);display:grid;place-items:center;font-size:26px;padding-left:4px;box-shadow:0 6px 20px -6px #000}
+.video-cadre{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}
+.video-resume{margin:10px 0 2px}
+.video-liens{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.source-video summary{color:var(--doux);font-size:14px;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.source-video p{font-size:14px;margin:4px 0}
+.a-video{font-style:normal;color:var(--rouge);font-size:12px;vertical-align:middle}
+.hors-ligne{margin:8px 0}
+.source-video a{color:var(--rouge)}
+.video-passage{position:absolute;left:8px;bottom:8px;right:8px;padding:6px 10px;border-radius:6px;background:rgba(13,11,8,.82);color:var(--ink);font-size:13px;text-align:left}
+.passages{margin-top:10px}.passages .puce{color:var(--ink)}
+.revoir{display:block}.revoir[hidden]{display:none}
+.source-video .lien{display:inline-block;margin-top:4px}
+.passages .puce.active{color:#111}
+.niveaux-fiche .replie{margin-top:8px}.niveaux-fiche summary small{font-weight:400;margin-left:6px}
+.sources-fiche ul{margin:6px 0 0;padding-left:18px}.sources-fiche a{color:var(--rouge)}
+/* Tableau de bord (V5) */
+.famille{margin-top:6px}.famille + .famille{margin-top:22px}
+.famille-titre{display:flex;align-items:baseline;gap:10px;margin:4px 2px 10px;font-family:var(--titre);text-transform:uppercase;letter-spacing:.06em}
+.famille-titre b{font-size:18px}.famille-titre span{font-family:var(--texte,inherit);text-transform:none;letter-spacing:0;color:var(--doux);font-size:13px}
+.famille.mesures .famille-titre b{color:#3aa876}.famille.ressenti .famille-titre b{color:var(--rouge)}
+.graphe{margin:6px 0 4px}.courbe{width:100%;height:auto;display:block;overflow:visible}
+.courbe .grille{stroke:var(--trait);stroke-width:1}.courbe .grad{fill:var(--doux);font-size:9px}
+.courbe path{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.courbe .note{stroke:var(--rouge);fill:var(--rouge)}.courbe path.note{fill:none}
+.courbe .cible{stroke:var(--doux);fill:var(--doux)}.courbe path.cible{fill:none;stroke-dasharray:5 4;stroke-width:1.5}
+.courbe .fatigue{stroke:#c98a5b;fill:#c98a5b}.courbe path.fatigue{fill:none}
+.courbe .club{stroke:var(--alerte);fill:var(--alerte)}.courbe path.club{fill:none}
+.courbe .mesure{stroke:#3aa876;fill:#3aa876}.courbe path.mesure{fill:none}
+.axe{display:flex;justify-content:space-between;font-size:11px;color:var(--doux);margin-top:2px}
+.m.trait{width:16px;min-width:16px;height:3px;border-radius:2px}.m.trait.note{background:var(--rouge)}.m.trait.cible{background:repeating-linear-gradient(90deg,var(--doux) 0 4px,transparent 4px 7px)}
+.test-physique + .test-physique{margin-top:10px;padding-top:10px;border-top:1px solid var(--trait)}
+.filtres-histo{margin:0 0 10px}
+/* V5 étape 6 : mensurations, maîtrise, bilan, test du mois */
+.trois-champs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.trois-champs .champ{margin:10px 0 4px;font-size:13px}
+.trois-champs .avec-unite input,.deux-champs .avec-unite input{max-width:none;min-width:0}
+.deux-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.deux-champs .champ{font-size:14px}
+.mensurations .segments{margin:4px 0 2px}
+.categorie{margin:8px 0 4px;color:var(--rouge);font-weight:600}
+.trois-crans button{font-size:13px}
+.bilan .titre-bloc{align-items:center}
+.petit-seg{flex:none;width:170px}.petit-seg button{min-height:34px;font-size:13px}
+.sous-titre{margin:14px 0 4px;font:600 12px var(--titre, inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--doux)}
+.sous-titre.mesures{color:#3aa876}.sous-titre.ressenti{color:var(--rouge)}
+.comparaison{list-style:none;padding:0;margin:0}
+.comparaison li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-top:1px solid var(--trait)}
+.comparaison li small{grid-column:1/-1;font-size:12px}
+.points{margin:4px 0;padding-left:18px;font-size:14px}.points li{margin:4px 0}
+.ligne-simple{display:flex;gap:14px;align-items:center;margin:0;padding:12px 0;min-height:44px}
+.ligne-simple .txt{display:flex;flex-direction:column}
+.mensurations a,.sources-fiche a{color:var(--rouge)}
+/* V5 étape 7 : coach de progression */
+.proposition{border:1px solid var(--trait);border-radius:8px;padding:12px;margin:10px 0}
+.proposition .type{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--doux)}
+.proposition.monter{border-color:#3aa876}.proposition.monter .type{color:#3aa876}
+.proposition.baisser{border-color:var(--rouge)}.proposition.baisser .type{color:var(--rouge)}
+.proposition p{margin:6px 0}
+.ajustements{list-style:none;padding:0;margin:0}
+.ajustements li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--trait)}
+.ajustements li span{display:flex;flex-direction:column}

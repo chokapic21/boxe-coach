@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "note": "Fiches ajoutées en V5. Contenu tiré des fiches officielles du programme éducatif « Gants de couleur » de la Fédération française de boxe (gant blanc = débutant, gant jaune = intermédiaire, gant rouge = avancé). Les erreurs fréquentes sont déduites des critères de réussite de ces fiches.",
+  "sources": {
+    "ffb-blanc": { "titre": "FFBoxe, fiches ateliers du Gant blanc (2025)", "url": "https://www.ffboxe.com/wp-content/uploads/2025/06/Fiches-Ateliers-GANT-BLANC-au-02_05_2025.pdf" },
+    "ffb-jaune": { "titre": "FFBoxe, livret explicatif du Gant jaune (2025)", "url": "https://www.ffboxe.com/wp-content/uploads/2025/09/Livret-explicatif-du-GANT-JAUNE-au-01_09_2025.pdf" },
+    "ffb-rouge": { "titre": "FFBoxe, fiches ateliers du Gant rouge (2025)", "url": "https://www.ffboxe.com/wp-content/uploads/2025/09/Fiches-ateliers-du-GANT-ROUGE-au-01_09_2025.pdf" }
+  },
+  "fiches": [
+    {
+      "id": "shadow-boxing",
+      "nom": "Le shadow boxing",
+      "categorie": "shadow",
+      "niveau": 1,
+      "numero": null, "sequence": null,
+      "prerequis": ["garde-de-base", "pas-avant-arriere", "parade"],
+      "lieu": "maison",
+      "resume": "Boxer seul, contre un adversaire imaginaire, en se déplaçant. La fédération s'en sert pour l'échauffement, la technique, le physique et le retour au calme.",
+      "execution": [
+        "Rounds courts au début : 1 minute de travail, 1 minute de repos, comme dans les fiches de la fédération.",
+        "Toujours en garde, en te déplaçant : en avant, en arrière et sur les côtés.",
+        "Un thème par round : d'abord les déplacements avec parades, puis les coups isolés, puis les enchaînements.",
+        "Place une parade avant ou après chaque enchaînement : un vrai adversaire répondrait.",
+        "Vise la face ou le buste de ton adversaire imaginaire, à la bonne distance."
+      ],
+      "points_cles": [
+        "Un thème par round",
+        "Garde haute et déplacements en permanence",
+        "Une défense avant ou après chaque enchaînement",
+        "La qualité d'abord, la vitesse ensuite"
+      ],
+      "erreurs_frequentes": [
+        { "erreur": "Rester planté sur place en enchaînant les coups.", "correction": "Chaque exercice se fait « en garde, en déplacement » : un pas, puis les coups, puis un pas." },
+        { "erreur": "Enchaîner les coups sans jamais se défendre.", "correction": "Ajoute une parade bloquée ou chassée avant ou après chaque enchaînement." },
+        { "erreur": "Passer tout de suite aux enchaînements.", "correction": "Respecte l'ordre de la fédération : déplacements et parades, puis coups isolés, puis enchaînements." }
+      ],
+      "exercices": [
+        { "nom": "Round 1 : déplacements et parades", "consigne": "1 minute en garde : déplacements avant, arrière et sur les côtés, avec parades chassées ou bloquées. 1 minute de repos." },
+        { "nom": "Round 2 : coups isolés", "consigne": "1 minute : déplacements variés et directs isolés, à la face ou au buste. 1 minute de repos." },
+        { "nom": "Round 3 : enchaînements", "consigne": "1 minute : enchaînements de deux directs, avec une parade avant ou après chacun. Tu peux utiliser le coach vocal du chrono." }
+      ],
+      "niveaux": [
+        { "nom": "Débutant", "origine": "ffb-blanc", "consignes": ["Déplacements avant, arrière et latéraux avec parades.", "Directs isolés à la face ou au buste.", "Enchaînements de deux directs, parade avant ou après."] },
+        { "nom": "Intermédiaire", "origine": "ffb-jaune", "consignes": ["Attaques isolées en directs et crochets.", "Enchaînements de 2 à 3 coups avec préparation d'attaque.", "Contre-attaques indirectes en enchaînements libres, avec un moyen de défense."] },
+        { "nom": "Avancé", "origine": "ffb-rouge", "consignes": ["Attaques directes isolées, sans préparation, pour surprendre.", "Attaques directes libres, déplacements dans toutes les directions.", "Doubles attaques (attaque, rupture, attaque) en contrôlant avec le poing avant."] }
+      ],
+      "sources": ["ffb-blanc", "ffb-jaune", "ffb-rouge"],
+      "securite": null,
+      "medias": { "video": null, "animation": null, "image": null }
+    },
+    {
+      "id": "sac-de-frappe",
+      "nom": "Le travail au sac",
+      "categorie": "sac",
+      "niveau": 1,
+      "numero": null, "sequence": null,
+      "prerequis": ["jab", "direct", "parade"],
+      "lieu": "club",
+      "materiel": ["sac", "gants", "bandes"],
+      "resume": "Frapper un sac (ou un mannequin) pour travailler la précision et les enchaînements. La fédération juge d'abord la rigueur et la qualité d'exécution, la puissance vient ensuite.",
+      "execution": [
+        "Bandes et gants obligatoires.",
+        "1 minute de travail, 1 minute de repos, comme dans les fiches de la fédération.",
+        "Commence par des directs isolés, à la face ou au buste du sac, en te déplaçant d'avant en arrière et sur les côtés.",
+        "Puis enchaîne deux directs.",
+        "Avant ou après chaque enchaînement, fais une parade chassée ou bloquée : le sac ne répond pas, mais un adversaire le ferait."
+      ],
+      "points_cles": [
+        "Technique propre avant puissance",
+        "Bouger entre les enchaînements",
+        "Une parade avant ou après chaque enchaînement"
+      ],
+      "erreurs_frequentes": [
+        { "erreur": "Frapper fort en oubliant la technique.", "correction": "La fédération juge d'abord la rigueur : garde ta forme propre, la puissance viendra." },
+        { "erreur": "Rester collé au sac sans bouger.", "correction": "Déplace-toi avant, arrière et sur les côtés entre les coups." },
+        { "erreur": "Baisser la garde après l'enchaînement.", "correction": "Termine chaque enchaînement par une parade, mains revenues au visage." }
+      ],
+      "exercices": [
+        { "nom": "Directs isolés en mouvement", "consigne": "1 minute : un direct à la face ou au buste, puis un déplacement. 1 minute de repos." },
+        { "nom": "Deux directs et parade", "consigne": "1 minute : enchaînements de deux directs, avec une parade avant ou après chacun. 1 minute de repos." }
+      ],
+      "niveaux": [
+        { "nom": "Débutant", "origine": "ffb-blanc", "consignes": ["Directs isolés à la face ou au buste, avec déplacements avant, arrière et latéraux.", "Enchaînements de deux directs, parade avant ou après."] },
+        { "nom": "Intermédiaire", "origine": "ffb-jaune", "consignes": ["Deux enchaînements imposés en appuis dynamiques, en contrôlant avec le poing avant.", "Attaques indirectes sur 2 coups : contrôle de la distance, feintes, variété."] },
+        { "nom": "Avancé", "origine": "ffb-rouge", "consignes": ["Enchaînements avec pivot sur l'appui avant ou sur l'appui arrière, contrôle avec le direct avant.", "Enchaînements libres en variant les déplacements et les pivots."] }
+      ],
+      "sans_materiel": "Pas de sac chez toi : fais les mêmes exercices en shadow, ou au club.",
+      "sources": ["ffb-blanc", "ffb-jaune", "ffb-rouge"],
+      "securite": "Toujours des bandes et des gants pour frapper un sac : les poignets et les mains sont fragiles.",
+      "medias": { "video": null, "animation": null, "image": null }
+    },
+    {
+      "id": "renforcement-boxe",
+      "nom": "Le renforcement du boxeur",
+      "categorie": "physique",
+      "niveau": 1,
+      "numero": null, "sequence": null,
+      "prerequis": ["jab", "direct"],
+      "lieu": "maison",
+      "resume": "Le circuit de renforcement de la fédération : quatre exercices de 30 secondes enchaînés, qui mêlent gainage, sauts et coups de poing. Sans matériel.",
+      "execution": [
+        "Enchaîne les 4 exercices, 30 secondes chacun, sans pause entre eux.",
+        "Récupère 1 minute.",
+        "Fais 2 tours au total.",
+        "Les 30 secondes de chaque exercice sont à tenir en entier."
+      ],
+      "points_cles": [
+        "30 secondes complètes par exercice",
+        "Coups précis même dans l'effort",
+        "Retour en garde après chaque série de coups"
+      ],
+      "erreurs_frequentes": [
+        { "erreur": "S'arrêter avant la fin des 30 secondes.", "correction": "Ralentis plutôt que de t'arrêter : la fiche exige les 30 secondes de travail." },
+        { "erreur": "Bâcler les coups quand la fatigue arrive.", "correction": "Garde des directs nets, quitte à en faire moins." }
+      ],
+      "exercices": [
+        { "nom": "Gainage dynamique", "consigne": "Sur les coudes, alterne appuis des pieds serrés et écartés pendant 30 secondes." },
+        { "nom": "Ciseaux boxe", "consigne": "Petits sauts en alternant les jambes avant et arrière, avec des directs, 30 secondes." },
+        { "nom": "Jumping jack boxe", "consigne": "Jumping jacks avec des directs, 30 secondes." },
+        { "nom": "Flexion-extension boxe", "consigne": "Fléchis les jambes, remonte, et envoie deux directs à la réception, 30 secondes." }
+      ],
+      "niveaux": [
+        { "nom": "Débutant", "origine": "ffb-blanc", "consignes": ["2 × (4 × 30 s + 1 min de repos).", "Gainage dynamique, ciseaux boxe avec directs, jumping jack boxe avec directs, flexion-extension et deux directs."] },
+        { "nom": "Intermédiaire", "origine": "ffb-jaune", "consignes": ["2 × (4 × 30 s + 1 min de repos).", "Gainage latéral dynamique, ciseaux boxe avec crochets, jumping jack boxe avec crochets, semi-burpees avec deux crochets."] },
+        { "nom": "Avancé", "origine": "ffb-rouge", "consignes": ["(4 × 30 s + 1 min de repos), plusieurs tours.", "Marche araignée (2 allers en avant, 2 en arrière), ciseaux boxe avec direct, crochet, uppercut, jumping jack boxe avec 3 coups, burpees boxe avec 3 coups à la réception."] }
+      ],
+      "sources": ["ffb-blanc", "ffb-jaune", "ffb-rouge"],
+      "securite": "Arrête l'exercice en cas de douleur articulaire.",
+      "medias": { "video": null, "animation": null, "image": null }
+    },
+    {
+      "id": "echelle-de-rythme",
+      "nom": "L'échelle de rythme",
+      "categorie": "deplacements",
+      "niveau": 1,
+      "numero": null, "sequence": null,
+      "prerequis": ["pas-avant-arriere", "pas-lateraux"],
+      "lieu": "maison",
+      "resume": "Une échelle posée au sol (ou dessinée avec du ruban adhésif) pour travailler des appuis rapides et précis, avec des coups de poing.",
+      "execution": [
+        "Une échelle d'au moins 6 mètres et 10 cases. Sans échelle : trace les cases au sol avec du ruban adhésif.",
+        "Traverse l'échelle en posant chaque appui à l'intérieur de chaque case.",
+        "Ajoute les coups demandés : directs en montées de genoux, directs en jumping jack, puis déplacements de boxe vers l'avant.",
+        "Un passage propre par exercice."
+      ],
+      "points_cles": [
+        "Tous les appuis dans les cases",
+        "La précision avant la vitesse",
+        "Rester en garde sur les déplacements de boxe"
+      ],
+      "erreurs_frequentes": [
+        { "erreur": "Poser un pied hors d'une case ou en sauter une.", "correction": "Ralentis : le critère de la fédération est que tous les appuis soient dans chaque case." }
+      ],
+      "exercices": [
+        { "nom": "Montées de genoux et directs", "consigne": "Traverse l'échelle en montées de genoux, en envoyant des directs face à toi." },
+        { "nom": "Jumping jack boxe", "consigne": "Traverse l'échelle en jumping jack, avec des directs." },
+        { "nom": "Déplacement de boxe", "consigne": "Traverse l'échelle en garde, en pas de boxe vers l'avant, avec des coups." }
+      ],
+      "niveaux": [
+        { "nom": "Débutant", "origine": "ffb-blanc", "consignes": ["Montées de genoux avec directs, jumping jack boxe, déplacements de boxe vers l'avant."] },
+        { "nom": "Intermédiaire", "origine": "ffb-jaune", "consignes": ["Déplacements latéraux, appuis avant et crochets, en symétrique et en asymétrique."] }
+      ],
+      "sources": ["ffb-blanc", "ffb-jaune"],
+      "securite": null,
+      "medias": { "video": null, "animation": null, "image": null }
+    },
+    {
+      "id": "carre-boxe",
+      "nom": "Le carré boxe",
+      "categorie": "deplacements",
+      "niveau": 1,
+      "numero": null, "sequence": null,
+      "prerequis": ["pas-avant-arriere", "pas-lateraux", "parade"],
+      "lieu": "maison",
+      "resume": "Un carré au sol (4 plots ou le ring) dont on suit les côtés un par un, en garde, en coordonnant les pas et les coups.",
+      "execution": [
+        "Place 4 repères en carré : A, B, C, D.",
+        "Va de A à B, de B à C, de C à D, puis de D à A, en garde.",
+        "Sur chaque côté, avance ou recule en coordonnant le pied et la main.",
+        "Un tour complet bien fait suffit."
+      ],
+      "points_cles": [
+        "Rester en garde tout le tour",
+        "Pied et main ensemble",
+        "Un tour propre plutôt que plusieurs bâclés"
+      ],
+      "erreurs_frequentes": [
+        { "erreur": "Couper les coins ou perdre la garde dans les virages.", "correction": "Marque un temps à chaque coin, garde en place, puis repars." }
+      ],
+      "exercices": [
+        { "nom": "Carré 1", "consigne": "Déplacements avant et arrière, chaque pas avec un direct (même côté, puis côté opposé)." },
+        { "nom": "Carré 2", "consigne": "Même chose, avec un genou posé au sol selon le pas." }
+      ],
+      "niveaux": [
+        { "nom": "Débutant", "origine": "ffb-blanc", "consignes": ["Carré 1 : déplacements avant et arrière synchronisés main-pied.", "Carré 2 : déplacements avec pose du genou au sol."] },
+        { "nom": "Intermédiaire", "origine": "ffb-jaune", "consignes": ["Carré 1 : crochets, directs, appuis et parades sur place, avec esquives et retraits.", "Carré 2 : parades, esquives rotatives, directs en retrait et crochets."] }
+      ],
+      "sources": ["ffb-blanc", "ffb-jaune"],
+      "securite": null,
+      "medias": { "video": null, "animation": null, "image": null }
+    },
+    {
+      "id": "contre-attaque",
+      "nom": "La contre-attaque",
+      "categorie": "tactique",
+      "niveau": 2,
+      "numero": null, "sequence": null,
+      "prerequis": ["parade", "blocage-couvert", "esquive-rotative"],
+      "lieu": "club",
+      "resume": "Se défendre puis répondre aussitôt. La fédération l'apprend en « leçon » à deux : chacun agit à son tour, sans chercher à gagner. Ce n'est pas un assaut.",
+      "execution": [
+        "À deux, au club, avec un partenaire de gabarit proche (âge, poids, taille).",
+        "Le partenaire A attaque, toi (B) tu te défends.",
+        "D'abord, la défense seule : une parade sur chaque coup.",
+        "Ensuite, la contre-attaque indirecte : défense d'abord, puis réponse.",
+        "Puis on inverse les rôles."
+      ],
+      "points_cles": [
+        "Une leçon, pas un assaut : vitesse contrôlée",
+        "La défense d'abord, la réponse ensuite",
+        "Partenaire de gabarit proche"
+      ],
+      "erreurs_frequentes": [
+        { "erreur": "Transformer l'exercice en combat.", "correction": "La fédération le rappelle : c'est une leçon, chacun agit à son tour." },
+        { "erreur": "Répondre sans s'être défendu.", "correction": "Contre-attaque indirecte : la parade ou l'esquive vient d'abord, la réponse ensuite." }
+      ],
+      "exercices": [
+        { "nom": "Parer deux directs", "consigne": "A enchaîne deux directs à la face, B pare (parade bloquée ou chassée). 1 minute, puis on inverse." },
+        { "nom": "Parer puis répondre", "consigne": "A attaque d'un coup, B se défend puis répond d'un coup du même côté. 1 minute, puis on inverse." }
+      ],
+      "niveaux": [
+        { "nom": "Débutant", "origine": "ffb-blanc", "consignes": ["A : un direct ou deux directs à la face. B : parade bloquée ou chassée."] },
+        { "nom": "Intermédiaire", "origine": "ffb-jaune", "consignes": ["A : direct et crochet. B : contre-attaque indirecte d'un coup.", "A : un coup. B : contre-attaque indirecte d'un coup du même côté."] },
+        { "nom": "Avancé", "origine": "ffb-rouge", "consignes": ["B : parades bloquées et esquive rotative, puis direct arrière et crochet avant.", "B dos aux cordes : parades et esquive latérale, puis uppercut au buste, crochet sur pivot et direct."] }
+      ],
+      "sources": ["ffb-blanc", "ffb-jaune", "ffb-rouge"],
+      "securite": "Seulement au club, avec protections et sous le regard d'un entraîneur.",
+      "medias": { "video": null, "animation": null, "image": null }
+    }
+  ]
+}

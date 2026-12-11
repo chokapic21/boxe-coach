@@ -23,20 +23,22 @@ export async function distantClaude({ delaiMs = 15000 } = {}) {
   return {
     async lireTout() {
       const snap = await col.get();
-      const out = { profil: null, logs: {}, carnet: {}, pratiques: {} };
+      const out = { profil: null, logs: {}, carnet: {}, pratiques: {}, mesures: {}, maitrise: {} };
       for (const d of snap.docs) {
         const v = d.data();
         if (d.id === "profil") out.profil = v.valeur ?? null;
         else if (d.id.startsWith("log_") && v.valeur?.id) out.logs[v.valeur.id] = v.valeur;
         else if (d.id.startsWith("club_") && v.valeur?.id) out.carnet[v.valeur.id] = v.valeur;
         else if (d.id.startsWith("pro_") && v.valeur?.id) out.pratiques[v.valeur.id] = v.valeur;
+        else if (d.id.startsWith("mes_") && v.valeur?.id) out.mesures[v.valeur.id] = v.valeur;
+        else if (d.id.startsWith("mai_") && v.valeur?.id) out.maitrise[v.valeur.id] = v.valeur;
       }
       return out;
     },
     ecrireProfil(p) { return enFile("profil", () => col.doc("profil").set({ valeur: plat(p) })); },
     /** collection : "logs" (doc log_<id>), "carnet" (club_<id>) ou "pratiques" (pro_<id>). */
     ecrire(collection, l) {
-      const prefixe = { carnet: "club_", pratiques: "pro_" }[collection] ?? "log_";
+      const prefixe = { carnet: "club_", pratiques: "pro_", mesures: "mes_", maitrise: "mai_" }[collection] ?? "log_";
       return enFile(prefixe + l.id, () => col.doc(prefixe + l.id).set({ valeur: plat(l) }));
     },
   };

@@ -87,6 +87,8 @@ for (let i = 0; i < nbBlocs; i++) {
 await page.waitForSelector('[data-action="terminer"]');
 await page.click('[data-action="critere"]');
 await page.fill('[data-action="commentaire"]', "Jab encore trop lent à revenir <b>test</b>");
+await page.fill('[data-action="duree-reelle"]', "42");
+await page.fill('[data-action="rounds-faits"]', "5");
 await shot("07b-seance-fin");
 await page.click('[data-action="terminer"]');
 await page.waitForSelector(".carte-jour");
@@ -108,6 +110,10 @@ await page.waitForSelector(".tuiles");
 verifier(await page.locator(".volume .col").count() === 8, "stats : volume des 8 dernières semaines");
 verifier((await page.locator(".tuile", { hasText: "d'affilée" }).innerText()).startsWith("1"), "stats : 1 semaine active d'affilée");
 verifier(await page.locator(".repartition li").count() >= 3, "stats : répartition du temps par type d'exercice");
+verifier(await page.locator(".famille.mesures").count() === 1 && await page.locator(".famille.ressenti").count() === 1, "tableau de bord : mesures et ressenti séparés");
+verifier((await page.locator(".famille.ressenti").innerText()).includes("Encore 1 séance notée"), "une seule séance : pas de courbe inventée, l'app le dit");
+const bilanTxt = await page.locator(".bilan").innerText();
+verifier(bilanTxt.includes("42 min") && /Rounds\s*5/.test(bilanTxt), "bilan de la semaine : durée réelle et rounds saisis comptés comme mesures");
 await shot("09a-stats");
 await page.click('[data-action="onglet-suivi"][data-o="historique"]');
 await page.click(".histo summary");
@@ -115,10 +121,29 @@ verifier((await page.locator(".citation").innerText()).includes("<b>test</b>"), 
 await shot("09-suivi");
 
 await page.click('#onglets [data-route="techniques"]');
+await page.waitForSelector(".grille-cat");
+verifier(await page.locator(".cat-tuile").count() === 8, "bibliothèque : les 8 catégories");
+verifier(await page.locator(".cat-tuile.bientot").count() === 0, "bibliothèque : les 8 catégories ont des fiches");
+await shot("10a-biblio-categories");
 await page.fill(".recherche", "crochet");
 await page.waitForTimeout(100);
 verifier((await page.locator(".liste-tech li").count()) >= 2, "recherche dans la bibliothèque");
+verifier(await page.evaluate(() => document.activeElement?.classList.contains("recherche")), "le clavier reste ouvert pendant la recherche");
+await page.fill(".recherche", "hook");
+await page.waitForTimeout(100);
+verifier((await page.locator(".liste-tech li").first().innerText()).toLowerCase().includes("crochet"), "recherche en anglais : hook → crochet");
 await page.fill(".recherche", "");
+await page.waitForSelector(".grille-cat");
+await page.click('[data-action="biblio-semaine"]');
+verifier(await page.locator(".liste-tech li").count() === 4, "raccourci : les 4 fiches de la semaine 1");
+await page.click('[data-action="biblio-accueil"]');
+await page.click('.cat-tuile[data-c="defense"]');
+verifier(await page.locator(".liste-tech li").count() === 5, "catégorie Défense : 5 fiches");
+await page.click('[data-action="biblio-niveau"][data-n="2"]');
+verifier(await page.locator(".liste-tech li").count() === 2, "filtre niveau Intermédiaire : 2 fiches");
+await shot("10b-biblio-defense");
+await page.click('[data-action="biblio-accueil"]');
+await page.click('.cat-tuile[data-c="coups"]');
 await page.click('.liste-tech [data-route="tech-jab"]');
 await page.waitForSelector(".etapes");
 const txt = await page.locator(".etapes").innerText();
@@ -133,6 +158,76 @@ await page.click('[data-action="anim-ralenti"]');
 await page.click('[data-action="anim-pause"]');
 verifier((await page.locator('[data-action="anim-pause"]').innerText()) === "Lecture", "pause de l'animation");
 await shot("10-fiche-jab");
+
+// ---------- V5 étape 2 : vidéos ----------
+// YouTube n'est pas joignable depuis la machine de test : on répond à sa place (vignette et lecteur factices).
+await page.route(/i\.ytimg\.com|youtube-nocookie\.com/, (r) => r.request().resourceType() === "image"
+  ? r.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#333"/></svg>' })
+  : r.fulfill({ status: 200, contentType: "text/html", body: "<body style='background:#000;color:#fff'>lecteur YouTube</body>" }));
+await page.goto(url + "#tech-crochet-avant");
+await page.waitForSelector(".videos");
+verifier(await page.locator(".videos .video").count() === 2, "fiche crochet avant : 2 vidéos");
+verifier(await page.locator("iframe").count() === 0, "rien n'est chargé depuis YouTube avant de toucher la vidéo");
+verifier((await page.locator(".videos").innerText()).includes("inverse les côtés"), "rappel fausse garde sous la vidéo filmée en orthodoxe");
+verifier(await page.locator('.videos a[href="https://www.youtube.com/watch?v=UFVDcNDnpoU"]').count() === 1, "lien « Ouvrir dans YouTube » vers la source");
+await page.click('.videos summary >> text=Pourquoi cette source');
+verifier((await page.locator(".source-video[open]").innerText()).includes("Médaillé de bronze olympique"), "la source du coach est expliquée");
+await page.locator(".videos").scrollIntoViewIfNeeded();
+await shot("10c-fiche-videos");
+await page.click('.video-vignette >> nth=0');
+const cadre = page.locator("iframe.video-cadre");
+verifier(await cadre.count() === 1, "toucher la vignette lance le lecteur intégré");
+const src = await cadre.getAttribute("src");
+verifier(src.startsWith("https://www.youtube-nocookie.com/embed/UFVDcNDnpoU") && src.includes("playsinline=1"), "lecteur sans cookies, lecture dans la page sur iPhone");
+verifier(await cadre.getAttribute("referrerpolicy") === "strict-origin-when-cross-origin", "le lecteur s'identifie auprès de YouTube (évite l'erreur 153 sur iPhone)");
+await shot("10d-video-lecteur");
+// Passages : la vidéo démarre directement sur le moment utile.
+await page.click('.passages [data-v="jeffries-hook-pouce"][data-p="1"]');
+const src2 = await page.locator("#ecran-jeffries-hook-pouce iframe").getAttribute("src");
+verifier(src2.includes("0gtMKaCJ5I8") && src2.includes("start=150") && !src2.includes("end="), "toucher un passage lance la vidéo à ce moment (2:30)");
+verifier(await page.locator('.passages [data-v="jeffries-hook-pouce"].active').getAttribute("data-p") === "1", "le passage en cours est mis en avant");
+verifier(await page.locator('[data-action="video-revoir"][data-v="jeffries-hook-pouce"]').isVisible(), "bouton « Revoir le passage »");
+await page.goto(url + "#tech-direct");
+await page.waitForSelector(".videos");
+verifier((await page.locator("#ecran-jeffries-cross-erreurs").innerText()).includes("Démonstration du direct · 6:24 à 7:53"), "la vignette annonce le passage de démonstration");
+await page.click('#ecran-jeffries-cross-erreurs .video-vignette');
+verifier((await page.locator("#ecran-jeffries-cross-erreurs iframe").getAttribute("src")).includes("start=384&end=473"), "direct : lecture de la seule démonstration (6:24 à 7:53)");
+await page.locator("#ecran-jeffries-cross-erreurs").scrollIntoViewIfNeeded();
+await shot("10d2-passages");
+await page.goto(url + "#tech-shadow-boxing");
+await page.waitForSelector(".niveaux-fiche");
+verifier(await page.locator(".niveaux-fiche details").count() === 3, "fiche shadow : niveaux débutant, intermédiaire, avancé");
+verifier((await page.locator(".sources-fiche").innerText()).includes("FFBoxe"), "fiche shadow : sources de la fédération");
+verifier(await page.locator("#anim-tech").count() === 0, "pas d'animation vide sur une fiche sans animation");
+await shot("10f-fiche-shadow");
+await page.goto(url + "#tech-sac-de-frappe");
+await page.waitForSelector(".videos");
+verifier((await page.locator(".bloc", { hasText: "Pas de sac chez toi" }).count()) === 1, "fiche sac : alternative sans sac (matériel non coché)");
+verifier((await page.locator(".surtitre").first().innerText()).includes("au club"), "fiche sac marquée « au club »");
+await page.goto(url + "#tech-parade");
+await page.waitForSelector(".videos");
+verifier((await page.locator("#ecran-jeffries-defenses").innerText()).includes("Parer · 0:59 à 1:45"), "une vidéo sur 5 défenses ouvre sur la parade dans la fiche Parade");
+await page.goto(url + "#tech-retrait");
+await page.waitForSelector(".videos");
+await page.click("#ecran-jeffries-defenses .video-vignette");
+verifier((await page.locator("#ecran-jeffries-defenses iframe").getAttribute("src")).includes("start=326&end=426"), "… et sur « se pencher en arrière » dans la fiche Retrait");
+await page.goto(url + "#tech-crochet-avant");
+await page.waitForSelector(".videos");
+// Hors connexion : la fiche reste lisible, les vidéos sont annoncées indisponibles.
+await page.context().setOffline(true);
+await page.waitForSelector(".hors-ligne");
+verifier(await page.locator(".video-vignette, iframe").count() === 0, "hors connexion : pas de lecteur");
+verifier(await page.locator(".etapes li").count() >= 4 && await page.locator("#anim-tech svg").count() === 1, "hors connexion : étapes et animation toujours là");
+await shot("10e-hors-ligne");
+await page.context().setOffline(false);
+await page.waitForSelector(".video-vignette");
+verifier(await page.locator(".hors-ligne").count() === 0, "la connexion revient : les vidéos aussi");
+await page.goto(url + "#techniques");
+await page.click('[data-action="biblio-accueil"]').catch(() => {});
+await page.click('.cat-tuile[data-c="coups"]');
+await page.click('[data-action="biblio-video"]');
+verifier(await page.locator(".liste-tech li").count() === 6, "filtre « avec vidéo » : 6 coups sur 7");
+await page.click('[data-action="biblio-video"]');
 
 await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="chrono"]');
 await page.waitForSelector("#zone-chrono .chrono");
@@ -246,7 +341,149 @@ await page.goto(url + "#suivi");
 await page.click('[data-action="onglet-suivi"][data-o="progres"]');
 await page.waitForSelector(".tuiles");
 verifier((await page.locator(".bloc", { hasText: "Exercices des pros" }).innerText()).includes("Appuis dansés"), "le suivi montre les exercices des pros pratiqués");
+await page.screenshot({ path: `${dossier}/20b-tableau-de-bord.png`, fullPage: true });
 
 await page.screenshot({ path: `${dossier}/20-suivi-final.png`, fullPage: true });
+
+// ---------- V5 étape 0 : sauvegarde en fichier et restauration sans perte ----------
+const compter = () => page.evaluate(() => {
+  const e = JSON.parse(localStorage.getItem("boxe.etat.v1"));
+  const n = (c) => Object.values(e[c]).filter((o) => !o.supprime).length;
+  return { seances: Object.values(e.logs).filter((l) => !l.supprime && l.termine).length, club: n("carnet"), pratiques: n("pratiques"), prenom: e.profil.prenom, garde: e.profil.garde, jours_club: e.profil.jours_club.length };
+});
+await page.goto(url + "#profil");
+await page.fill('[data-action="prenom"]', "Testeur");
+const avant = await compter();
+verifier(avant.seances === 1 && avant.club === 1 && avant.pratiques === 3, `données avant sauvegarde : ${JSON.stringify(avant)}`);
+await page.waitForSelector('[data-action="enregistrer-fichier"]');
+await page.locator(".sauvegarde").scrollIntoViewIfNeeded();
+await shot("21-sauvegarde");
+const [telechargement] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="enregistrer-fichier"]')]);
+verifier(/^boxe-coach-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(telechargement.suggestedFilename()), "fichier de sauvegarde nommé et daté : " + telechargement.suggestedFilename());
+const cheminSauvegarde = `${dossier}/sauvegarde.json`;
+await telechargement.saveAs(cheminSauvegarde);
+const contenu = JSON.parse((await import("node:fs")).readFileSync(cheminSauvegarde, "utf8"));
+verifier(contenu.app === "boxe-coach" && Object.keys(contenu.logs).length >= 1, "le fichier contient toutes les données");
+
+// Téléphone « vide » : on efface tout, on refait l'accueil, puis on restaure le fichier.
+await page.evaluate(() => localStorage.clear());
+await page.goto(url);
+await page.reload();
+await page.waitForSelector(".bienvenue");
+await page.click('[data-action="fin-bienvenue"]');
+await page.waitForSelector(".carte-jour");
+await page.goto(url + "#profil");
+await page.waitForSelector('[data-action="ouvrir-fichier"]', { state: "attached" });
+// Un mauvais fichier est refusé proprement.
+await page.setInputFiles('[data-action="ouvrir-fichier"]', { name: "photo.json", mimeType: "application/json", buffer: Buffer.from('{"autre":"chose"}') });
+await page.waitForTimeout(200);
+verifier((await page.locator("#toast").innerText()).includes("pas une sauvegarde"), "un fichier qui n'est pas une sauvegarde est refusé");
+await page.setInputFiles('[data-action="ouvrir-fichier"]', cheminSauvegarde);
+await page.waitForSelector("#dialogue:not([hidden])");
+verifier((await page.locator("#dialogue").innerText()).includes("1 séance, 1 cours de club, 3 exercices des pros"), "la restauration annonce ce qu'elle contient");
+await shot("22-restauration");
+await page.click('#dialogue [data-r="1"]');
+await page.waitForTimeout(200);
+const apres = await compter();
+verifier(JSON.stringify(apres) === JSON.stringify(avant), `tout est restauré à l'identique : ${JSON.stringify(apres)}`);
+verifier(await page.locator("summary", { hasText: "Copies de sécurité" }).count() === 1, "une copie de l'état d'avant restauration est proposée");
+await page.goto(url + "#suivi");
+await page.click('[data-action="onglet-suivi"][data-o="historique"]');
+verifier(await page.locator(".histo").count() === 5, "l'historique restauré s'affiche : 1 séance, 1 cours, 3 exercices des pros");
+await page.click('[data-action="filtre-histo"][data-t="seance"]');
+verifier(await page.locator(".histo").count() === 1, "filtre de l'historique : séances seulement");
+await page.click('[data-action="filtre-histo"][data-t="pros"]');
+verifier(await page.locator(".histo").count() === 3, "filtre de l'historique : exercices des pros");
+await shot("23-historique-pros");
+await page.click('[data-action="filtre-histo"][data-t=""]');
+await page.reload();
+verifier((await compter()).seances === 1, "la restauration survit au rechargement");
+// Ancien format : copier-coller du texte de la V4 (sans en-tête).
+const texteV4 = JSON.stringify({ ...contenu, app: undefined, exporte_le: undefined });
+await page.evaluate(() => localStorage.clear());
+await page.goto(url + "#profil");
+await page.reload();
+await page.waitForSelector(".bienvenue");
+await page.click('[data-action="fin-bienvenue"]');
+await page.goto(url + "#profil");
+await page.click('summary >> text=Par copier-coller');
+await page.click('[data-action="montrer-import"]');
+await page.fill("#texte-import", texteV4);
+await page.click('[data-action="importer"]');
+await page.click('#dialogue [data-r="1"]');
+await page.waitForTimeout(200);
+verifier(JSON.stringify(await compter()) === JSON.stringify(avant), "une sauvegarde copiée-collée de la V4 se restaure aussi");
+
+// --- V5 étape 6 : migration v1 → v2, mensurations, maîtrise, test du mois ---
+const etatV1 = { version: 1, profil: { onboarding_fait: true, garde: "fausse-garde", jours_club: ["mardi"], semaine: 1, maj: 1 },
+  logs: { a: { id: "a", code: "A", titre: "Technique", semaine: 1, date: "2026-11-02", cree: 1, maj: 1, termine: true, blocs: [] } }, carnet: {}, pratiques: {} };
+await page.evaluate((e) => { localStorage.clear(); localStorage.setItem("boxe.etat.v1", JSON.stringify(e)); }, etatV1);
+await page.goto(url + "#profil"); await page.reload();
+await page.waitForSelector(".mensurations");
+const copieV2 = await page.evaluate(() => JSON.parse(localStorage.getItem("boxe.copie.avant-v2")));
+verifier(JSON.stringify(copieV2?.etat) === JSON.stringify(etatV1), "migration : copie intacte des données v1 gardée (avant-v2)");
+await page.click('.mensurations [data-action="sexe"][data-s="homme"]');
+await page.fill('[data-action="mensuration"][data-k="taille_cm"]', "178");
+await page.fill('[data-action="poids"]', "72,5");
+await page.fill('[data-action="mensuration"][data-k="allonge_cm"]', "183");
+verifier((await page.locator("#texte-categorie").innerText()).includes("Moyen (70 à 75 kg)"), "poids 72,5 kg homme → catégorie Moyen (FFBoxe)");
+await page.locator(".mensurations").screenshot({ path: `${dossier}/30-mensurations.png` });
+await page.reload(); await page.waitForSelector(".mensurations");
+verifier(await page.inputValue('[data-action="poids"]') === "72.5" && await page.inputValue('[data-action="mensuration"][data-k="taille_cm"]') === "178", "mensurations gardées après rechargement");
+const apresMigr = await page.evaluate(() => JSON.parse(localStorage.getItem("boxe.etat.v1")));
+verifier(apresMigr.version === 2 && apresMigr.logs.a && apresMigr.profil.jours_club[0] === "mardi", "migration : version 2, séances et réglages conservés");
+await page.goto(url + "#tech-jab"); await page.waitForSelector(".maitrise");
+await page.click('.maitrise [data-n="3"]');
+verifier(await page.locator('.maitrise [aria-checked="true"]').innerText() === "Maîtrisé", "fiche : auto-évaluation « Maîtrisé » enregistrée");
+await page.goto(url + "#suivi"); await page.waitForSelector(".bilan");
+verifier((await page.locator(".famille.ressenti").innerText()).includes("Le jab"), "Progrès : la maîtrise apparaît côté ressenti");
+verifier((await page.locator(".famille.mesures").innerText()).includes("72.5 kg"), "Progrès : le poids apparaît côté mesures");
+await page.click('.test-mois [data-route="test-mois"]');
+await page.waitForSelector('[data-action="test-valeur"]');
+verifier(await page.locator('[data-t="test-burpees"]').count() === 1 || await page.locator('[data-t="test-corde"]').count() === 1, "test du mois : corde ou burpees selon le matériel");
+await page.click('[data-action="test-enregistrer"]');
+verifier(await page.locator(".test-mois, .bilan").count() === 0, "test vide refusé");
+await page.fill('[data-t="test-pompes"]', "20");
+await page.click('[data-action="test-enregistrer"]');
+await page.waitForSelector(".bilan");
+verifier((await page.locator(".test-mois").innerText()).includes("Prochain"), "test enregistré : le prochain est dans 4 semaines");
+verifier((await page.locator(".famille.mesures").innerText()).includes("Pompes"), "le résultat du test rejoint les tests physiques");
+await page.click('[data-action="onglet-suivi"][data-o="historique"]');
+await page.click('[data-action="filtre-histo"][data-t="mesure"]');
+verifier(await page.locator(".histo").count() === 2, "historique : filtre Mesures (pesée + test)");
+await page.click('[data-action="onglet-suivi"][data-o="progres"]');
+await page.click('[data-action="periode"][data-p="mois"]');
+verifier((await page.locator(".bilan").innerText()).includes("mois d'avant"), "bilan du mois comparé au mois d'avant");
+await page.screenshot({ path: `${dossier}/31-bilan.png`, fullPage: true });
+
+// --- V5 étape 7 : coach de progression ---
+await page.evaluate(() => {
+  const e = JSON.parse(localStorage.getItem("boxe.etat.v1"));
+  const d = (k) => { const x = new Date(); x.setDate(x.getDate() - k); return x.toISOString().slice(0, 10); };
+  for (const [i, k] of [[1, 5], [2, 3]]) e.logs["dur" + i] = { id: "dur" + i, code: "A", titre: "Technique", semaine: 1, date: d(k), cree: i, maj: i, termine: true, fatigue_avant: 3,
+    blocs: [{ index: 0, type: "physique", exercice_id: "gainage", cible: 6, note: 9, fait: true, resultats: {}, def: { type: "physique", exercice_id: "gainage", format: "3 × 30 s, repos 30 s", duree_min: 2.5 } }] };
+  e.profil.semaine = 2;
+  e.maitrise = { ...e.maitrise, "m-pas-avant-arriere": { id: "m-pas-avant-arriere", technique_id: "pas-avant-arriere", niveau: 2, date: d(1), historique: [], maj: 1 } };
+  localStorage.setItem("boxe.etat.v1", JSON.stringify(e));
+});
+await page.goto(url + "#accueil"); await page.reload();
+await page.waitForSelector(".carte-jour");
+await page.goto(url + "#suivi"); await page.waitForSelector(".coach-prog");
+const prop = page.locator(".proposition.baisser");
+verifier(await prop.count() === 1 && (await prop.innerText()).includes("9/10 (cible 6) puis 9/10"), "coach : gainage trop dur deux fois → un cran de moins, avec les notes qui le justifient");
+verifier((await prop.innerText()).includes("3 × 30 s, repos 30 s → 2 × 30 s, repos 30 s"), "coach : l'exemple montre le changement exact");
+await page.locator(".coach-prog").screenshot({ path: `${dossier}/32-coach.png` });
+await prop.locator('[data-action="prop-appliquer"]').click();
+verifier(await page.locator(".proposition.baisser").count() === 0 && (await page.locator(".ajustements").first().innerText()).includes("Gainage"), "ajustement appliqué et listé");
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog");
+const ligneGainage = page.locator(".semaine-prog.courante li", { hasText: "Gainage ventral" }).first();
+verifier((await ligneGainage.innerText()).includes("2 × 30 s") && (await ligneGainage.innerText()).includes("ajusté −1"), "programme : le gainage passe à 2 séries, marqué « ajusté »");
+await page.goto(url + "#suivi"); await page.waitForSelector(".coach-prog");
+await page.click('.coach-prog [data-action="revision-ajouter"][data-t="pas-avant-arriere"]');
+verifier((await page.locator(".coach-prog").innerText()).includes("en révision"), "technique notée « En cours » d'une semaine passée mise en révision");
+await page.click('[data-action="ajust-annuler"]');
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog");
+verifier((await page.locator(".semaine-prog.courante li", { hasText: "Gainage ventral" }).first().innerText()).includes("3 × 30 s"), "annuler : retour exact au programme");
+
 verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
 await navigateur.close();

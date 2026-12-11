@@ -1,0 +1,532 @@
+{
+  "version": 1,
+  "regle": "Seulement des vidéos pédagogiques de coachs ou boxeurs dont le parcours est prouvé par une source indépendante. Aucune vidéo n'est copiée : lecture intégrée YouTube (mode confidentialité renforcée) ou lien vers la source.",
+  "methodes": {
+    "oembed+description": "Existence et intégration autorisée vérifiées (oEmbed YouTube) ; contenu vérifié par la description et les chapitres.",
+    "oembed+titre": "Existence et intégration autorisée vérifiées (oEmbed YouTube) ; contenu jugé sur le titre et la chaîne (description non lue).",
+    "chapitres": "Passages tirés des chapitres publiés par l'auteur dans la description de la vidéo."
+  },
+  "coachs": {
+    "tony-jeffries": {
+      "nom": "Tony Jeffries",
+      "qualite": "Médaillé de bronze olympique en 2008 (Grande-Bretagne, mi-lourds), ancien boxeur professionnel, entraîneur.",
+      "preuve": "https://www.olympedia.org/athletes/112891"
+    },
+    "ricky-hatton": {
+      "nom": "Ricky Hatton",
+      "qualite": "Ancien champion du monde professionnel (super-légers), réputé pour son travail au corps.",
+      "preuve": "https://en.wikipedia.org/wiki/Ricky_Hatton"
+    }
+  },
+  "videos": [
+    {
+      "id": "jeffries-jab-basics",
+      "youtube": "odM78vAS86M",
+      "titre": "Boxing Basics with Tony Jeffries: How to throw a jab | SANABUL",
+      "chaine": "Sanabul",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "jab"
+      ],
+      "resume": "Le jab pas à pas : position du corps et des pieds, extension du bras, puis exercices.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-cross-basics",
+      "youtube": "4ps3eNnnGCM",
+      "titre": "Boxing Basics with Tony Jeffries: How to throw a cross punch | SANABUL",
+      "chaine": "Sanabul",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "direct"
+      ],
+      "resume": "Les bases du direct du bras arrière, dans la même série que le jab.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
+    },
+    {
+      "id": "jeffries-cross-erreurs",
+      "youtube": "sK-6Ujp3KYY",
+      "titre": "How to Throw the Perfect Cross (Right Hand / 2) in Boxing",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "direct"
+      ],
+      "resume": "Les erreurs fréquentes sur le direct, puis la bonne forme et les petits détails qui changent tout.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      },
+      "passages": [
+        {
+          "debut": 384,
+          "fin": 473,
+          "titre": "Démonstration du direct"
+        },
+        {
+          "debut": 71,
+          "fin": 176,
+          "titre": "Les erreurs fréquentes"
+        },
+        {
+          "debut": 176,
+          "fin": 290,
+          "titre": "La bonne forme"
+        }
+      ]
+    },
+    {
+      "id": "jeffries-un-deux",
+      "youtube": "vyTaKpylOcU",
+      "titre": "How to Throw a 1 - 2 / Jab - Cross in Boxing",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "combo-1-2"
+      ],
+      "resume": "Enchaîner le jab et le direct.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      },
+      "passages": [
+        {
+          "debut": 200,
+          "fin": 530,
+          "titre": "La bonne technique du 1-2"
+        },
+        {
+          "debut": 80,
+          "fin": 200,
+          "titre": "Les erreurs fréquentes"
+        }
+      ]
+    },
+    {
+      "id": "jeffries-hook-basics",
+      "youtube": "UFVDcNDnpoU",
+      "titre": "Boxing Basics with Tony Jeffries: How to throw a hook punch | SANABUL",
+      "chaine": "Sanabul",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "crochet-avant"
+      ],
+      "resume": "Les bases du crochet, dans la même série que le jab et le direct.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
+    },
+    {
+      "id": "jeffries-hook-pouce",
+      "youtube": "0gtMKaCJ5I8",
+      "titre": "The Correct Way To Throw HOOKS in BOXING | Thumb Up or Thumb In",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 2,
+      "techniques": [
+        "crochet-avant"
+      ],
+      "resume": "Un détail du crochet avant : pouce vers le haut ou vers soi, et le point le plus important à retenir.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      },
+      "passages": [
+        {
+          "debut": 63,
+          "fin": 114,
+          "titre": "Pouce vers soi, puis pouce en haut"
+        },
+        {
+          "debut": 150,
+          "fin": null,
+          "titre": "Le point le plus important"
+        }
+      ]
+    },
+    {
+      "id": "jeffries-uppercut-avant",
+      "youtube": "zl2bZwxM_ws",
+      "titre": "How to Throw Lead Uppercut in Boxing",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 2,
+      "techniques": [
+        "uppercut-avant"
+      ],
+      "resume": "Préparer l'uppercut avant, les erreurs fréquentes, d'où vient la puissance, puis son usage en contre et en feinte.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      },
+      "passages": [
+        {
+          "debut": 34,
+          "fin": 68,
+          "titre": "Comment le préparer"
+        },
+        {
+          "debut": 68,
+          "fin": 102,
+          "titre": "L'erreur à éviter"
+        },
+        {
+          "debut": 102,
+          "fin": 112,
+          "titre": "D'où vient la puissance"
+        }
+      ]
+    },
+    {
+      "id": "jeffries-uppercut-arriere",
+      "youtube": "iInkodqd5pE",
+      "titre": "How to Throw the Rear Uppercut in Boxing | 3 Range",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 2,
+      "techniques": [
+        "uppercut-arriere"
+      ],
+      "resume": "L'uppercut arrière à trois distances (longue, moyenne, courte) et quand utiliser chacune.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      },
+      "passages": [
+        {
+          "debut": 33,
+          "fin": 112,
+          "titre": "L'uppercut arrière, à longue distance"
+        },
+        {
+          "debut": 141,
+          "fin": 174,
+          "titre": "À moyenne distance"
+        },
+        {
+          "debut": 261,
+          "fin": null,
+          "titre": "À courte distance"
+        }
+      ]
+    },
+    {
+      "id": "jeffries-corps",
+      "youtube": "znheZoziNnE",
+      "titre": "How to throw the PERFECT body shot in boxing (and land it)",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 2,
+      "techniques": [
+        "coups-au-corps"
+      ],
+      "resume": "Frapper au corps et réussir à toucher.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
+    },
+    {
+      "id": "hatton-corps",
+      "youtube": "2Tas9VC5QcY",
+      "titre": "How to Throw a Bodyshot | Ricky Hatton Masterclass | Boxing for Beginners",
+      "chaine": "Sky Sports Boxing",
+      "coach": "ricky-hatton",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "coups-au-corps"
+      ],
+      "resume": "Leçon de Ricky Hatton sur le coup au corps, pour débutants (chaîne officielle Sky Sports).",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
+    },
+    {
+      "id": "jeffries-gardes",
+      "youtube": "g3Wl2XJMKzc",
+      "titre": "Boxing Basics with Tony Jeffries: South paw vs Orthodox boxing stance | SANABUL",
+      "chaine": "Sanabul",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "les-deux",
+      "niveau": 1,
+      "techniques": [
+        "garde-de-base"
+      ],
+      "resume": "Garde orthodoxe et fausse garde (southpaw) : laquelle choisir et ce qui change.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
+    },
+    {
+      "id": "jeffries-defenses",
+      "youtube": "ReD58z0jFJM",
+      "titre": "How to Defend Any Punch in Boxing (2026 Update)",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "parade",
+        "blocage-couvert",
+        "esquive-laterale",
+        "esquive-rotative",
+        "retrait"
+      ],
+      "resume": "Les cinq défenses de base comparées : parer, bloquer, esquiver, rouler, se pencher en arrière, avec leurs avantages et leurs limites.",
+      "passages": [
+        {
+          "debut": 59,
+          "fin": 105,
+          "titre": "Parer",
+          "techniques": [
+            "parade"
+          ]
+        },
+        {
+          "debut": 105,
+          "fin": 183,
+          "titre": "Bloquer",
+          "techniques": [
+            "blocage-couvert"
+          ]
+        },
+        {
+          "debut": 183,
+          "fin": 244,
+          "titre": "Esquiver sur le côté",
+          "techniques": [
+            "esquive-laterale"
+          ]
+        },
+        {
+          "debut": 244,
+          "fin": 326,
+          "titre": "Rouler sous le coup",
+          "techniques": [
+            "esquive-rotative"
+          ]
+        },
+        {
+          "debut": 326,
+          "fin": 426,
+          "titre": "Se pencher en arrière",
+          "techniques": [
+            "retrait"
+          ]
+        },
+        {
+          "debut": 426,
+          "fin": null,
+          "titre": "La meilleure défense selon lui"
+        }
+      ],
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-rouler",
+      "youtube": "XIja1S9SXI4",
+      "titre": "How to Roll a Punch in Boxing | Defense 101",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "esquive-rotative",
+        "contre-attaque"
+      ],
+      "resume": "Rouler sous un coup : garde haute, menton rentré, yeux sur l'adversaire, puis transfert du poids, double rotation et contre.",
+      "passages": [
+        {
+          "debut": 0,
+          "fin": 90,
+          "titre": "Rouler sous le coup"
+        },
+        {
+          "debut": 90,
+          "fin": 111,
+          "titre": "Le transfert du poids"
+        },
+        {
+          "debut": 111,
+          "fin": 155,
+          "titre": "La double rotation"
+        },
+        {
+          "debut": 194,
+          "fin": null,
+          "titre": "Rouler puis contrer",
+          "techniques": [
+            "contre-attaque"
+          ]
+        }
+      ],
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-pivot",
+      "youtube": "72M0E5LM92M",
+      "titre": "How To Pivot in Boxing 101 | step by step Tutorial",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "pivot",
+        "combo-1-2-pivot"
+      ],
+      "resume": "Le pivot pas à pas : pourquoi pivoter (sortir de l'axe et retrouver un angle), comment pivoter, puis en avançant.",
+      "passages": [
+        {
+          "debut": 214,
+          "fin": 332,
+          "titre": "Comment pivoter"
+        },
+        {
+          "debut": 193,
+          "fin": 214,
+          "titre": "Pourquoi pivoter"
+        },
+        {
+          "debut": 332,
+          "fin": 374,
+          "titre": "Pivoter en avançant"
+        },
+        {
+          "debut": 413,
+          "fin": 674,
+          "titre": "Le crochet pivot (avancé)"
+        }
+      ],
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-pas-debutant",
+      "youtube": "v0y86288Wt0",
+      "titre": "#1 Boxing Footwork Drill for Beginners",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "pas-avant-arriere",
+        "pas-lateraux"
+      ],
+      "resume": "Un exercice de déplacement pour débutants.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
+    },
+    {
+      "id": "jeffries-sac-debutant",
+      "youtube": "7EHSN5T-ZQE",
+      "titre": "How to Punch the Heavy Bag for Beginners | Part 1",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "sac-de-frappe"
+      ],
+      "resume": "Le sac pour débutants : ce qu'il faut savoir avant de frapper, les coups droits, les déplacements, la grosse erreur à éviter, puis le crochet.",
+      "passages": [
+        {
+          "debut": 70,
+          "fin": 153,
+          "titre": "Avant de frapper le sac"
+        },
+        {
+          "debut": 153,
+          "fin": 182,
+          "titre": "Les coups droits"
+        },
+        {
+          "debut": 182,
+          "fin": 269,
+          "titre": "Les déplacements"
+        },
+        {
+          "debut": 269,
+          "fin": 300,
+          "titre": "La grosse erreur à éviter"
+        },
+        {
+          "debut": 300,
+          "fin": 460,
+          "titre": "Le crochet au sac"
+        }
+      ],
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-shadow",
+      "youtube": "i12A6G_LiJo",
+      "titre": "How to do Shadow Boxing for Beginners | Why Boxers Shadow Box",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "shadow-boxing"
+      ],
+      "resume": "Le shadow pour débutants, et pourquoi les boxeurs en font.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
+    }
+  ]
+}

@@ -52,3 +52,56 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - **Calendrier** (`src/domain/calendrier.js`, onglet Programme) : mois par mois, séances faites et prévues, cours de club faits et prévus, exercices des pros ; détail du jour touché.
 - **Statistiques avancées** (`src/domain/stats.js`, onglet Suivi → Progrès) : séances et club par semaine sur 8 semaines, semaines actives d'affilée, tendance du ressenti, fatigue moyenne, temps par type d'exercice, tests physiques (première → dernière mesure), bilan du club.
 - **Animations des techniques** (`src/domain/animation.js` + `src/ui/animation.js`) : boxeur dessiné en SVG, vu de face, animé par poses interpolées ; miroir automatique en fausse garde ; pause et ralenti. Les 25 techniques en ont une. Faites maison, aucune image reprise ailleurs.
+
+## V5, étape 0 (décembre 2026) : filet de sécurité
+- **Sauvegarde en fichier** (Profil → Sauvegarde) : « Enregistrer un fichier » (sur iPhone, feuille de partage → Enregistrer dans Fichiers ; ailleurs, téléchargement) et « Ouvrir un fichier ». Le copier-coller reste disponible (replié).
+- Format : l'état tel quel + `app: "boxe-coach"` et `exporte_le`, ignorés par `reparer()` : un fichier V5 se lit en V4 et inversement (`src/domain/sauvegarde.js`).
+- Restaurer **fusionne** séances, carnet et pratiques (rien n'est effacé) ; les réglages deviennent ceux de la sauvegarde (corrige la perte du profil quand on restaure sur un téléphone neuf après l'accueil).
+- **Copies de sécurité** sur l'appareil (`boxe.copie.<nom>`) : avant chaque restauration, et une fois avant de lire des données d'une version plus ancienne (prépare la migration V5). Téléchargeables dans Profil.
+- Tests : `tests/sauvegarde.test.mjs` ; parcours e2e : sauvegarde → téléphone vidé → restauration du fichier → données identiques, plus l'ancien copier-coller V4.
+
+## V5, étape 1 : nouvelle bibliothèque
+- `src/domain/bibliotheque.js` : 8 catégories (Coups de poing, Combinaisons, Défense et esquives, Déplacements, Shadow boxing, Travail au sac « au club », Préparation physique, Tactique et stratégie). Les données ne changent pas : « garde » est rangée dans Déplacements, une future fiche peut fixer `categorie_biblio`.
+- Recherche sans accents, tous les mots doivent correspondre, le nom passe avant le reste ; mots anglais courants (hook, slip, roll, cross…) ; combinaisons par numéros (« 1-2 »).
+- Écran Apprendre : raccourci « fiches de la semaine du programme », grille des 8 catégories (vides = « Bientôt »), liste par catégorie avec filtre de niveau (Débutant / Intermédiaire / Avancé).
+- Tests : `tests/bibliotheque.test.mjs` ; parcours e2e mis à jour (catégories, recherche, semaine, filtre niveau).
+
+## V5, étape 2 : vidéos (premier lot)
+- `src/data/videos.json` : catalogue tenu à la main. Pour chaque vidéo : id YouTube, titre exact, chaîne, coach, langue, garde filmée, niveau, fiches liées, résumé en français, date et méthode de vérification. Pour chaque coach : sa qualité et un lien qui la prouve.
+- `src/domain/videos.js` : vidéos d'une fiche, adresses (lecteur `youtube-nocookie`, `playsinline`), rappel « inverse les côtés » en fausse garde, contrôle du catalogue (testé).
+- Fiche : vignette d'abord (rien n'est chargé depuis YouTube avant le toucher), lecteur intégré avec `referrerpolicy="strict-origin-when-cross-origin"` (évite l'erreur 153 sur iPhone), lien « Ouvrir dans YouTube », « Pourquoi cette source ? ». Hors connexion : message, le reste de la fiche reste lisible. Dans la copie Claude : lien seulement.
+- Bibliothèque : ▶ sur les fiches qui ont une vidéo, filtre « Avec vidéo ».
+- Avant chaque publication : `node scripts/verifier-videos.mjs` (oEmbed, sans clé ; demande un accès à youtube.com).
+- Passages (11 déc., retour de test) : `passages: [{debut, fin, titre}]` tirés des chapitres publiés par l'auteur ; la vidéo démarre et s'arrête sur le passage (`start`/`end` du lecteur), puces pour changer de passage, « Revoir le passage ». Le lien YouTube est rangé dans « Pourquoi cette source ? ». Vidéos sans chapitres publiés : lues en entier (rien n'est inventé).
+
+## V5, étape 3 : vidéos défense et déplacements
+- 4 vidéos de plus (Tony Jeffries) : les 5 défenses de base, rouler sous le coup, le pivot, un exercice de déplacement. Toute la défense, la garde, les pas et le pivot ont une vidéo.
+- Un passage peut viser une fiche (`passages[].techniques`) : la vidéo sur les 5 défenses ouvre sur « Parer » dans la fiche Parade, sur « Se pencher en arrière » dans la fiche Retrait (`passagesPour`).
+- Toujours sans vidéo : crochet arrière et les combinaisons sauf le 1-2 (pas de source solide avec chapitres trouvée).
+
+## V5, étape 4 : nouvelles fiches
+- `src/data/fiches-v5.json` : 6 fiches tirées des fiches officielles « Gants de couleur » de la FFBoxe (blanc = débutant, jaune = intermédiaire, rouge = avancé) : shadow boxing, travail au sac (au club), renforcement du boxeur, échelle de rythme, carré boxe, contre-attaque (au club). Chaque fiche : étapes, points clés, erreurs et corrections (déduites des critères de réussite), exercices, niveaux, sources.
+- Fusionnées dans la bibliothèque seulement (`ctx.tech`) ; le coach vocal et le programme gardent les 25 fiches d'origine. Pas d'animation vide sur les fiches sans animation.
+- Vidéos : sac (Tony Jeffries, 5 passages), shadow (vidéo entière), contre-attaque (passage « rouler puis contrer »).
+
+## V5, étape 5 : tableau de bord Progrès
+- `src/domain/analyse.js` : séries tirées des données enregistrées seulement (difficulté ressentie et visée par séance, fatigue, intensité du club, tests physiques), géométrie des courbes, historique unifié. Testé (`tests/analyse.test.mjs`).
+- Onglet Progrès → « Tableau de bord » en deux familles bien séparées : **Tes mesures** (séances, cours de club, semaines d'affilée, volume par semaine, tests physiques) et **Ton ressenti** (difficulté ressentie contre visée, fatigue, intensité du club, exercices des pros).
+- Une courbe n'apparaît qu'à partir de 2 points réels (« Encore N … et la courbe apparaîtra ») ; rien n'est estimé ni inventé. « Où va ton temps » est replié et précise que les durées sont prévues, pas chronométrées.
+- Historique unique avec filtres : Tout / Séances / Club / Exercices des pros.
+
+## V5, étape 6 : mensurations et nouvelles mesures
+- **Migration des données v1 → v2** (`VERSION_ETAT = 2`) : purement additive. Deux collections en plus, `mesures` (pesées datées, tests du mois) et `maitrise` (auto-évaluation par technique), et `profil.mensurations`. Copie intacte `boxe.copie.avant-v2` gardée et téléchargeable dans Profil.
+- `src/domain/mesures.js` (testé) : catégories de poids amateurs juniors/seniors de la FFBoxe (Code sportif 2025-2026, règle 7 ; hommes et femmes), saisies bornées, une pesée par jour, auto-évaluation 3 crans avec historique, test du mois (tests chiffrés du programme, corde → burpees sans corde, proposé tous les 28 jours).
+- Profil et premier lancement : taille, poids, allonge (facultatif), homme/femme pour la catégorie. La catégorie s'affiche avec sa source. Elle ne modifie pas le programme : aucune source sérieuse trouvée pour adapter un programme débutant selon la catégorie.
+- Fin de séance : durée réelle et rounds faits (facultatifs).
+- Fiche : « Où tu en es » (À découvrir / En cours / Maîtrisé).
+- Progrès : bilan de la semaine ou du mois comparé à la période d'avant (mesuré et ressenti séparés), points à surveiller (exercice noté nettement trop dur deux fois de suite, test en recul, douleur), trop facile, techniques de la semaine pas encore maîtrisées ; poids et courbe ; test du mois ; maîtrise technique ; historique filtrable « Mesures ».
+
+## V5, étape 7 : coach de progression
+- `src/domain/progression.js` (testé) : propositions tirées des notes saisies, règles du programme. Nettement trop dur (≥ cible + 2) deux fois de suite → un cran de moins. Nettement trop facile (≤ cible − 2) deux fois de suite et critère de la semaine validé → un cran de plus.
+- Un cran = un round, une série ou un tour, jamais plus de ±2 par rapport au programme. Après un ajustement, le coach attend deux nouvelles notes.
+- Récupération et club : aucune hausse si fatigue moyenne ≥ 7 sur les 3 dernières séances ou douleur à la dernière ; pas de physique en plus si la semaine au club est chargée (≥ 3 cours ou intensité ≥ 8). La proposition dit alors pourquoi elle attend.
+- Progrès → « Coach de progression » : chaque proposition montre les notes qui la justifient et le changement exact (« 3 × 30 s → 2 × 30 s »). Appliquer, Pas maintenant (reproposé après 14 jours), Revenir au programme. L'accueil le signale quand aucun conseil plus important n'est affiché.
+- Ajustements dans `profil.ajustements` (clé type:exercice), appliqués au programme après l'adaptation au matériel. Sans ajustement, le programme est strictement identique. Le chrono suit les rounds ajustés, et le programme et la séance affichent « ajusté ±N ».
+- Techniques à revoir : celles des semaines passées notées « À découvrir » ou « En cours » peuvent être mises en révision (3 au plus). Le coach vocal les annonce alors pendant le shadow.
