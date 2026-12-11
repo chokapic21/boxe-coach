@@ -24,7 +24,7 @@ writeFileSync(dist + "index.html", page);
 const version = Date.now().toString(36);
 writeFileSync(dist + "manifest.webmanifest", JSON.stringify({
   name: "Boxe Coach", short_name: "Boxe", lang: "fr", start_url: "./", scope: "./", display: "standalone",
-  background_color: "#0b0b0d", theme_color: "#0b0b0d",
+  background_color: "#0d0b08", theme_color: "#0d0b08",
   icons: [{ src: "icone-192.png", sizes: "192x192", type: "image/png" }, { src: "icone-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }],
 }, null, 2));
 writeFileSync(dist + "sw.js", `// Hors ligne : l'app se met en cache à la première visite.
