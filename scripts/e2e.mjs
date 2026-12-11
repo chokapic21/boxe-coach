@@ -175,6 +175,21 @@ const src = await cadre.getAttribute("src");
 verifier(src.startsWith("https://www.youtube-nocookie.com/embed/UFVDcNDnpoU") && src.includes("playsinline=1"), "lecteur sans cookies, lecture dans la page sur iPhone");
 verifier(await cadre.getAttribute("referrerpolicy") === "strict-origin-when-cross-origin", "le lecteur s'identifie auprès de YouTube (évite l'erreur 153 sur iPhone)");
 await shot("10d-video-lecteur");
+// Passages : la vidéo démarre directement sur le moment utile.
+await page.click('.passages [data-v="jeffries-hook-pouce"][data-p="1"]');
+const src2 = await page.locator("#ecran-jeffries-hook-pouce iframe").getAttribute("src");
+verifier(src2.includes("0gtMKaCJ5I8") && src2.includes("start=150") && !src2.includes("end="), "toucher un passage lance la vidéo à ce moment (2:30)");
+verifier(await page.locator('.passages [data-v="jeffries-hook-pouce"].active').getAttribute("data-p") === "1", "le passage en cours est mis en avant");
+verifier(await page.locator('[data-action="video-revoir"][data-v="jeffries-hook-pouce"]').isVisible(), "bouton « Revoir le passage »");
+await page.goto(url + "#tech-direct");
+await page.waitForSelector(".videos");
+verifier((await page.locator("#ecran-jeffries-cross-erreurs").innerText()).includes("Démonstration du direct · 6:24 à 7:53"), "la vignette annonce le passage de démonstration");
+await page.click('#ecran-jeffries-cross-erreurs .video-vignette');
+verifier((await page.locator("#ecran-jeffries-cross-erreurs iframe").getAttribute("src")).includes("start=384&end=473"), "direct : lecture de la seule démonstration (6:24 à 7:53)");
+await page.locator("#ecran-jeffries-cross-erreurs").scrollIntoViewIfNeeded();
+await shot("10d2-passages");
+await page.goto(url + "#tech-crochet-avant");
+await page.waitForSelector(".videos");
 // Hors connexion : la fiche reste lisible, les vidéos sont annoncées indisponibles.
 await page.context().setOffline(true);
 await page.waitForSelector(".hors-ligne");

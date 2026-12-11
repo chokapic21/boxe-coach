@@ -333,3 +333,8 @@ details.replie[open]>summary::after{content:"－"}
 .a-video{font-style:normal;color:var(--rouge);font-size:12px;vertical-align:middle}
 .hors-ligne{margin:8px 0}
 .source-video a{color:var(--rouge)}
+.video-passage{position:absolute;left:8px;bottom:8px;right:8px;padding:6px 10px;border-radius:6px;background:rgba(13,11,8,.82);color:var(--ink);font-size:13px;text-align:left}
+.passages{margin-top:10px}.passages .puce{color:var(--ink)}
+.revoir{display:block}.revoir[hidden]{display:none}
+.source-video .lien{display:inline-block;margin-top:4px}
+.passages .puce.active{color:#111}

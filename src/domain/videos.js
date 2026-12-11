@@ -4,11 +4,11 @@
 const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
 export const LANGUES = { fr: "en français", en: "en anglais" };
 
-/** Vidéos liées à une fiche, des plus simples aux plus poussées. */
+/** Vidéos liées à une fiche, des plus simples aux plus poussées ; à niveau égal, celles qui vont droit au passage utile d'abord. */
 export function videosDe(catalogue, techniqueId) {
   return (catalogue?.videos ?? [])
     .filter((v) => v.techniques?.includes(techniqueId) && ID_YOUTUBE.test(v.youtube))
-    .sort((a, b) => (a.niveau ?? 1) - (b.niveau ?? 1));
+    .sort((a, b) => (a.niveau ?? 1) - (b.niveau ?? 1) || passagesDe(b).length - passagesDe(a).length);
 }
 
 /** Ids des fiches qui ont au moins une vidéo. */
@@ -16,10 +16,26 @@ export function fichesAvecVideo(catalogue) {
   return new Set((catalogue?.videos ?? []).filter((v) => ID_YOUTUBE.test(v.youtube)).flatMap((v) => v.techniques ?? []));
 }
 
-export const urlYoutube = (v) => `https://www.youtube.com/watch?v=${v.youtube}`;
+export const urlYoutube = (v, passage = null) => `https://www.youtube.com/watch?v=${v.youtube}${passage ? `&t=${Math.floor(passage.debut)}s` : ""}`;
 export const urlVignette = (v) => `https://i.ytimg.com/vi/${v.youtube}/hqdefault.jpg`;
-/** Lecteur intégré : lecture dans la page sur iPhone (playsinline), pas de suggestions d'autres chaînes. */
-export const urlIntegration = (v) => `https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&playsinline=1&rel=0`;
+/**
+ * Lecteur intégré : lecture dans la page sur iPhone (playsinline), pas de suggestions d'autres chaînes.
+ * Avec un passage : démarre et s'arrête sur le moment utile (chapitres publiés par l'auteur).
+ */
+export function urlIntegration(v, passage = null) {
+  let u = `https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&playsinline=1&rel=0`;
+  if (passage) {
+    u += `&start=${Math.floor(passage.debut)}`;
+    if (passage.fin != null) u += `&end=${Math.floor(passage.fin)}`;
+  }
+  return u;
+}
+
+/** Passages d'une vidéo (le premier est lu par défaut) ; [] = vidéo entière. */
+export const passagesDe = (v) => (Array.isArray(v.passages) ? v.passages : []);
+
+/** « 6:24 » */
+export const minutes = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** Message pour la garde : quasi toutes les vidéos sont tournées en garde orthodoxe. */
 export function noteGarde(v, garde) {
@@ -47,6 +63,9 @@ export function problemesCatalogue(catalogue, idsTechniques) {
     if (!LANGUES[v.langue]) pb.push(`${nom} : langue inconnue`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.verification?.date ?? "") || !catalogue.methodes?.[v.verification?.methode]) pb.push(`${nom} : vérification non datée ou méthode inconnue`);
     if (!v.titre || !v.chaine || !v.resume) pb.push(`${nom} : titre, chaîne ou résumé manquant`);
+    for (const p of passagesDe(v)) {
+      if (!(Number.isFinite(p.debut) && p.debut >= 0) || (p.fin != null && !(p.fin > p.debut)) || !p.titre) pb.push(`${nom} : passage incohérent (${p.titre ?? "?"})`);
+    }
   }
   for (const [id, c] of Object.entries(catalogue.coachs ?? {})) {
     if (!/^https:\/\//.test(c.preuve ?? "")) pb.push(`coach ${id} : pas de source qui prouve son parcours`);

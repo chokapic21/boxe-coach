@@ -4,7 +4,7 @@ import { html } from "../dom.js";
 import { enTete } from "../commun.js";
 import { ongletsBiblio } from "./pros.js";
 
-import { videosDe, fichesAvecVideo, urlYoutube, urlVignette, urlIntegration, noteGarde, LANGUES } from "../../domain/videos.js";
+import { videosDe, fichesAvecVideo, urlYoutube, urlVignette, urlIntegration, noteGarde, passagesDe, minutes, LANGUES } from "../../domain/videos.js";
 import { CATEGORIES, NIVEAUX, categorieDe, filtrer, compterParCategorie, idsDeLaSemaine } from "../../domain/bibliotheque.js";
 
 // État de l'écran (gardé quand on ouvre une fiche puis revient).
@@ -92,6 +92,25 @@ function listeTech(liste, ctx, avecVideo = new Set()) {
 
 let anim = null;
 const ctxVideos = new Map();
+const lus = new Map(); // vidéo → passage en cours
+
+/** Lance le lecteur intégré sur un passage (recréé à chaque fois : « revoir » repart du début du passage). */
+function lire(id, i) {
+  const v = ctxVideos.get(id);
+  const ecran = document.getElementById(`ecran-${id}`);
+  if (!v || !ecran) return;
+  const p = passagesDe(v)[i] ?? null;
+  lus.set(id, i);
+  const cadre = document.createElement("iframe");
+  Object.assign(cadre, { src: urlIntegration(v, p), title: p ? `${v.titre} : ${p.titre}` : v.titre, allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
+  cadre.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+  cadre.className = "video-cadre";
+  ecran.replaceChildren(cadre);
+  const article = ecran.closest(".video");
+  article.querySelectorAll(".passages .puce").forEach((b) => b.classList.toggle("active", Number(b.dataset.p) === i));
+  const revoir = article.querySelector(".revoir");
+  if (revoir) revoir.hidden = false;
+}
 
 /** Vidéos de la fiche : vignette d'abord (rien n'est chargé depuis YouTube avant le toucher). */
 function sectionVideos(ctx, id) {
@@ -108,20 +127,23 @@ function sectionVideos(ctx, id) {
     ${vs.map((v) => {
       const c = ctx.videos.coachs[v.coach];
       const ng = noteGarde(v, garde);
+      const ps = passagesDe(v);
+      const duree = (p) => (p.fin != null ? `${minutes(p.debut)} à ${minutes(p.fin)}` : `dès ${minutes(p.debut)}`);
       return html`<article class="video">
-        ${integrable ? html`<button class="video-vignette" data-action="video-lire" data-v="${v.id}" aria-label="Lire la vidéo : ${v.titre}">
+        ${integrable ? html`<div class="video-ecran" id="ecran-${v.id}"><button class="video-vignette" data-action="video-lire" data-v="${v.id}" data-p="0" aria-label="Lire ${ps.length ? `le passage : ${ps[0].titre}` : "la vidéo"}">
           <img src="${urlVignette(v)}" alt="" loading="lazy" onerror="this.remove()"><span class="video-lecture" aria-hidden="true">▶</span>
-        </button>` : ""}
+          ${ps.length ? html`<span class="video-passage">${ps[0].titre} · ${duree(ps[0])}</span>` : ""}
+        </button></div>` : ""}
+        ${integrable && ps.length > 1 ? html`<div class="puces passages" role="group" aria-label="Passages de la vidéo">${ps.map((p, i) => html`<button class="puce ${i === 0 ? "active" : ""}" data-action="video-lire" data-v="${v.id}" data-p="${i}">${p.titre}<small>${duree(p)}</small></button>`)}</div>` : ""}
+        ${integrable && ps.length ? html`<button class="btn lien revoir" data-action="video-revoir" data-v="${v.id}" hidden>↺ Revoir le passage</button>` : ""}
         <p class="video-resume">${v.resume}</p>
-        <p class="discret petit">${c.nom} · ${LANGUES[v.langue]}${v.niveau > 1 ? " · pour aller plus loin" : ""}</p>
+        <p class="discret petit">${c.nom} · ${LANGUES[v.langue]}${v.niveau > 1 ? " · pour aller plus loin" : ""}${ps.length ? "" : " · vidéo entière (pas de chapitres publiés)"}</p>
         ${ng ? html`<p class="discret petit">${ng}</p>` : ""}
-        <div class="video-liens">
-          ${enLigne ? html`<a class="btn lien" href="${urlYoutube(v)}" target="_blank" rel="noopener">Ouvrir dans YouTube</a>` : ""}
-          <details class="source-video"><summary>Pourquoi cette source ?</summary>
-            <p>${c.qualite} <a href="${c.preuve}" target="_blank" rel="noopener">Preuve</a></p>
-            <p class="discret petit">« ${v.titre} », chaîne ${v.chaine}. Vérifiée le ${v.verification.date.split("-").reverse().join("/")} : ${ctx.videos.methodes[v.verification.methode]}</p>
-          </details>
-        </div>
+        <details class="source-video"><summary>Pourquoi cette source ?</summary>
+          <p>${c.qualite} <a href="${c.preuve}" target="_blank" rel="noopener">Preuve</a></p>
+          <p class="discret petit">« ${v.titre} », chaîne ${v.chaine}. Vérifiée le ${v.verification.date.split("-").reverse().join("/")} : ${ctx.videos.methodes[v.verification.methode]}${ps.length ? ` ${ctx.videos.methodes.chapitres}` : ""}</p>
+          ${enLigne ? html`<a class="lien" href="${urlYoutube(v, ps[0])}" target="_blank" rel="noopener">Voir sur YouTube</a>` : ""}
+        </details>
       </article>`;
     })}
   </section>`;
@@ -169,15 +191,8 @@ export const ficheTechnique = {
   demonter() { anim?.detruire(); anim = null; },
   actions: {
     retour(el, e, ctx) { history.length > 1 ? history.back() : ctx.aller("techniques"); },
-    "video-lire"(el) {
-      const v = ctxVideos.get(el.dataset.v);
-      if (!v) return;
-      const cadre = document.createElement("iframe");
-      Object.assign(cadre, { src: urlIntegration(v), title: v.titre, allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
-      cadre.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
-      cadre.className = "video-cadre";
-      el.replaceWith(cadre);
-    },
+    "video-lire"(el) { lire(el.dataset.v, Number(el.dataset.p) || 0); },
+    "video-revoir"(el) { lire(el.dataset.v, lus.get(el.dataset.v) ?? 0); },
     "anim-pause"(el) { if (anim) el.textContent = anim.basculer() ? "Pause" : "Lecture"; },
     "anim-ralenti"(el) {
       if (!anim) return;

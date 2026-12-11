@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { videosDe, fichesAvecVideo, urlIntegration, urlYoutube, noteGarde, problemesCatalogue } from "../src/domain/videos.js";
+import { videosDe, fichesAvecVideo, urlIntegration, urlYoutube, noteGarde, problemesCatalogue, passagesDe, minutes } from "../src/domain/videos.js";
 import { filtrer } from "../src/domain/bibliotheque.js";
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url)));
@@ -45,6 +45,23 @@ test("adresses : lecteur sans cookies, lecture dans la page sur iPhone, et lien 
   const v = { youtube: "odM78vAS86M" };
   assert.equal(urlIntegration(v), "https://www.youtube-nocookie.com/embed/odM78vAS86M?autoplay=1&playsinline=1&rel=0");
   assert.equal(urlYoutube(v), "https://www.youtube.com/watch?v=odM78vAS86M");
+});
+
+test("passages : la vidéo démarre et s'arrête sur le moment utile", () => {
+  const v = catalogue.videos.find((x) => x.id === "jeffries-cross-erreurs");
+  const [demo] = passagesDe(v);
+  assert.equal(demo.titre, "Démonstration du direct");
+  assert.equal(urlIntegration(v, demo), "https://www.youtube-nocookie.com/embed/sK-6Ujp3KYY?autoplay=1&playsinline=1&rel=0&start=384&end=473");
+  assert.equal(urlYoutube(v, demo), "https://www.youtube.com/watch?v=sK-6Ujp3KYY&t=384s");
+  assert.equal(urlIntegration(v, { debut: 150, fin: null }), "https://www.youtube-nocookie.com/embed/sK-6Ujp3KYY?autoplay=1&playsinline=1&rel=0&start=150");
+  assert.equal(minutes(384), "6:24");
+  assert.deepEqual(passagesDe({}), []);
+});
+
+test("passages incohérents repérés", () => {
+  const c = structuredClone(catalogue);
+  c.videos[0].passages = [{ debut: 50, fin: 40, titre: "x" }, { debut: -1, titre: "y" }];
+  assert.equal(problemesCatalogue(c, idsTech).filter((p) => p.includes("passage incohérent")).length, 2);
 });
 
 test("rappel de garde seulement en fausse garde, pour une vidéo filmée en orthodoxe", () => {
