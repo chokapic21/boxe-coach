@@ -72,3 +72,22 @@ test("écriture refusée : l'app est prévenue", () => {
   store.majProfil({ prenom: "B" });
   assert.equal(appels, 1);
 });
+
+// Deuxième audit : le calendrier dit la même chose que l'accueil.
+import { calendrierMois } from "../src/domain/calendrier.js";
+
+test("calendrier : aujourd'hui reprend la séance proposée par l'accueil (rattrapage de A un jour de footing)", () => {
+  const vendredi = new Date(2026, 11, 11);
+  const codes = { lundi: "A", mercredi: "B", vendredi: "C" };
+  const jour = (cal, iso) => cal.semaines.flat().find((d) => d.iso === iso);
+  const brut = calendrierMois(2026, 11, { codes, aujourdhui: vendredi });
+  assert.equal(jour(brut, "2026-12-11").prevue, "C", "sans proposition : le planning brut");
+  const cal = calendrierMois(2026, 11, { codes, aujourdhui: vendredi, propositionDuJour: { code: "A", rattrapage: true } });
+  assert.equal(jour(cal, "2026-12-11").prevue, "A");
+  assert.equal(jour(cal, "2026-12-11").rattrapage, true);
+  assert.equal(jour(cal, "2026-12-14").prevue, "A", "les jours suivants gardent le planning");
+  const rien = calendrierMois(2026, 11, { codes, aujourdhui: vendredi, propositionDuJour: null });
+  assert.equal(jour(rien, "2026-12-11").prevue, null, "rien à proposer : rien d'affiché");
+  const fait = calendrierMois(2026, 11, { codes, aujourdhui: vendredi, propositionDuJour: { code: "A", rattrapage: true }, logs: { x: { id: "x", termine: true, code: "B", date: "2026-12-11" } } });
+  assert.equal(jour(fait, "2026-12-11").prevue, null, "séance déjà faite aujourd'hui : plus de proposition");
+});

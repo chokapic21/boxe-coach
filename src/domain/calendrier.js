@@ -8,8 +8,10 @@ export const NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin",
  * Grille du mois (semaines du lundi au dimanche, jours des mois voisins compris).
  * Le prévu ne concerne qu'aujourd'hui et les jours à venir : séances A/B/C du planning
  * (sauf si la séance de cette semaine est déjà faite) et jours de club.
+ * propositionDuJour : la séance que l'accueil propose aujourd'hui ({ code, rattrapage } ou null),
+ * pour que le calendrier dise la même chose (A et B avant le footing). Absente : le planning brut.
  */
-export function calendrierMois(annee, mois, { logs = {}, carnet = {}, pratiques = {}, codes = {}, joursClub = [], aujourdhui = new Date() } = {}) {
+export function calendrierMois(annee, mois, { logs = {}, carnet = {}, pratiques = {}, codes = {}, joursClub = [], aujourdhui = new Date(), propositionDuJour } = {}) {
   const isoAuj = dateISO(aujourdhui);
   const parDate = (objs, garder) => {
     const m = {};
@@ -42,7 +44,10 @@ export function calendrierMois(annee, mois, { logs = {}, carnet = {}, pratiques 
       faites,
       club: cours.map((e) => ({ intensite: e.intensite ?? null, travaux: e.travaux ?? [] })),
       clubPrevu: futur && joursClub.includes(nomJour(d)) && !cours.length,
-      prevue: futur && ["A", "B", "C"].includes(code) && !faites.length && !dejaFaiteSemaine ? code : null,
+      prevue: iso === isoAuj && propositionDuJour !== undefined
+        ? (faites.length ? null : propositionDuJour?.code ?? null)
+        : futur && ["A", "B", "C"].includes(code) && !faites.length && !dejaFaiteSemaine ? code : null,
+      rattrapage: iso === isoAuj && !faites.length && Boolean(propositionDuJour?.rattrapage),
       pros: (pros[iso] ?? []).length,
     });
   }

@@ -1,9 +1,9 @@
 import { html } from "../dom.js";
 import { enTeteRetour, nomBloc, TYPES_BLOC } from "../commun.js";
-import { etatSemaine } from "../../domain/coach.js";
+import { etatSemaine, seanceProposee } from "../../domain/coach.js";
 import { calendrierMois, resumeMois } from "../../domain/calendrier.js";
 import { dateCourte } from "../commun.js";
-import { dateISO, JOURS } from "../../domain/jours.js";
+import { dateISO, JOURS, nomJour } from "../../domain/jours.js";
 
 // État d'affichage (non enregistré) : onglet, mois affiché, jour sélectionné.
 const vue = { onglet: "calendrier", decalage: 0, jour: null };
@@ -12,9 +12,13 @@ function calendrier(ctx) {
   const { store } = ctx, p = store.profil, prog = ctx.prog();
   const auj = new Date();
   const ref = new Date(auj.getFullYear(), auj.getMonth() + vue.decalage, 1);
+  // Aujourd'hui : même règle que l'accueil (A et B avant le footing, rien un jour de club ou de repos).
+  const codeAuj = prog.semaine_type.codes[nomJour(auj)];
+  const propAuj = codeAuj === "club" ? null : seanceProposee(codeAuj, etatSemaine(store.logs, p.semaine));
+  const propositionDuJour = propAuj && (propAuj === codeAuj || codeAuj === "C") ? { code: propAuj, rattrapage: propAuj !== codeAuj } : null;
   const cal = calendrierMois(ref.getFullYear(), ref.getMonth(), {
     logs: store.logs, carnet: store.carnet, pratiques: store.pratiques,
-    codes: prog.semaine_type.codes, joursClub: p.jours_club, aujourdhui: auj,
+    codes: prog.semaine_type.codes, joursClub: p.jours_club, aujourdhui: auj, propositionDuJour,
   });
   const r = resumeMois(cal);
   const choisi = vue.jour ?? dateISO(auj);
@@ -54,11 +58,13 @@ function detailJour(ctx, j, sem) {
   if (j.pros) lignes.push(html`<li><span>Exercice${j.pros > 1 ? "s" : ""} des pros</span><span>${j.pros}</span></li>`);
   if (j.clubPrevu) lignes.push(html`<li class="discret"><span>Club prévu</span><span></span></li>`);
   const se = j.prevue ? sem?.seances.find((x) => x.code === j.prevue) : null;
+  const footing = j.rattrapage && !etatSemaine(ctx.store.logs, ctx.store.profil.semaine).C ? sem?.seances.find((x) => x.code === "C") : null;
   return html`<section class="bloc">
     <h3>${j.aujourdhui ? "Aujourd'hui" : dateCourte(j.iso)}</h3>
     ${lignes.length ? html`<ul class="histo-blocs">${lignes}</ul>` : ""}
-    ${se ? html`<p>Prévu : <b>Séance ${se.code} : ${se.titre}</b> <span class="discret">· ${se.duree_estimee_min} min</span></p>
-      ${j.aujourdhui ? html`<button class="btn principal large" data-action="commencer" data-seance="${se.id}">Commencer</button>` : ""}` : ""}
+    ${se ? html`<p>${j.rattrapage ? "À faire en priorité cette semaine" : "Prévu"} : <b>Séance ${se.code} : ${se.titre}</b> <span class="discret">· ${se.duree_estimee_min} min</span></p>
+      ${j.aujourdhui ? html`<button class="btn principal large" data-action="commencer" data-seance="${se.id}">Commencer</button>` : ""}
+      ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt le footing prévu (séance C)</button>` : ""}` : ""}
     ${!lignes.length && !se ? html`<p class="discret">${j.passe ? "Rien de noté ce jour-là." : "Repos."}</p>` : ""}
   </section>`;
 }
