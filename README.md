@@ -89,3 +89,11 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Onglet Progrès → « Tableau de bord » en deux familles bien séparées : **Tes mesures** (séances, cours de club, semaines d'affilée, volume par semaine, tests physiques) et **Ton ressenti** (difficulté ressentie contre visée, fatigue, intensité du club, exercices des pros).
 - Une courbe n'apparaît qu'à partir de 2 points réels (« Encore N … et la courbe apparaîtra ») ; rien n'est estimé ni inventé. « Où va ton temps » est replié et précise que les durées sont prévues, pas chronométrées.
 - Historique unique avec filtres : Tout / Séances / Club / Exercices des pros.
+
+## V5, étape 6 : mensurations et nouvelles mesures
+- **Migration des données v1 → v2** (`VERSION_ETAT = 2`) : purement additive. Deux collections en plus, `mesures` (pesées datées, tests du mois) et `maitrise` (auto-évaluation par technique), et `profil.mensurations`. Copie intacte `boxe.copie.avant-v2` gardée et téléchargeable dans Profil.
+- `src/domain/mesures.js` (testé) : catégories de poids amateurs juniors/seniors de la FFBoxe (Code sportif 2025-2026, règle 7 ; hommes et femmes), saisies bornées, une pesée par jour, auto-évaluation 3 crans avec historique, test du mois (tests chiffrés du programme, corde → burpees sans corde, proposé tous les 28 jours).
+- Profil et premier lancement : taille, poids, allonge (facultatif), homme/femme pour la catégorie. La catégorie s'affiche avec sa source. Elle ne modifie pas le programme : aucune source sérieuse trouvée pour adapter un programme débutant selon la catégorie.
+- Fin de séance : durée réelle et rounds faits (facultatifs).
+- Fiche : « Où tu en es » (À découvrir / En cours / Maîtrisé).
+- Progrès : bilan de la semaine ou du mois comparé à la période d'avant (mesuré et ressenti séparés), points à surveiller (exercice noté nettement trop dur deux fois de suite, test en recul, douleur), trop facile, techniques de la semaine pas encore maîtrisées ; poids et courbe ; test du mois ; maîtrise technique ; historique filtrable « Mesures ».

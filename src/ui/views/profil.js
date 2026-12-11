@@ -2,6 +2,7 @@ import { html } from "../dom.js";
 import { enTete } from "../commun.js";
 import { JOURS } from "../../domain/jours.js";
 import { VERSION_ETAT } from "../../domain/etat.js";
+import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouvellePesee, dernierPoids, ecartAllonge, SOURCE_CATEGORIES } from "../../domain/mesures.js";
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
 
 const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration" };
@@ -31,11 +32,41 @@ async function restaurer(texte, ctx) {
   ctx.rafraichir();
 }
 
+/** Catégorie de poids (texte seul, mis à jour pendant la saisie sans redessiner l'écran). */
+function texteCategorie(ctx) {
+  const m = ctx.store.profil.mensurations, poids = dernierPoids(ctx.store.mesures)?.valeur ?? null;
+  if (poids == null) return "Entre ton poids pour voir ta catégorie.";
+  if (!m.sexe) return "Choisis Homme ou Femme : les catégories ne sont pas les mêmes.";
+  const c = categoriePoids(poids, m.sexe);
+  const e = ecartAllonge(m);
+  return `Catégorie amateur : ${c.nom} (${texteLimites(c)}).` + (e != null ? ` Allonge ${e >= 0 ? "+" : ""}${e} cm par rapport à ta taille.` : "");
+}
+
+/** Mensurations : taille, poids (gardé comme pesée datée), allonge. */
+export function blocMensurations(ctx) {
+  const m = ctx.store.profil.mensurations, poids = dernierPoids(ctx.store.mesures);
+  const sexe = (v, nom) => html`<button class="${m.sexe === v ? "active" : ""}" aria-pressed="${m.sexe === v}" data-action="sexe" data-s="${v}">${nom}</button>`;
+  return html`<section class="bloc mensurations" id="mensurations">
+    <h3>Tes mensurations</h3>
+    <div class="segments">${sexe("homme", "Homme")}${sexe("femme", "Femme")}</div>
+    <div class="trois-champs">
+      <label class="champ"><span>Taille</span><span class="avec-unite"><input type="text" inputmode="decimal" data-action="mensuration" data-k="taille_cm" value="${m.taille_cm ?? ""}" placeholder="175"><small>cm</small></span></label>
+      <label class="champ"><span>Poids</span><span class="avec-unite"><input type="text" inputmode="decimal" data-action="poids" value="${poids?.valeur ?? ""}" placeholder="70"><small>kg</small></span></label>
+      <label class="champ"><span>Allonge <small class="discret">(facultatif)</small></span><span class="avec-unite"><input type="text" inputmode="decimal" data-action="mensuration" data-k="allonge_cm" value="${m.allonge_cm ?? ""}" placeholder="178"><small>cm</small></span></label>
+    </div>
+    <p class="categorie" id="texte-categorie" aria-live="polite">${texteCategorie(ctx)}</p>
+    <p class="discret petit">Allonge : bras écartés à l'horizontale, du bout d'un majeur à l'autre. Chaque nouveau poids est daté : tu suivras son évolution dans Progrès${poids ? ` (dernier : ${poids.valeur} kg)` : ""}. Catégories : <a href="${SOURCE_CATEGORIES.url}" target="_blank" rel="noopener">${SOURCE_CATEGORIES.titre}</a>.</p>
+  </section>`;
+}
+
+const majCategorie = (ctx) => { const el = document.getElementById("texte-categorie"); if (el) el.textContent = texteCategorie(ctx); };
+
 /** Formulaire commun au profil et à l'accueil du premier lancement. */
 export function formulaireReglages(ctx) {
   const p = ctx.store.profil, prog = ctx.prog();
   const jour = (j, cle) => html`<button class="jour-choix ${p[cle].includes(j) ? "actif" : ""}" aria-pressed="${p[cle].includes(j)}" data-action="basculer-jour" data-cle="${cle}" data-j="${j}">${j.slice(0, 3)}</button>`;
   return html`
+    ${blocMensurations(ctx)}
     <section class="bloc">
       <h3>Ta garde</h3>
       <div class="choix-garde">${Object.entries(ctx.tech.gardes).map(([id, g]) => html`
@@ -59,6 +90,23 @@ export function formulaireReglages(ctx) {
 }
 
 export const actionsReglages = {
+  sexe(el, e, ctx) {
+    const m = ctx.store.profil.mensurations;
+    ctx.store.majProfil({ mensurations: { ...m, sexe: m.sexe === el.dataset.s ? null : el.dataset.s } });
+    ctx.rafraichir();
+  },
+  mensuration(el, e, ctx) {
+    const k = el.dataset.k, v = (k === "taille_cm" ? lireTaille : lireAllonge)(el.value);
+    if (el.value.trim() !== "" && v == null) return;
+    ctx.store.majProfil({ mensurations: { ...ctx.store.profil.mensurations, [k]: v } });
+    majCategorie(ctx);
+  },
+  poids(el, e, ctx) {
+    const v = lirePoids(el.value);
+    if (v == null) return;
+    ctx.store.enregistrerMesure(nouvellePesee({ poids_kg: v }));
+    majCategorie(ctx);
+  },
   garde(el, e, ctx) { ctx.store.majProfil({ garde: el.dataset.g }); ctx.rafraichir(); },
   "basculer-jour"(el, e, ctx) {
     const cle = el.dataset.cle, j = el.dataset.j, liste = ctx.store.profil[cle];
@@ -155,7 +203,7 @@ export const bienvenue = {
     return html`
       <section class="bienvenue">
         <p class="surtitre">Boxe anglaise · coach personnel</p>
-        <h1>Trois réglages, et on commence.</h1>
+        <h1>Quelques réglages, et on commence.</h1>
         <p>Ton programme de 8 semaines se cale autour de ton club et de ton matériel. Tu pourras tout changer plus tard dans le profil.</p>
       </section>
       ${formulaireReglages(ctx)}

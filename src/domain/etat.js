@@ -3,10 +3,13 @@
 // à la fusion, la version la plus récente gagne. Une séance supprimée garde une trace (supprime: true).
 import { CHRONO_DEFAUT } from "./chrono.js";
 import { JOURS } from "./jours.js";
+import { MENSURATIONS_DEFAUT, reparerMensurations } from "./mesures.js";
 
-export const VERSION_ETAT = 1;
-/** Listes d'objets datés : séances perso (logs), carnet du club, pratiques des exercices des pros. */
-export const COLLECTIONS = ["logs", "carnet", "pratiques"];
+// Version 2 (V5, étape 6) : ajout des mensurations (profil), des mesures (pesées, test du mois) et de la maîtrise technique.
+// Migration purement additive : rien n'est transformé ni retiré, une copie « avant-v2 » est gardée.
+export const VERSION_ETAT = 2;
+/** Listes d'objets datés : séances perso (logs), carnet du club, pratiques des pros, mesures (pesées, tests), maîtrise technique. */
+export const COLLECTIONS = ["logs", "carnet", "pratiques", "mesures", "maitrise"];
 
 export const PROFIL_DEFAUT = Object.freeze({
   prenom: "",
@@ -18,12 +21,13 @@ export const PROFIL_DEFAUT = Object.freeze({
   chrono: { ...CHRONO_DEFAUT },
   son: true,
   vocal: { actif: true, rythme: "moyen", mode: "noms", cotes: false },
+  mensurations: { ...MENSURATIONS_DEFAUT },
   onboarding_fait: false,
   maj: 0,
 });
 
 export function etatVide() {
-  return { version: VERSION_ETAT, profil: structuredClone(PROFIL_DEFAUT), logs: {}, carnet: {}, pratiques: {} };
+  return { version: VERSION_ETAT, profil: structuredClone(PROFIL_DEFAUT), ...Object.fromEntries(COLLECTIONS.map((c) => [c, {}])) };
 }
 
 /** Complète un état lu (ancien ou partiel) avec les valeurs par défaut. Ne jette jamais. */
@@ -37,6 +41,7 @@ export function reparer(brut) {
   for (const k of ["jours_club", "jours_disponibles"]) e.profil[k] = (Array.isArray(e.profil[k]) ? e.profil[k] : []).filter((j) => JOURS.includes(j));
   if (!e.profil.jours_disponibles.length) e.profil.jours_disponibles = [...JOURS];
   if (!Array.isArray(e.profil.materiel)) e.profil.materiel = [...PROFIL_DEFAUT.materiel];
+  e.profil.mensurations = reparerMensurations(e.profil.mensurations);
   e.profil.semaine = Math.min(8, Math.max(1, Number(e.profil.semaine) || 1));
   for (const col of COLLECTIONS) {
     if (brut[col] && typeof brut[col] === "object") {

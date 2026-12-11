@@ -87,6 +87,8 @@ for (let i = 0; i < nbBlocs; i++) {
 await page.waitForSelector('[data-action="terminer"]');
 await page.click('[data-action="critere"]');
 await page.fill('[data-action="commentaire"]', "Jab encore trop lent à revenir <b>test</b>");
+await page.fill('[data-action="duree-reelle"]', "42");
+await page.fill('[data-action="rounds-faits"]', "5");
 await shot("07b-seance-fin");
 await page.click('[data-action="terminer"]');
 await page.waitForSelector(".carte-jour");
@@ -110,6 +112,8 @@ verifier((await page.locator(".tuile", { hasText: "d'affilée" }).innerText()).s
 verifier(await page.locator(".repartition li").count() >= 3, "stats : répartition du temps par type d'exercice");
 verifier(await page.locator(".famille.mesures").count() === 1 && await page.locator(".famille.ressenti").count() === 1, "tableau de bord : mesures et ressenti séparés");
 verifier((await page.locator(".famille.ressenti").innerText()).includes("Encore 1 séance notée"), "une seule séance : pas de courbe inventée, l'app le dit");
+const bilanTxt = await page.locator(".bilan").innerText();
+verifier(bilanTxt.includes("42 min") && /Rounds\s*5/.test(bilanTxt), "bilan de la semaine : durée réelle et rounds saisis comptés comme mesures");
 await shot("09a-stats");
 await page.click('[data-action="onglet-suivi"][data-o="historique"]');
 await page.click(".histo summary");
@@ -409,6 +413,48 @@ await page.click('[data-action="importer"]');
 await page.click('#dialogue [data-r="1"]');
 await page.waitForTimeout(200);
 verifier(JSON.stringify(await compter()) === JSON.stringify(avant), "une sauvegarde copiée-collée de la V4 se restaure aussi");
+
+// --- V5 étape 6 : migration v1 → v2, mensurations, maîtrise, test du mois ---
+const etatV1 = { version: 1, profil: { onboarding_fait: true, garde: "fausse-garde", jours_club: ["mardi"], semaine: 1, maj: 1 },
+  logs: { a: { id: "a", code: "A", titre: "Technique", semaine: 1, date: "2026-11-02", cree: 1, maj: 1, termine: true, blocs: [] } }, carnet: {}, pratiques: {} };
+await page.evaluate((e) => { localStorage.clear(); localStorage.setItem("boxe.etat.v1", JSON.stringify(e)); }, etatV1);
+await page.goto(url + "#profil"); await page.reload();
+await page.waitForSelector(".mensurations");
+const copieV2 = await page.evaluate(() => JSON.parse(localStorage.getItem("boxe.copie.avant-v2")));
+verifier(JSON.stringify(copieV2?.etat) === JSON.stringify(etatV1), "migration : copie intacte des données v1 gardée (avant-v2)");
+await page.click('.mensurations [data-action="sexe"][data-s="homme"]');
+await page.fill('[data-action="mensuration"][data-k="taille_cm"]', "178");
+await page.fill('[data-action="poids"]', "72,5");
+await page.fill('[data-action="mensuration"][data-k="allonge_cm"]', "183");
+verifier((await page.locator("#texte-categorie").innerText()).includes("Moyen (70 à 75 kg)"), "poids 72,5 kg homme → catégorie Moyen (FFBoxe)");
+await page.locator(".mensurations").screenshot({ path: `${dossier}/30-mensurations.png` });
+await page.reload(); await page.waitForSelector(".mensurations");
+verifier(await page.inputValue('[data-action="poids"]') === "72.5" && await page.inputValue('[data-action="mensuration"][data-k="taille_cm"]') === "178", "mensurations gardées après rechargement");
+const apresMigr = await page.evaluate(() => JSON.parse(localStorage.getItem("boxe.etat.v1")));
+verifier(apresMigr.version === 2 && apresMigr.logs.a && apresMigr.profil.jours_club[0] === "mardi", "migration : version 2, séances et réglages conservés");
+await page.goto(url + "#tech-jab"); await page.waitForSelector(".maitrise");
+await page.click('.maitrise [data-n="3"]');
+verifier(await page.locator('.maitrise [aria-checked="true"]').innerText() === "Maîtrisé", "fiche : auto-évaluation « Maîtrisé » enregistrée");
+await page.goto(url + "#suivi"); await page.waitForSelector(".bilan");
+verifier((await page.locator(".famille.ressenti").innerText()).includes("Le jab"), "Progrès : la maîtrise apparaît côté ressenti");
+verifier((await page.locator(".famille.mesures").innerText()).includes("72.5 kg"), "Progrès : le poids apparaît côté mesures");
+await page.click('.test-mois [data-route="test-mois"]');
+await page.waitForSelector('[data-action="test-valeur"]');
+verifier(await page.locator('[data-t="test-burpees"]').count() === 1 || await page.locator('[data-t="test-corde"]').count() === 1, "test du mois : corde ou burpees selon le matériel");
+await page.click('[data-action="test-enregistrer"]');
+verifier(await page.locator(".test-mois, .bilan").count() === 0, "test vide refusé");
+await page.fill('[data-t="test-pompes"]', "20");
+await page.click('[data-action="test-enregistrer"]');
+await page.waitForSelector(".bilan");
+verifier((await page.locator(".test-mois").innerText()).includes("Prochain"), "test enregistré : le prochain est dans 4 semaines");
+verifier((await page.locator(".famille.mesures").innerText()).includes("Pompes"), "le résultat du test rejoint les tests physiques");
+await page.click('[data-action="onglet-suivi"][data-o="historique"]');
+await page.click('[data-action="filtre-histo"][data-t="mesure"]');
+verifier(await page.locator(".histo").count() === 2, "historique : filtre Mesures (pesée + test)");
+await page.click('[data-action="onglet-suivi"][data-o="progres"]');
+await page.click('[data-action="periode"][data-p="mois"]');
+verifier((await page.locator(".bilan").innerText()).includes("mois d'avant"), "bilan du mois comparé au mois d'avant");
+await page.screenshot({ path: `${dossier}/31-bilan.png`, fullPage: true });
 
 verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
 await navigateur.close();

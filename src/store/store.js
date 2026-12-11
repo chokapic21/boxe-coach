@@ -50,6 +50,8 @@ export class Store {
   get logs() { return this.etat.logs; }
   get carnet() { return this.etat.carnet; }
   get pratiques() { return this.etat.pratiques; }
+  get mesures() { return this.etat.mesures; }
+  get maitrise() { return this.etat.maitrise; }
 
   majProfil(patch) {
     this.etat.profil = { ...this.etat.profil, ...patch, maj: this.maintenant() };
@@ -66,6 +68,8 @@ export class Store {
   enregistrerLog(log) { return this._enregistrer("logs", log); }
   enregistrerClub(entree) { return this._enregistrer("carnet", entree); }
   enregistrerPratique(p) { return this._enregistrer("pratiques", p); }
+  enregistrerMesure(m) { return this._enregistrer("mesures", m); }
+  enregistrerMaitrise(m) { return this._enregistrer("maitrise", m); }
   supprimerPratique(id) { const l = this.etat.pratiques[id]; if (l) this.enregistrerPratique({ ...l, supprime: true }); }
   supprimerLog(id) { const l = this.etat.logs[id]; if (l) this.enregistrerLog({ ...l, supprime: true }); }
   supprimerClub(id) { const l = this.etat.carnet[id]; if (l) this.enregistrerClub({ ...l, supprime: true }); }

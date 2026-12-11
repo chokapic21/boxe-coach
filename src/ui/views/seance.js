@@ -71,6 +71,11 @@ function rendreFin(ctx, l) {
     <h2>Bien joué</h2>
     <p class="discret">${notes} exercice${notes > 1 ? "s notés" : " noté"} sur ${l.blocs.length}.</p>
     ${sem && l.code !== "C" ? html`<label class="interrupteur"><input type="checkbox" data-action="critere" ${l.critere_valide ? "checked" : ""}><span>Objectif de la semaine réussi : ${sem.critere_validation}</span></label>` : ""}
+    <div class="deux-champs">
+      <label class="champ"><span>Durée réelle <small class="discret">(facultatif)</small></span><span class="avec-unite"><input type="number" inputmode="numeric" min="1" max="240" data-action="duree-reelle" value="${l.duree_reelle_min ?? ""}" placeholder="${l.duree_min ?? ""}"><small>min</small></span></label>
+      <label class="champ"><span>Rounds faits <small class="discret">(facultatif)</small></span><span class="avec-unite"><input type="number" inputmode="numeric" min="0" max="60" data-action="rounds-faits" value="${l.rounds_faits ?? ""}"><small>rounds</small></span></label>
+    </div>
+    <p class="discret petit">Ce que tu as vraiment fait : le tableau de bord le compte comme une mesure, à part de la durée prévue.</p>
     <label class="champ"><span>Une note pour toi ? (facultatif)</span><textarea rows="3" data-action="commentaire">${l.commentaire}</textarea></label>
     <button class="btn principal large" data-action="terminer">Terminer la séance</button>
     <button class="btn lien danger" data-action="abandonner">Abandonner cette séance</button>
@@ -115,6 +120,8 @@ export const seance = {
     fatigue(el, e, ctx) { const l = logEnCours(ctx); ctx.store.enregistrerLog({ ...l, fatigue_avant: Number(el.dataset.n) }); ctx.rafraichir(); },
     douleur(el, e, ctx) { const l = logEnCours(ctx); ctx.store.enregistrerLog({ ...l, douleur: el.checked }); ctx.rafraichir(); },
     critere(el, e, ctx) { const l = logEnCours(ctx); ctx.store.enregistrerLog({ ...l, critere_valide: el.checked }); },
+    "duree-reelle"(el, e, ctx) { const l = logEnCours(ctx), v = Number(el.value); ctx.store.enregistrerLog({ ...l, duree_reelle_min: el.value !== "" && v >= 1 && v <= 240 ? Math.round(v) : null }); },
+    "rounds-faits"(el, e, ctx) { const l = logEnCours(ctx), v = Number(el.value); ctx.store.enregistrerLog({ ...l, rounds_faits: el.value !== "" && v >= 0 && v <= 60 ? Math.round(v) : null }); },
     commentaire(el, e, ctx) { const l = logEnCours(ctx); ctx.store.enregistrerLog({ ...l, commentaire: el.value }); },
     note(el, e, ctx) {
       const i = Number(el.dataset.i), n = Number(el.dataset.n);

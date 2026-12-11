@@ -4,12 +4,14 @@ import { stats, seancesTerminees, noteMoyenne, ecartSeance } from "../../domain/
 import { niveauConseille, pratiquesDe } from "../../domain/pros.js";
 import { statsAvancees } from "../../domain/stats.js";
 import { TRAVAUX } from "../../domain/carnet.js";
-import { serieRessenti, serieClub, seriesTests, geometrieCourbe, historique as histoUnifie, TYPES_HISTORIQUE } from "../../domain/analyse.js";
+import { serieRessenti, serieClub, seriesTests, geometrieCourbe, historique as histoUnifie, TYPES_HISTORIQUE, periodes, bilan, evolution, statutExercices, testsEnRecul } from "../../domain/analyse.js";
+import { seriePoids, dernierPoids, categoriePoids, texteLimites, etatTestDuMois, testsDuMois, nouveauTest, niveauxMaitrise, NIVEAUX_MAITRISE } from "../../domain/mesures.js";
+import { dateISO } from "../../domain/jours.js";
 import { brut } from "../dom.js";
 
 const ecartTexte = (e) => (e == null ? "" : e >= 2 ? "bien plus dur que prévu" : e >= 1 ? "un peu plus dur que prévu" : e <= -2 ? "bien plus facile que prévu" : e <= -1 ? "un peu plus facile que prévu" : "conforme à la cible");
 
-const vue = { onglet: "progres", filtre: null };
+const vue = { onglet: "progres", filtre: null, periode: "semaine" };
 const LIB_TRAVAUX = Object.fromEntries(TRAVAUX.map((t) => [t.id, t.nom.toLowerCase()]));
 const TENDANCE = {
   "plus-facile": "Tes dernières séances te paraissent plus faciles qu'avant : tu progresses.",
@@ -33,6 +35,7 @@ function courbe(series, etiquettes, { min = 0, max = 10, titre = "", graduations
   return html`<figure class="graphe">${brut(svg)}<figcaption class="axe"><span>${etiquettes[0] ?? ""}</span><span>${etiquettes.at(-1) ?? ""}</span></figcaption></figure>`;
 }
 
+const quand = (m) => (m.semaine ? `S${m.semaine}` : dateCourte(m.date));
 const pasAssez = (n, quoi) => html`<p class="discret petit">Encore ${n} ${quoi} et la courbe apparaîtra.</p>`;
 
 function progres(ctx) {
@@ -45,9 +48,14 @@ function progres(ctx) {
   const fatigues = ressenti.filter((r) => r.fatigue != null);
   const club = serieClub(store.carnet).slice(-12);
   const clubNotes = club.filter((c) => c.intensite != null);
-  const tests = seriesTests(store.logs);
+  const tests = seriesTests(store.logs, store.mesures);
+  const poids = seriePoids(store.mesures).slice(-12);
+  const m = store.profil.mensurations;
+  const cat = categoriePoids(dernierPoids(store.mesures)?.valeur ?? null, m.sexe);
+  const tm = etatTestDuMois({ logs: store.logs, mesures: store.mesures });
   const etiq = (xs) => xs.map((x) => dateCourte(x.date));
   return html`
+    ${blocBilan(ctx)}
     <section class="famille mesures">
       <p class="famille-titre"><b>Tes mesures</b><span>ce que l'app a compté</span></p>
       <section class="tuiles trois">
@@ -65,14 +73,26 @@ function progres(ctx) {
             <span class="lab">${i === sa.semaines.length - 1 ? "cette" : `${Number(w.lundi.slice(8))}/${Number(w.lundi.slice(5, 7))}`}</span>
           </div>`)}</div>
       </section>
+      <section class="bloc"><h3>Ton poids</h3>
+        ${poids.length ? html`<p><b>${poids.at(-1).valeur} kg</b> <span class="discret">le ${dateCourte(poids.at(-1).date)}${cat ? ` · ${cat.nom} (${texteLimites(cat)})` : ""}</span></p>
+          ${poids.length >= 2 ? courbe([{ valeurs: poids.map((x) => x.valeur), classe: "mesure" }], etiq(poids), { min: Math.floor(Math.min(...poids.map((x) => x.valeur)) - 2), max: Math.ceil(Math.max(...poids.map((x) => x.valeur)) + 2), titre: "Poids", graduations: [] }) : pasAssez(1, "pesée")}
+          <button class="btn lien" data-action="aller" data-route="profil">Mettre à jour mes mensurations</button>`
+        : html`<p class="discret">Ajoute ta taille et ton poids : l'app affichera ta catégorie et suivra ton poids.</p>
+          <button class="btn secondaire" data-action="aller" data-route="profil">Ajouter mes mensurations</button>`}
+      </section>
+      <section class="bloc test-mois"><h3>Test du mois</h3>
+        ${tm.du ? html`<p>${tm.dernier ? `Ton dernier test date de ${tm.jours} jours.` : "Aucun test chiffré pour l'instant."} Un test toutes les 4 semaines montre tes vrais progrès (facultatif, 15 min).</p>
+          <button class="btn principal" data-action="aller" data-route="test-mois">Faire le test</button>`
+        : html`<p class="discret">Dernier test le ${dateCourte(tm.dernier)}. Prochain à partir du ${dateCourte(tm.prochain)}.</p>`}
+      </section>
       <section class="bloc"><h3>Tests physiques</h3>
         ${Object.keys(tests).length ? Object.entries(tests).map(([id, ms]) => {
           const d = prog.testsParId[id], u = d?.unite ?? "";
           const vals = ms.map((m) => m.valeur);
-          return html`<div class="test-physique"><p><b>${d?.nom ?? id}</b> <span class="discret">${ms.length > 1 ? html`S${ms[0].semaine} ${ms[0].valeur} → <b>S${ms.at(-1).semaine} ${ms.at(-1).valeur}</b> ${u}` : html`S${ms[0].semaine} : ${ms[0].valeur} ${u}`}</span></p>
+          return html`<div class="test-physique"><p><b>${d?.nom ?? id}</b> <span class="discret">${ms.length > 1 ? html`${quand(ms[0])} ${ms[0].valeur} → <b>${quand(ms.at(-1))} ${ms.at(-1).valeur}</b> ${u}` : html`${quand(ms[0])} : ${ms[0].valeur} ${u}`}</span></p>
             ${ms.length > 1 ? courbe([{ valeurs: vals, classe: "mesure" }], etiq(ms), { min: 0, max: Math.max(...vals) * 1.2 || 1, titre: d?.nom ?? id, graduations: [0] }) : ""}
           </div>`;
-        }) : html`<p class="discret">Aucun test chiffré pour l'instant. Les tests sont prévus en semaine 1 et en semaine 8 du programme.</p>`}
+        }) : html`<p class="discret">Aucun test chiffré pour l'instant. Les tests sont prévus en semaine 1 et en semaine 8 du programme, et tu peux faire le test du mois.</p>`}
       </section>
     </section>
 
@@ -93,6 +113,7 @@ function progres(ctx) {
         ${clubNotes.length >= 2 ? courbe([{ valeurs: club.map((c) => c.intensite), classe: "club" }], etiq(club), { titre: "Intensité des cours de club" }) : pasAssez(2 - clubNotes.length, clubNotes.length === 1 ? "cours noté" : "cours notés")}
         ${sa.club.travaux.length ? html`<p class="discret">Le plus travaillé au club : ${sa.club.travaux.map((t) => `${LIB_TRAVAUX[t.id] ?? t.id} (${t.n})`).join(", ")}.</p>` : ""}
       </section>
+      ${blocMaitrise(ctx)}
       ${prosPratiques(ctx)}
     </section>
 
@@ -133,15 +154,25 @@ function lignePro(p, ctx) {
   </details>`;
 }
 
+function ligneMesure(m, ctx) {
+  if (m.type === "poids") return html`<div class="histo"><p class="ligne-simple"><span class="date">${dateCourte(m.date)}</span><span class="txt"><b>Pesée</b><small>${m.poids_kg} kg</small></span></p></div>`;
+  const prog = ctx.prog();
+  const r = Object.entries(m.resultats ?? {}).filter(([, v]) => typeof v === "number");
+  return html`<details class="histo">
+    <summary><span class="date">${dateCourte(m.date)}</span><span class="txt"><b>Test du mois</b><small>${r.map(([id, v]) => `${prog.testsParId[id]?.nom ?? id} ${v}`).join(" · ") || "rien de chiffré"}</small></span></summary>
+    <button class="btn lien danger" data-action="supprimer-mesure" data-id="${m.id}">Supprimer ce test</button>
+  </details>`;
+}
+
 function historique(ctx) {
   const { store } = ctx;
-  const lignes = histoUnifie({ logs: store.logs, carnet: store.carnet, pratiques: store.pratiques, type: vue.filtre });
+  const lignes = histoUnifie({ logs: store.logs, carnet: store.carnet, pratiques: store.pratiques, mesures: store.mesures, type: vue.filtre });
   return html`<div class="puces filtres-histo" role="group" aria-label="Filtrer l'historique">
       <button class="puce ${!vue.filtre ? "active" : ""}" aria-pressed="${!vue.filtre}" data-action="filtre-histo" data-t="">Tout</button>
       ${Object.entries(TYPES_HISTORIQUE).map(([t, nom]) => html`<button class="puce ${vue.filtre === t ? "active" : ""}" aria-pressed="${vue.filtre === t}" data-action="filtre-histo" data-t="${t}">${nom}</button>`)}
     </div>
     <section class="bloc">
-    ${lignes.length ? lignes.map((x) => (x.type === "seance" ? ligneSeance(x.objet, ctx) : x.type === "club" ? ligneClub(x.objet) : lignePro(x.objet, ctx)))
+    ${lignes.length ? lignes.map((x) => (x.type === "seance" ? ligneSeance(x.objet, ctx) : x.type === "club" ? ligneClub(x.objet) : x.type === "mesure" ? ligneMesure(x.objet, ctx) : lignePro(x.objet, ctx)))
       : html`<p class="vide-ligne">${vue.filtre ? "Rien de ce type pour l'instant." : "Rien d'enregistré pour l'instant. Ta première séance apparaîtra ici."}</p>`}
   </section>`;
 }
@@ -159,6 +190,14 @@ export const suivi = {
   actions: {
     "onglet-suivi"(el, e, ctx) { vue.onglet = el.dataset.o; ctx.rafraichir(); },
     "filtre-histo"(el, e, ctx) { vue.filtre = el.dataset.t || null; ctx.rafraichir(); },
+    periode(el, e, ctx) { vue.periode = el.dataset.p; ctx.rafraichir(); },
+    async "supprimer-mesure"(el, e, ctx) {
+      const ok = await ctx.dialogue({ titre: "Supprimer ce test ?", texte: "Ses résultats disparaîtront des courbes.", ok: "Supprimer", danger: true });
+      if (!ok) return;
+      const m = ctx.store.mesures[el.dataset.id];
+      if (m) ctx.store.enregistrerMesure({ ...m, supprime: true });
+      ctx.rafraichir();
+    },
     async supprimer(el, e, ctx) {
       const ok = await ctx.dialogue({ titre: "Supprimer cette séance ?", texte: "Elle disparaîtra de l'historique et des statistiques.", ok: "Supprimer", danger: true });
       if (!ok) return;
@@ -177,3 +216,90 @@ function prosPratiques(ctx) {
       return html`<li><button class="lien-ligne" data-action="aller" data-route="pro-${e.id}">${e.nom}</button><span>${ps.length} fois · niveau ${c.niveau}/${e.niveaux.length}${c.sens === "monter" ? " ↑" : c.sens === "descendre" ? " ↓" : ""}</span></li>`;
     })}</ul></section>`;
 }
+
+const signe = (x, unite = "") => (x == null ? "" : x === 0 ? "=" : `${x > 0 ? "+" : ""}${x}${unite}`);
+
+/** Bilan de la semaine ou du mois, comparé à la période précédente. Mesures et ressenti séparés. */
+function blocBilan(ctx) {
+  const { store } = ctx, prog = ctx.prog();
+  const per = periodes(vue.periode);
+  const donnees = { logs: store.logs, carnet: store.carnet, pratiques: store.pratiques };
+  const a = bilan(donnees, per.courante), b = bilan(donnees, per.precedente);
+  const ex = statutExercices(store.logs, []);
+  const recul = testsEnRecul(seriesTests(store.logs, store.mesures));
+  const niv = niveauxMaitrise(store.maitrise);
+  const semaine = prog.semaines[store.profil.semaine - 1];
+  const aTravailler = [...(semaine?.techniques_ids ?? []), ...(semaine?.combinaisons_ids ?? [])].filter((id) => (niv[id] ?? 0) < 3);
+  const nomEx = (id) => prog.exercicesParId[id]?.nom ?? id;
+  const lib = vue.periode === "mois" ? "mois" : "semaine";
+  const ligne = (nom, x, y, unite = "") => html`<li><span>${nom}</span><b>${x ?? "–"}${x != null ? unite : ""}</b><small class="discret">${x != null && y != null ? `${signe(evolution(x, y), unite)} vs ${lib} d'avant` : y != null ? `${y}${unite} ${lib} d'avant` : ""}</small></li>`;
+  const points = [
+    ...ex.dur.map((x) => `${nomEx(x.id)} : noté ${x.notes.join(" puis ")}/10, plus dur que prévu deux fois de suite.`),
+    ...recul.map((r) => `${prog.testsParId[r.id]?.nom ?? r.id} : ${r.avant} → ${r.apres} ${prog.testsParId[r.id]?.unite ?? ""} au dernier test.`),
+    ...(a.ressenti.douleurs ? [`Douleur signalée ${a.ressenti.douleurs} fois ce ${lib}.`] : []),
+  ];
+  return html`<section class="bloc bilan">
+    <div class="titre-bloc"><h3>Bilan</h3>
+      <div class="segments petit-seg" role="group" aria-label="Période du bilan">
+        <button class="${vue.periode === "semaine" ? "active" : ""}" aria-pressed="${vue.periode === "semaine"}" data-action="periode" data-p="semaine">Semaine</button>
+        <button class="${vue.periode === "mois" ? "active" : ""}" aria-pressed="${vue.periode === "mois"}" data-action="periode" data-p="mois">Mois</button>
+      </div></div>
+    <p class="discret petit">Du ${dateCourte(per.courante.debut)} au ${dateCourte(per.courante.fin)}.</p>
+    <p class="sous-titre mesures">Mesuré</p>
+    <ul class="comparaison">
+      ${ligne("Séances", a.mesures.seances, b.mesures.seances)}
+      ${ligne("Cours de club", a.mesures.club, b.mesures.club)}
+      ${a.mesures.minutes_reelles != null || b.mesures.minutes_reelles != null ? ligne(`Temps réel${a.mesures.minutes_saisies < a.mesures.seances ? ` (${a.mesures.minutes_saisies} séance${a.mesures.minutes_saisies > 1 ? "s" : ""} chronométrée${a.mesures.minutes_saisies > 1 ? "s" : ""})` : ""}`, a.mesures.minutes_reelles, b.mesures.minutes_reelles, " min") : ""}
+      ${a.mesures.rounds != null || b.mesures.rounds != null ? ligne("Rounds", a.mesures.rounds, b.mesures.rounds) : ""}
+    </ul>
+    <p class="sous-titre ressenti">Ressenti</p>
+    <ul class="comparaison">
+      ${ligne("Difficulté moyenne", a.ressenti.difficulte, b.ressenti.difficulte, "/10")}
+      ${ligne("Fatigue avant séance", a.ressenti.fatigue, b.ressenti.fatigue, "/10")}
+      ${a.ressenti.club != null || b.ressenti.club != null ? ligne("Intensité du club", a.ressenti.club, b.ressenti.club, "/10") : ""}
+    </ul>
+    ${points.length ? html`<p class="sous-titre">Points à surveiller</p><ul class="points">${points.map((x) => html`<li>${x}</li>`)}</ul>` : ""}
+    ${ex.facile.length ? html`<p class="sous-titre">Trop facile</p><ul class="points ok">${ex.facile.map((x) => html`<li>${nomEx(x.id)} : noté ${x.notes.join(" puis ")}/10, nettement sous la cible.</li>`)}</ul>` : ""}
+    ${aTravailler.length ? html`<p class="sous-titre">Techniques de la semaine ${store.profil.semaine} pas encore maîtrisées</p>
+      <div class="puces">${aTravailler.map((id) => html`<button class="puce lienne" data-action="aller" data-route="tech-${id}">${ctx.technique(id)?.nom ?? id}${niv[id] ? ` · ${NIVEAUX_MAITRISE[niv[id]].toLowerCase()}` : ""}</button>`)}</div>` : ""}
+  </section>`;
+}
+
+/** Maîtrise technique (auto-évaluation) : un ressenti, compté par cran. */
+function blocMaitrise(ctx) {
+  const niv = niveauxMaitrise(ctx.store.maitrise);
+  const ids = Object.keys(niv);
+  if (!ids.length) return html`<section class="bloc"><h3>Maîtrise technique</h3><p class="discret">Dans chaque fiche, indique « À découvrir », « En cours » ou « Maîtrisé ». Ton avis apparaîtra ici.</p>
+    <button class="btn lien" data-action="aller" data-route="techniques">Ouvrir la bibliothèque</button></section>`;
+  const parNiv = [3, 2, 1].map((n) => ({ n, ids: ids.filter((id) => niv[id] === n) })).filter((x) => x.ids.length);
+  return html`<section class="bloc"><h3>Maîtrise technique</h3><p class="discret petit">Ton avis, fiche par fiche.</p>
+    ${parNiv.map((x) => html`<p class="sous-titre">${NIVEAUX_MAITRISE[x.n]} (${x.ids.length})</p>
+      <div class="puces">${x.ids.map((id) => html`<button class="puce lienne" data-action="aller" data-route="tech-${id}">${ctx.technique(id)?.nom ?? id}</button>`)}</div>`)}
+  </section>`;
+}
+
+/** Écran du test du mois (facultatif) : tests chiffrés du programme, adaptés au matériel. */
+const brouillon = { resultats: {} };
+export const testMois = {
+  rendre(ctx) {
+    const prog = ctx.prog();
+    const tests = testsDuMois(ctx.brut.tests, ctx.store.profil.materiel);
+    return html`
+      <header class="entete"><div><button class="lien retour" data-action="aller" data-route="suivi">‹ Progrès</button><p class="surtitre">Facultatif · environ 15 min</p><h1>Test du mois</h1></div></header>
+      <section class="bloc"><p>Après un échauffement de 5 à 10 minutes, fais chaque test une fois, avec 3 minutes de repos entre deux. Laisse vide ce que tu ne fais pas.</p></section>
+      <section class="bloc tests">${tests.map((t) => html`<label class="champ"><span>${t.nom} <small class="discret">${t.consigne}</small></span><span class="avec-unite"><input type="number" inputmode="numeric" min="0" data-action="test-valeur" data-t="${t.id}" value="${brouillon.resultats[t.id] ?? ""}"><small>${t.unite}</small></span></label>`)}</section>
+      <section class="bloc"><button class="btn principal large" data-action="test-enregistrer">Enregistrer le test</button>
+        <p class="discret petit">${prog.avertissement ?? ""}</p></section>`;
+  },
+  actions: {
+    "test-valeur"(el) { brouillon.resultats[el.dataset.t] = el.value === "" ? null : Number(el.value); },
+    "test-enregistrer"(el, e, ctx) {
+      const r = Object.fromEntries(Object.entries(brouillon.resultats).filter(([, v]) => typeof v === "number" && Number.isFinite(v) && v >= 0));
+      if (!Object.keys(r).length) return ctx.toast("Entre au moins un résultat.");
+      ctx.store.enregistrerMesure(nouveauTest({ date: dateISO(), resultats: r }));
+      brouillon.resultats = {};
+      ctx.toast("Test enregistré.");
+      ctx.aller("suivi");
+    },
+  },
+};

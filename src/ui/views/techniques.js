@@ -5,6 +5,7 @@ import { enTete } from "../commun.js";
 import { ongletsBiblio } from "./pros.js";
 
 import { videosDe, fichesAvecVideo, urlYoutube, urlVignette, urlIntegration, noteGarde, passagesDe, passagesPour, minutes, LANGUES } from "../../domain/videos.js";
+import { evaluer, NIVEAUX_MAITRISE } from "../../domain/mesures.js";
 import { CATEGORIES, NIVEAUX, categorieDe, filtrer, compterParCategorie, idsDeLaSemaine } from "../../domain/bibliotheque.js";
 
 // État de l'écran (gardé quand on ouvre une fiche puis revient).
@@ -150,6 +151,17 @@ function sectionVideos(ctx, id) {
   </section>`;
 }
 
+/** Auto-évaluation en 3 crans : un ressenti, pas une mesure (affiché comme tel dans Progrès). */
+function blocMaitrise(ctx, id) {
+  const m = ctx.store.maitrise[`m-${id}`];
+  const n = m && !m.supprime ? m.niveau : null;
+  return html`<section class="bloc maitrise"><h3>Où tu en es</h3>
+    <div class="segments trois-crans" role="radiogroup" aria-label="Ta maîtrise de cette technique">${Object.entries(NIVEAUX_MAITRISE).map(([k, nom]) => html`
+      <button role="radio" aria-checked="${n === Number(k)}" class="${n === Number(k) ? "active" : ""}" data-action="maitrise" data-t="${id}" data-n="${k}">${nom}</button>`)}</div>
+    <p class="discret petit">${n ? `Ton avis du ${new Date(m.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Change-le quand tu progresses.` : "Ton propre avis, à mettre à jour quand tu progresses. Il alimente le tableau de bord."}</p>
+  </section>`;
+}
+
 export const ficheTechnique = {
   rendre(ctx, id) {
     const t = ctx.technique(id);
@@ -176,6 +188,7 @@ export const ficheTechnique = {
       ${t.prerequis?.length ? html`<section class="bloc"><h3>À maîtriser avant</h3><div class="puces">${t.prerequis.map((p) => html`<button class="puce lienne" data-action="aller" data-route="tech-${p}">${ctx.technique(p)?.nom ?? p}</button>`)}</div></section>` : ""}
       <section class="bloc"><h3>Exécution</h3><ol class="etapes">${t.execution.map((x) => html`<li>${x}</li>`)}</ol></section>
       <section class="bloc"><h3>Points clés</h3><ul class="coches">${t.points_cles.map((x) => html`<li>${x}</li>`)}</ul></section>
+      ${blocMaitrise(ctx, id)}
       <details class="replie"><summary>Erreurs fréquentes (${t.erreurs_frequentes.length})</summary>${t.erreurs_frequentes.map((x) => html`<div class="erreur"><p class="err">${x.erreur}</p><p class="corr">${x.correction}</p></div>`)}</details>
       ${t.exercices?.length ? html`<details class="replie"><summary>Exercices (${t.exercices.length})</summary>${t.exercices.map((x) => html`<div class="exercice-tech"><b>${x.nom}</b><p>${x.consigne}</p></div>`)}</details>` : ""}
       ${t.niveaux?.length ? html`<section class="bloc niveaux-fiche"><h3>Niveaux</h3>${t.niveaux.map((n, i) => html`<details class="replie" ${i === 0 ? "open" : ""}><summary>${n.nom}${ctx.tech.sources?.[n.origine] ? html` <small class="discret">${ORIGINES[n.origine] ?? ""}</small>` : ""}</summary><ul class="coches">${n.consignes.map((c) => html`<li>${c}</li>`)}</ul></details>`)}</section>` : ""}
@@ -197,6 +210,12 @@ export const ficheTechnique = {
     retour(el, e, ctx) { history.length > 1 ? history.back() : ctx.aller("techniques"); },
     "video-lire"(el) { lire(el.dataset.v, Number(el.dataset.p) || 0); },
     "video-revoir"(el) { lire(el.dataset.v, lus.get(el.dataset.v) ?? 0); },
+    maitrise(el, e, ctx) {
+      const id = el.dataset.t, n = Number(el.dataset.n);
+      const m = ctx.store.enregistrerMaitrise(evaluer(ctx.store.maitrise[`m-${id}`], { technique_id: id, niveau: n }));
+      ctx.toast(m.niveau ? `Noté : ${NIVEAUX_MAITRISE[m.niveau].toLowerCase()}.` : "Évaluation retirée.");
+      ctx.rafraichir();
+    },
     "anim-pause"(el) { if (anim) el.textContent = anim.basculer() ? "Pause" : "Lecture"; },
     "anim-ralenti"(el) {
       if (!anim) return;

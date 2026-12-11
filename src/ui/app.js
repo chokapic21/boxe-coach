@@ -19,13 +19,13 @@ import { programme } from "./views/programme.js";
 import { seance, commencerSeance } from "./views/seance.js";
 import { chronoVue } from "./views/chrono.js";
 import { techniques, ficheTechnique } from "./views/techniques.js";
-import { suivi } from "./views/suivi.js";
+import { suivi, testMois } from "./views/suivi.js";
 import { profil, bienvenue } from "./views/profil.js";
 
-const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe };
+const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe, "test-mois": testMois };
 // Trois espaces (choix du 11 déc.) : Aujourd'hui (séance, chrono, programme), Apprendre (techniques, pros), Progrès (suivi, carnet du club).
 const ONGLETS = [["accueil", "Aujourd'hui", "gant"], ["techniques", "Apprendre", "techniques"], ["suivi", "Progrès", "suivi"]];
-const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques" };
+const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi" };
 
 const store = new Store({ local: stockageLocal() });
 // Bibliothèque : les 25 fiches d'origine + les fiches V5 (shadow, sac, physique, tactique…).

@@ -357,3 +357,21 @@ details.replie[open]>summary::after{content:"－"}
 .m.trait{width:16px;min-width:16px;height:3px;border-radius:2px}.m.trait.note{background:var(--rouge)}.m.trait.cible{background:repeating-linear-gradient(90deg,var(--doux) 0 4px,transparent 4px 7px)}
 .test-physique + .test-physique{margin-top:10px;padding-top:10px;border-top:1px solid var(--trait)}
 .filtres-histo{margin:0 0 10px}
+/* V5 étape 6 : mensurations, maîtrise, bilan, test du mois */
+.trois-champs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.trois-champs .champ{margin:10px 0 4px;font-size:13px}
+.trois-champs .avec-unite input,.deux-champs .avec-unite input{max-width:none;min-width:0}
+.deux-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.deux-champs .champ{font-size:14px}
+.mensurations .segments{margin:4px 0 2px}
+.categorie{margin:8px 0 4px;color:var(--rouge);font-weight:600}
+.trois-crans button{font-size:13px}
+.bilan .titre-bloc{align-items:center}
+.petit-seg{flex:none;width:170px}.petit-seg button{min-height:34px;font-size:13px}
+.sous-titre{margin:14px 0 4px;font:600 12px var(--titre, inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--doux)}
+.sous-titre.mesures{color:#3aa876}.sous-titre.ressenti{color:var(--rouge)}
+.comparaison{list-style:none;padding:0;margin:0}
+.comparaison li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-top:1px solid var(--trait)}
+.comparaison li small{grid-column:1/-1;font-size:12px}
+.points{margin:4px 0;padding-left:18px;font-size:14px}.points li{margin:4px 0}
+.ligne-simple{display:flex;gap:14px;align-items:center;margin:0;padding:12px 0;min-height:44px}
+.ligne-simple .txt{display:flex;flex-direction:column}
+.mensurations a,.sources-fiche a{color:var(--rouge)}
