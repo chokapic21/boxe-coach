@@ -176,7 +176,7 @@ export const profil = {
           ${copies.map((c) => html`<button class="btn lien" data-action="telecharger-copie" data-nom="${c.nom}">${LIB_COPIE[c.nom] ?? c.nom} (${new Date(c.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) : enregistrer</button>`)}
         </details>` : ""}
       </section>
-      <p class="discret petit marge">Boxe Coach · version 5.1 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.2 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,

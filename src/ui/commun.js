@@ -35,7 +35,7 @@ export function nomBloc(b, ctx) {
 /** Rangée de 10 pastilles pour noter une difficulté. */
 export function noteur({ action, valeur, attrs = "", libelle = "Difficulté ressentie" }) {
   return html`<div class="noteur" role="radiogroup" aria-label="${libelle}">
-    ${Array.from({ length: 10 }, (_, i) => i + 1).map((n) => html`<button type="button" role="radio" aria-checked="${valeur === n}" class="pastille-note n${n} ${valeur === n ? "choisie" : ""}" data-action="${action}" data-n="${n}" ${brut(attrs)}>${n}</button>`)}
+    ${Array.from({ length: 10 }, (_, i) => i + 1).map((n) => html`<button type="button" role="radio" aria-checked="${String(valeur === n)}" class="pastille-note n${n} ${valeur === n ? "choisie" : ""}" data-action="${action}" data-n="${n}" ${brut(attrs)}>${n}</button>`)}
   </div>`;
 }
 

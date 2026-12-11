@@ -161,8 +161,24 @@ function demarrer() {
   // Demande au navigateur de ne pas effacer les données de l'app quand il manque de place.
   navigator.storage?.persist?.().catch(() => {});
   if ("serviceWorker" in navigator && location.protocol === "https:" && !globalThis.claude) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    // Mise à jour : si une nouvelle version prend la main pendant que l'app est ouverte
+    // (app restée en arrière-plan), on propose de recharger, sans interrompre une séance.
+    const avaitUnControleur = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (avaitUnControleur) bandeauMiseAJour(); });
+    navigator.serviceWorker.register("sw.js").then((reg) => {
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
   }
+}
+
+/** Bandeau discret « nouvelle version » : un toucher recharge l'app. */
+function bandeauMiseAJour() {
+  if (document.getElementById("maj")) return;
+  const b = document.createElement("button");
+  b.id = "maj"; b.className = "bandeau-maj"; b.type = "button";
+  b.textContent = "Nouvelle version de l'app : toucher pour l'afficher";
+  b.addEventListener("click", () => location.reload());
+  document.body.append(b);
 }
 
 demarrer();

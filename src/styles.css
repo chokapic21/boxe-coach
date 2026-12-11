@@ -101,8 +101,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .circuit{padding-left:20px;font-size:15px}.circuit li{margin:8px 0}
 .exo .btn.secondaire{margin-top:12px;width:100%}
 .noter{border-top:1px solid var(--trait);margin-top:14px;padding-top:12px}.noter p{font-size:15px}
-.noteur{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:8px}
-.pastille-note{height:44px;border-radius:10px;background:var(--s2);font-family:var(--titre);font-size:19px;font-weight:700;border:1px solid var(--trait)}
+/* Deux rangées de 5 : des cibles larges (64 px environ), faciles à toucher en fin de round, gants ou mains moites. */
+.noteur{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.pastille-note{height:52px;border-radius:10px;background:var(--s2);font-family:var(--titre);font-size:19px;font-weight:700;border:1px solid var(--trait)}
 .pastille-note.choisie{color:#111;border-color:transparent}
 .pastille-note.choisie.n1,.pastille-note.choisie.n2,.pastille-note.choisie.n3{background:#7fd1a8}
 .pastille-note.choisie.n4,.pastille-note.choisie.n5,.pastille-note.choisie.n6{background:#e9d37a}
@@ -389,3 +390,6 @@ details.replie[open]>summary::after{content:"－"}
 .a-completer .liste-simple { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
 .a-completer .liste-simple li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .a-completer .liste-simple .btn.lien { padding-left: 0; padding-right: 0; }
+
+/* Bandeau « nouvelle version » (au-dessus des onglets) */
+.bandeau-maj { position: fixed; left: 12px; right: 12px; bottom: calc(76px + var(--sb)); z-index: 60; min-height: 44px; padding: 10px 14px; border: 1px solid var(--rouge); border-radius: 6px; background: var(--s2); color: var(--ink); font: 600 15px/1.3 var(--texte); text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
