@@ -145,6 +145,8 @@ export const profil = {
         <label class="champ"><span>Prénom (facultatif)</span><input type="text" autocomplete="given-name" value="${p.prenom}" data-action="prenom" maxlength="30"></label>
         <label class="champ"><span>Semaine du programme</span>
           <select data-action="semaine">${Array.from({ length: 8 }, (_, i) => html`<option value="${i + 1}" ${p.semaine === i + 1 ? "selected" : ""}>Semaine ${i + 1} : ${ctx.brut.semaines[i].titre}</option>`)}</select></label>
+        ${(p.cycle ?? 1) > 1 ? html`<label class="champ"><span>Cycle</span>
+          <select data-action="cycle">${[1, 2, 3].map((c) => html`<option value="${c}" ${(p.cycle ?? 1) === c ? "selected" : ""}>${c === 1 ? "Cycle 1 : programme de base" : `Cycle ${c} : semaines 5 à 8 renforcées (+${c - 1})`}</option>`)}</select></label>` : ""}
       </section>
       ${formulaireReglages(ctx)}
       <details class="replie" id="replie-mensurations"><summary>Tes mensurations (facultatif)</summary>${blocMensurations(ctx)}</details>
@@ -172,11 +174,12 @@ export const profil = {
           ${copies.map((c) => html`<button class="btn lien" data-action="telecharger-copie" data-nom="${c.nom}">${LIB_COPIE[c.nom] ?? c.nom} (${new Date(c.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) : enregistrer</button>`)}
         </details>` : ""}
       </section>
-      <p class="discret petit marge">Boxe Coach · version 5.4 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.5 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
     prenom(el, e, ctx) { ctx.store.majProfil({ prenom: el.value.trim().slice(0, 30) }); },
+    cycle(el, e, ctx) { ctx.store.majProfil({ cycle: Number(el.value) }); ctx.toast(`Cycle ${el.value} sélectionné.`); },
     semaine(el, e, ctx) { ctx.store.majProfil({ semaine: Number(el.value) }); ctx.toast(`Semaine ${el.value} sélectionnée.`); },
     async exporter(el, e, ctx) {
       const texte = JSON.stringify(ctx.store.etat);

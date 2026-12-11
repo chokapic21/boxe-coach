@@ -1,5 +1,5 @@
 // Accueil volontairement épuré : UNE action principale, la semaine en un coup d'œil, UN conseil.
-import { html, brut } from "../dom.js";
+import { html } from "../dom.js";
 import { enTete, icone, dateLongue } from "../commun.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
 import { conseils, planDuJour } from "../../domain/coach.js";
@@ -7,7 +7,7 @@ import { etatTestDuMois } from "../../domain/mesures.js";
 import { allegementDuJour } from "../../domain/carnet.js";
 import { rappelSauvegarde } from "../../domain/sauvegarde.js";
 import { sauvegarderFichier } from "./profil.js";
-import { propositions } from "../../domain/progression.js";
+import { propositions, suiteDuProgramme } from "../../domain/progression.js";
 import { clubANoter, entreesDuJour } from "../../domain/carnet.js";
 import { ouvrirNote } from "./carnet.js";
 
@@ -40,11 +40,16 @@ export const accueil = {
     const liste = conseils({ logs: store.logs, profil: p, aujourdhui: auj });
     // Séances jugées nettement trop dures : le coach conseille de refaire la semaine, l'écran aussi.
     const tropDur = liste.some((c) => c.id === "trop-dur");
-    const boutonsSuite = () => tropDur || p.semaine >= 8
-      ? html`<button class="btn principal large" data-action="refaire-semaine" ${tropDur ? brut('data-alleger="1"') : ""}>Refaire la semaine ${p.semaine}${tropDur ? " en plus léger" : ""}</button>
-        ${p.semaine < 8 ? html`<button class="btn lien" data-action="semaine-suivante">Passer quand même à la semaine ${p.semaine + 1}</button>` : ""}`
-      : html`<button class="btn principal large" data-action="semaine-suivante">Commencer la semaine ${p.semaine + 1}</button>
+    // Après la semaine 8 : cycle suivant (semaines 5 à 8 avec un cran de plus), choix de l'utilisateur.
+    const cycle = p.cycle ?? 1;
+    const suite = suiteDuProgramme({ semaine: p.semaine, cycle });
+    const libSuite = suite.nouveauCycle ? `le cycle ${suite.cycle}` : `la semaine ${suite.semaine}`;
+    const boutonsSuite = () => tropDur
+      ? html`<button class="btn principal large" data-action="refaire-semaine" data-alleger="1">Refaire la semaine ${p.semaine} en plus léger</button>
+        <button class="btn lien" data-action="semaine-suivante">Passer quand même à ${libSuite}</button>`
+      : html`<button class="btn principal large" data-action="semaine-suivante">Commencer ${libSuite}</button>
         <button class="btn lien" data-action="refaire-semaine">Refaire la semaine ${p.semaine}</button>`;
+    const texteCycle = `Cycle ${suite.cycle} : les semaines 5 à 8 reviennent avec ${suite.cycle > 2 ? "encore " : ""}un round, un tour ou une série de plus par exercice.`;
 
     // Une seule carte principale, par ordre de priorité.
     let carte;
@@ -64,8 +69,8 @@ export const accueil = {
       // Semaine finie et nouvelle semaine du calendrier : passer à la suite est l'action du jour.
       carte = html`<section class="carte-jour">
         <p class="etiquette">Semaine ${p.semaine} terminée</p>
-        <h2>${tropDur && p.semaine < 8 ? `Semaine ${p.semaine} : ${sem.titre}` : p.semaine < 8 ? `Semaine ${p.semaine + 1} : ${prog.semaines[p.semaine].titre}` : "Programme terminé. Bravo."}</h2>
-        <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : sem.critere_validation}</p>
+        <h2>${tropDur ? `Semaine ${p.semaine} : ${sem.titre}` : suite.nouveauCycle ? `${cycle === 1 ? "Programme de 8 semaines terminé. Bravo." : `Cycle ${cycle} terminé. Bravo.`}` : `Semaine ${suite.semaine} : ${prog.semaines[p.semaine].titre}`}</h2>
+        <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : suite.nouveauCycle ? texteCycle : sem.critere_validation}</p>
         ${boutonsSuite()}</section>`;
     } else if (seance && !dejaFaite) {
       const prevue = proposition.statut === "prevue";
@@ -80,7 +85,7 @@ export const accueil = {
         <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
         ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale</button>` : ""}
         ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt le footing prévu (séance C)</button>` : ""}
-        ${ecoulee && p.semaine < 8 ? html`<button class="btn lien" data-action="semaine-suivante">Laisser tomber et passer à la semaine ${p.semaine + 1}</button>` : ""}</section>`;
+        ${ecoulee ? html`<button class="btn lien" data-action="semaine-suivante">Laisser tomber et passer à ${libSuite}</button>` : ""}</section>`;
     } else {
       const titre = dejaFaite ? "Séance faite. Bravo." : codeJour === "club" ? "Entraînement au club" : "Repos";
       carte = html`<section class="carte-jour calme">
@@ -106,7 +111,7 @@ export const accueil = {
       ${enTete(p.prenom ? `Salut ${p.prenom}` : "Ton coach", dateLongue(auj), html`<button class="btn-icone" data-action="aller" data-route="profil" aria-label="Profil">${icone("profil")}</button>`)}
       ${carte}
       <section class="bloc">
-        <button class="titre-bloc lien-bloc" data-action="aller" data-route="programme"><h3>Semaine ${p.semaine}/8</h3><span class="discret">${sem.titre} ›</span></button>
+        <button class="titre-bloc lien-bloc" data-action="aller" data-route="programme"><h3>Semaine ${p.semaine}/8${cycle > 1 ? ` · cycle ${cycle}` : ""}</h3><span class="discret">${sem.titre} ›</span></button>
         <div class="semaine">${JOURS.map((j, i) => {
           const d = ajouterJours(lundi, i), iso = dateISO(d), code = prog.semaine_type.codes[j];
           const fait = (faitesParDate[iso] ?? []).length > 0;
@@ -120,10 +125,10 @@ export const accueil = {
       </nav>
       ${es.complete && plan.type !== "passer" ? html`<section class="bloc carte-suite">
         <h3>Semaine ${p.semaine} terminée</h3>
-        <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : sem.critere_validation}</p>
-        <div class="rangee">${tropDur || p.semaine >= 8
-          ? html`<button class="btn principal" data-action="refaire-semaine" ${tropDur ? brut('data-alleger="1"') : ""}>Refaire${tropDur ? " en plus léger" : ""}</button>${p.semaine < 8 ? html`<button class="btn secondaire" data-action="semaine-suivante">Semaine ${p.semaine + 1}</button>` : ""}`
-          : html`<button class="btn principal" data-action="semaine-suivante">Semaine ${p.semaine + 1}</button><button class="btn secondaire" data-action="refaire-semaine">Refaire</button>`}</div>
+        <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : suite.nouveauCycle ? texteCycle : sem.critere_validation}</p>
+        <div class="rangee">${tropDur
+          ? html`<button class="btn principal" data-action="refaire-semaine" data-alleger="1">Refaire en plus léger</button><button class="btn secondaire" data-action="semaine-suivante">${suite.nouveauCycle ? `Cycle ${suite.cycle}` : `Semaine ${suite.semaine}`}</button>`
+          : html`<button class="btn principal" data-action="semaine-suivante">${suite.nouveauCycle ? `Cycle ${suite.cycle}` : `Semaine ${suite.semaine}`}</button><button class="btn secondaire" data-action="refaire-semaine">Refaire</button>`}</div>
       </section>` : ""}
       ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}${conseil.route ? html` <button class="btn lien" data-action="aller" data-route="${conseil.route}">Voir</button>` : ""}${conseil.action ? html` <button class="btn lien" data-action="${conseil.action}">${conseil.bouton}</button>` : ""}</p>` : ""}`;
   },
@@ -135,8 +140,12 @@ export const accueil = {
       ctx.rafraichir();
     },
     "semaine-suivante"(el, e, ctx) {
-      ctx.store.majProfil({ semaine: Math.min(8, ctx.store.profil.semaine + 1), semaine_debut: dateISO(), semaine_allegee: null });
-      ctx.toast(`Semaine ${ctx.store.profil.semaine} : c'est parti.`);
+      const p = ctx.store.profil;
+      const suite = suiteDuProgramme({ semaine: p.semaine, cycle: p.cycle ?? 1 });
+      // Nouveau cycle : les séances des semaines 5 à 8 du cycle d'avant restent dans l'historique mais ne comptent plus pour le suivi.
+      if (suite.nouveauCycle) for (const l of Object.values(ctx.store.logs)) if (l.semaine >= suite.semaine && l.termine && !l.supprime && !l.semaine_archivee) ctx.store.enregistrerLog({ ...l, semaine_archivee: true });
+      ctx.store.majProfil({ semaine: suite.semaine, cycle: suite.cycle, semaine_debut: dateISO(), semaine_allegee: null });
+      ctx.toast(suite.nouveauCycle ? `Cycle ${suite.cycle}, semaine ${suite.semaine} : c'est parti.` : `Semaine ${suite.semaine} : c'est parti.`);
       ctx.rafraichir();
     },
     async "refaire-semaine"(el, e, ctx) {

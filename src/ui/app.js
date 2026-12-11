@@ -7,7 +7,7 @@ import fichesV5 from "../data/fiches-v5.json";
 import { Store, stockageLocal } from "../store/store.js";
 import { distantClaude } from "../store/distant-claude.js";
 import { programmePourProfil } from "../domain/programme.js";
-import { programmeAjuste } from "../domain/progression.js";
+import { programmeAjuste, programmeDuCycle } from "../domain/progression.js";
 import { rendreTechnique } from "../domain/garde.js";
 import { reserveAppels } from "../domain/annonces.js";
 import { combosDuClub, allegementDuJour } from "../domain/carnet.js";
@@ -41,8 +41,8 @@ const ctx = {
   store, brut: programmeBrut, tech: bibliotheque, pros: prosData, videos: videosData,
   prog() {
     const p = store.profil;
-    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel, p.ajustements]);
-    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmePourProfil(programmeBrut, p), p.ajustements) };
+    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel, p.ajustements, p.cycle]);
+    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmeDuCycle(programmePourProfil(programmeBrut, p), p.cycle), p.ajustements) };
     return cacheProg.val;
   },
   technique(id) {

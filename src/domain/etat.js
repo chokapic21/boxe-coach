@@ -27,6 +27,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   propositions_ignorees: {},
   derniere_sauvegarde: null,
   semaine_allegee: null,
+  cycle: 1,
   onboarding_fait: false,
   maj: 0,
 });
@@ -80,7 +81,7 @@ export function nouvelId(maintenant = Date.now()) {
 }
 
 /** Crée l'enregistrement d'une séance à partir d'une séance du programme adaptée. */
-export function nouvelleSeance({ seance, semaine, date, maintenant = Date.now() }) {
+export function nouvelleSeance({ seance, semaine, cycle = 1, date, maintenant = Date.now() }) {
   return {
     id: nouvelId(maintenant),
     seance_id: seance.id, code: seance.code, titre: seance.titre, semaine, date,
@@ -89,6 +90,7 @@ export function nouvelleSeance({ seance, semaine, date, maintenant = Date.now() 
     // Copie de la définition de chaque bloc : l'historique reste lisible même si le programme ou le matériel change.
     blocs: seance.blocs.map((b, index) => ({ index, type: b.type, exercice_id: b.exercice_id ?? null, cible: b.difficulte_cible, note: null, fait: false, resultats: {}, def: structuredClone(b) })),
     allegee: seance.allegee ?? null,
+    cycle: cycle ?? 1,
     termine: false, cree: maintenant, maj: maintenant,
   };
 }

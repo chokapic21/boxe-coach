@@ -43,7 +43,7 @@ function rendreBloc(ctx, l, b) {
   const techs = (d.technique_ids ?? []).map((id) => ctx.technique(id)).filter(Boolean);
   const ex = d.exercice_id ? prog.exercicesParId[d.exercice_id] : null;
   return html`<article class="exo etape ${b.note != null ? "note" : ""}" id="bloc-${b.index}">
-    <p class="type">${TYPES_BLOC[d.type] ?? d.type}${d.allege ? " · allégé" : ""}${d.ajuste ? ` · ajusté ${d.ajuste > 0 ? "+" : "−"}${Math.abs(d.ajuste)} (coach de progression)` : ""}</p>
+    <p class="type">${TYPES_BLOC[d.type] ?? d.type}${d.allege ? " · allégé" : ""}${d.renfort ? ` · cycle ${(ctx.store.profil.cycle ?? 1)} : +${d.renfort}` : ""}${d.ajuste ? ` · ajusté ${d.ajuste > 0 ? "+" : "−"}${Math.abs(d.ajuste)} (coach de progression)` : ""}</p>
     <h2>${nomBloc(d, ctx)}</h2>
     <p class="format gros">${d.format}</p>
     ${d.consigne ? html`<p class="consigne fort">${d.consigne}</p>` : ex ? html`<p class="consigne">${ex.consigne}</p>` : ""}
@@ -189,7 +189,7 @@ export async function commencerSeance(ctx, seanceId, { allege = null } = {}) {
     if (!ok) return ctx.aller("seance");
     store.supprimerLog(cours.id);
   }
-  const l = store.enregistrerLog(nouvelleSeance({ seance: se, semaine: sem.numero, date: dateISO() }));
+  const l = store.enregistrerLog(nouvelleSeance({ seance: se, semaine: sem.numero, cycle: store.profil.cycle ?? 1, date: dateISO() }));
   store.majProfil({ seance_en_cours: l.id });
   ctx.aller("seance");
   scrollTo(0, 0);
