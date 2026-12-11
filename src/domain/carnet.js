@@ -80,6 +80,19 @@ export function raisonAllegement(carnet, aujourdhui = new Date()) {
   return { date: e.date, intensite: e.intensite, texte: `Cours de club ${quand} noté ${e.intensite}/10 : ta séance est allégée.` };
 }
 
+/**
+ * Allègement de la séance du jour : cours de club dur hier ou aujourd'hui, ou semaine refaite
+ * parce que les séances étaient trop dures (un round et un tour de circuit en moins, comme prévu par le programme).
+ */
+export function allegementDuJour({ carnet, profil = {}, aujourdhui = new Date() }) {
+  const club = raisonAllegement(carnet, aujourdhui);
+  if (club) return club;
+  if (profil.semaine_allegee && profil.semaine_allegee === profil.semaine) {
+    return { semaine: profil.semaine, texte: "Semaine refaite après des séances trop dures : un round et un tour de circuit en moins." };
+  }
+  return null;
+}
+
 const reduireFormatX = (f) => f.replace(/^(\d+)(\s*(?:×|x|rounds? de))/i, (t, n, reste) => `${Math.max(1, Number(n) - 1)}${reste}`);
 const reduireFormatRounds = (f, n) => f.replace(/^\d+ rounds? de/, `${n} round${n > 1 ? "s" : ""} de`);
 

@@ -10,7 +10,7 @@ import { programmePourProfil } from "../domain/programme.js";
 import { programmeAjuste } from "../domain/progression.js";
 import { rendreTechnique } from "../domain/garde.js";
 import { reserveAppels } from "../domain/annonces.js";
-import { combosDuClub, raisonAllegement } from "../domain/carnet.js";
+import { combosDuClub, allegementDuJour } from "../domain/carnet.js";
 import { carnet, noteClub } from "./views/carnet.js";
 import { prosListe, proFiche } from "./views/pros.js";
 import { html, deleguer } from "./dom.js";
@@ -127,7 +127,7 @@ function rendre({ garderDefilement = false } = {}) {
 function actionsDe() {
   return {
     aller: (el) => { ctx.aller(el.dataset.route); scrollTo(0, 0); },
-    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { allege: el.dataset.normale ? null : raisonAllegement(store.carnet) }),
+    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { allege: el.dataset.normale ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil }) }),
     ...(vueActive?.actions ?? {}),
   };
 }

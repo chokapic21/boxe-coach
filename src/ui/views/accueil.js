@@ -1,15 +1,18 @@
 // Accueil volontairement épuré : UNE action principale, la semaine en un coup d'œil, UN conseil.
-import { html } from "../dom.js";
+import { html, brut } from "../dom.js";
 import { enTete, icone, dateLongue } from "../commun.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
-import { conseils, etatSemaine, seanceProposee, semaineEcoulee } from "../../domain/coach.js";
+import { conseils, planDuJour } from "../../domain/coach.js";
+import { etatTestDuMois } from "../../domain/mesures.js";
+import { allegementDuJour } from "../../domain/carnet.js";
 import { rappelSauvegarde } from "../../domain/sauvegarde.js";
 import { sauvegarderFichier } from "./profil.js";
 import { propositions } from "../../domain/progression.js";
-import { raisonAllegement, clubANoter, entreesDuJour } from "../../domain/carnet.js";
+import { clubANoter, entreesDuJour } from "../../domain/carnet.js";
 import { ouvrirNote } from "./carnet.js";
 
-const PRIORITE = ["douleur", "trop-dur", "sauvegarde", "trop-facile", "trop-facile-sans-critere", "sparring", "veille-club", "jour-club", "progression"];
+// Les rappels de club passent en dernier : ils revenaient 4 jours sur 7 et cachaient le reste.
+const PRIORITE = ["douleur", "trop-dur", "sauvegarde", "trop-facile", "trop-facile-sans-critere", "sparring", "progression", "test-mois", "veille-club", "jour-club"];
 
 /** Le conseil le plus important du moment (un seul). */
 export function conseilPrincipal(liste) {
@@ -25,21 +28,20 @@ export const accueil = {
     const sem = prog.semaines[p.semaine - 1];
     const codeJour = prog.semaine_type.codes[nomJour(auj)];
     const enCours = p.seance_en_cours && store.logs[p.seance_en_cours] && !store.logs[p.seance_en_cours].termine && !store.logs[p.seance_en_cours].supprime ? store.logs[p.seance_en_cours] : null;
-    const es = etatSemaine(store.logs, p.semaine);
+    const plan = planDuJour({ codes: prog.semaine_type.codes, logs: store.logs, semaine: p.semaine, aujourdhui: auj });
+    const { es, ecoulee } = plan;
     const faitesParDate = {};
     for (const l of Object.values(store.logs)) if (l.termine && !l.supprime) (faitesParDate[l.date] ??= []).push(l.code);
-    const allege = raisonAllegement(store.carnet, auj);
+    const allege = allegementDuJour({ carnet: store.carnet, profil: p, aujourdhui: auj });
     const aNoter = clubANoter(store.carnet, p.jours_club, auj, nomJour);
-    const prochaine = seanceProposee(codeJour, es);
-    const seance = prochaine ? sem.seances.find((s) => s.code === prochaine) : null;
     const dejaFaite = (faitesParDate[isoAuj] ?? []).length > 0;
-    // Une nouvelle semaine du calendrier a commencé depuis la dernière séance de cette semaine du programme.
-    const ecoulee = semaineEcoulee(store.logs, p.semaine, auj);
+    const proposition = plan.type === "seance" ? plan : null;
+    const seance = proposition ? sem.seances.find((s) => s.code === proposition.code) : null;
     const liste = conseils({ logs: store.logs, profil: p, aujourdhui: auj });
     // Séances jugées nettement trop dures : le coach conseille de refaire la semaine, l'écran aussi.
     const tropDur = liste.some((c) => c.id === "trop-dur");
     const boutonsSuite = () => tropDur || p.semaine >= 8
-      ? html`<button class="btn principal large" data-action="refaire-semaine">Refaire la semaine ${p.semaine}</button>
+      ? html`<button class="btn principal large" data-action="refaire-semaine" ${tropDur ? brut('data-alleger="1"') : ""}>Refaire la semaine ${p.semaine}${tropDur ? " en plus léger" : ""}</button>
         ${p.semaine < 8 ? html`<button class="btn lien" data-action="semaine-suivante">Passer quand même à la semaine ${p.semaine + 1}</button>` : ""}`
       : html`<button class="btn principal large" data-action="semaine-suivante">Commencer la semaine ${p.semaine + 1}</button>
         <button class="btn lien" data-action="refaire-semaine">Refaire la semaine ${p.semaine}</button>`;
@@ -58,22 +60,21 @@ export const accueil = {
         <p class="discret">30 secondes : intensité, travail du jour, combos appris.</p>
         <button class="btn principal large" data-action="noter-club" data-date="${aNoter}">Noter le cours</button>
         <button class="btn lien" data-action="ignorer-club" data-date="${aNoter}">Pas de club finalement</button></section>`;
-    } else if (es.complete && ecoulee && !dejaFaite) {
+    } else if (plan.type === "passer") {
       // Semaine finie et nouvelle semaine du calendrier : passer à la suite est l'action du jour.
       carte = html`<section class="carte-jour">
         <p class="etiquette">Semaine ${p.semaine} terminée</p>
         <h2>${tropDur && p.semaine < 8 ? `Semaine ${p.semaine} : ${sem.titre}` : p.semaine < 8 ? `Semaine ${p.semaine + 1} : ${prog.semaines[p.semaine].titre}` : "Programme terminé. Bravo."}</h2>
         <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : sem.critere_validation}</p>
         ${boutonsSuite()}</section>`;
-    } else if (seance && !dejaFaite && codeJour !== "club") {
-      const prevue = codeJour === prochaine;
-      // Jour d'entraînement (A, B ou C) alors qu'une séance de boxe manque : on la rattrape d'abord.
-      // Le footing reste possible un jour de footing.
-      const rattrapage = !prevue && (["A", "B", "C"].includes(codeJour) || ecoulee);
+    } else if (seance && !dejaFaite) {
+      const prevue = proposition.statut === "prevue";
+      // Séance de boxe dont le jour est passé : on la rattrape d'abord, le footing reste possible un jour de footing.
+      const rattrapage = proposition.statut === "rattrapage";
       const footing = rattrapage && codeJour === "C" && !es.C ? sem.seances.find((s) => s.code === "C") : null;
       const active = prevue || rattrapage;
       carte = html`<section class="carte-jour ${active ? "" : "calme"}">
-        <p class="etiquette">${prevue ? "Aujourd'hui" : rattrapage ? (ecoulee ? `À rattraper (semaine ${p.semaine})` : "À faire en priorité cette semaine") : "Jour de repos prévu"}</p>
+        <p class="etiquette">${prevue ? "Aujourd'hui" : rattrapage ? (ecoulee ? `À rattraper (semaine ${p.semaine})` : "À rattraper cette semaine") : "Jour de repos prévu"}</p>
         <h2>Séance ${seance.code} : ${seance.titre}</h2>
         ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? Math.round(seance.duree_estimee_min * 0.8) : seance.duree_estimee_min} min environ</p>
         <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
@@ -93,7 +94,12 @@ export const accueil = {
     if (props.length) liste.push({ id: "progression", niveau: "info", route: "suivi", texte: `Ton coach de progression a ${props.length > 1 ? `${props.length} ajustements` : "un ajustement"} à te proposer, d'après tes notes.` });
     const rappel = rappelSauvegarde(store.etat, auj);
     if (rappel) liste.push({ id: "sauvegarde", niveau: "info", action: "sauvegarder", bouton: "Sauvegarder", texte: rappel.jours == null ? "Tes séances ne sont enregistrées que sur ce téléphone. Garde une sauvegarde dans Fichiers ou iCloud : 10 secondes, et rien ne se perd." : `Ta dernière sauvegarde date de ${rappel.jours} jours. Pense à en garder une nouvelle dans Fichiers ou iCloud.` });
-    const conseil = conseilPrincipal(liste.filter((c) => !(enCours && c.id === "veille-club") && !(es.complete && c.id === "trop-dur")));
+    // Test du mois dû : rappelé ici une fois qu'on s'entraîne régulièrement (les tests de la semaine 1 comptent).
+    const nbSeances = Object.values(store.logs).filter((l) => l.termine && !l.supprime).length;
+    if (nbSeances >= 4 && etatTestDuMois({ logs: store.logs, mesures: store.mesures, aujourdhui: auj }).du) liste.push({ id: "test-mois", niveau: "info", route: "test-mois", texte: "Test du mois : 15 minutes pour mesurer tes progrès (facultatif)." });
+    // Rappels de club seulement quand ils changent quelque chose : veille de club avec la séance physique (B) proposée.
+    const utile = (c) => (c.id === "veille-club" ? !enCours && seance?.code === "B" && !dejaFaite : c.id === "jour-club" ? false : true);
+    const conseil = conseilPrincipal(liste.filter((c) => utile(c) && !(es.complete && c.id === "trop-dur")));
     const lundi = lundiDe(auj);
 
     return html`
@@ -112,11 +118,11 @@ export const accueil = {
         <button data-action="aller" data-route="chrono"><span class="ico-carre">${icone("chrono")}</span><span><b>Chrono libre</b><small>Rounds et récupération</small></span><span class="chev" aria-hidden="true">›</span></button>
         <button data-action="aller" data-route="programme"><span class="ico-carre">${icone("programme")}</span><span><b>Programme</b><small>8 semaines et calendrier</small></span><span class="chev" aria-hidden="true">›</span></button>
       </nav>
-      ${es.complete && !(ecoulee && !dejaFaite) ? html`<section class="bloc carte-suite">
+      ${es.complete && plan.type !== "passer" ? html`<section class="bloc carte-suite">
         <h3>Semaine ${p.semaine} terminée</h3>
         <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : sem.critere_validation}</p>
         <div class="rangee">${tropDur || p.semaine >= 8
-          ? html`<button class="btn principal" data-action="refaire-semaine">Refaire</button>${p.semaine < 8 ? html`<button class="btn secondaire" data-action="semaine-suivante">Semaine ${p.semaine + 1}</button>` : ""}`
+          ? html`<button class="btn principal" data-action="refaire-semaine" ${tropDur ? brut('data-alleger="1"') : ""}>Refaire${tropDur ? " en plus léger" : ""}</button>${p.semaine < 8 ? html`<button class="btn secondaire" data-action="semaine-suivante">Semaine ${p.semaine + 1}</button>` : ""}`
           : html`<button class="btn principal" data-action="semaine-suivante">Semaine ${p.semaine + 1}</button><button class="btn secondaire" data-action="refaire-semaine">Refaire</button>`}</div>
       </section>` : ""}
       ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}${conseil.route ? html` <button class="btn lien" data-action="aller" data-route="${conseil.route}">Voir</button>` : ""}${conseil.action ? html` <button class="btn lien" data-action="${conseil.action}">${conseil.bouton}</button>` : ""}</p>` : ""}`;
@@ -129,14 +135,16 @@ export const accueil = {
       ctx.rafraichir();
     },
     "semaine-suivante"(el, e, ctx) {
-      ctx.store.majProfil({ semaine: Math.min(8, ctx.store.profil.semaine + 1), semaine_debut: dateISO() });
+      ctx.store.majProfil({ semaine: Math.min(8, ctx.store.profil.semaine + 1), semaine_debut: dateISO(), semaine_allegee: null });
       ctx.toast(`Semaine ${ctx.store.profil.semaine} : c'est parti.`);
       ctx.rafraichir();
     },
     async "refaire-semaine"(el, e, ctx) {
-      const ok = await ctx.dialogue({ titre: "Refaire la semaine ?", texte: "Tes séances déjà faites restent dans l'historique. La semaine repart de zéro pour le suivi.", ok: "Refaire" });
+      const alleger = el.dataset.alleger === "1";
+      const ok = await ctx.dialogue({ titre: "Refaire la semaine ?", texte: `Tes séances déjà faites restent dans l'historique. La semaine repart de zéro pour le suivi.${alleger ? " Ses séances auront un round et un tour de circuit en moins." : ""}`, ok: "Refaire" });
       if (!ok) return;
       const n = ctx.store.profil.semaine;
+      ctx.store.majProfil({ semaine_allegee: alleger ? n : null });
       for (const l of Object.values(ctx.store.logs)) if (l.semaine === n && l.termine && !l.supprime && !l.semaine_archivee) ctx.store.enregistrerLog({ ...l, semaine_archivee: true });
       ctx.rafraichir();
     },
