@@ -97,3 +97,11 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Fin de séance : durée réelle et rounds faits (facultatifs).
 - Fiche : « Où tu en es » (À découvrir / En cours / Maîtrisé).
 - Progrès : bilan de la semaine ou du mois comparé à la période d'avant (mesuré et ressenti séparés), points à surveiller (exercice noté nettement trop dur deux fois de suite, test en recul, douleur), trop facile, techniques de la semaine pas encore maîtrisées ; poids et courbe ; test du mois ; maîtrise technique ; historique filtrable « Mesures ».
+
+## V5, étape 7 : coach de progression
+- `src/domain/progression.js` (testé) : propositions tirées des notes saisies, règles du programme. Nettement trop dur (≥ cible + 2) deux fois de suite → un cran de moins. Nettement trop facile (≤ cible − 2) deux fois de suite et critère de la semaine validé → un cran de plus.
+- Un cran = un round, une série ou un tour, jamais plus de ±2 par rapport au programme. Après un ajustement, le coach attend deux nouvelles notes.
+- Récupération et club : aucune hausse si fatigue moyenne ≥ 7 sur les 3 dernières séances ou douleur à la dernière ; pas de physique en plus si la semaine au club est chargée (≥ 3 cours ou intensité ≥ 8). La proposition dit alors pourquoi elle attend.
+- Progrès → « Coach de progression » : chaque proposition montre les notes qui la justifient et le changement exact (« 3 × 30 s → 2 × 30 s »). Appliquer, Pas maintenant (reproposé après 14 jours), Revenir au programme. L'accueil le signale quand aucun conseil plus important n'est affiché.
+- Ajustements dans `profil.ajustements` (clé type:exercice), appliqués au programme après l'adaptation au matériel. Sans ajustement, le programme est strictement identique. Le chrono suit les rounds ajustés, et le programme et la séance affichent « ajusté ±N ».
+- Techniques à revoir : celles des semaines passées notées « À découvrir » ou « En cours » peuvent être mises en révision (3 au plus). Le coach vocal les annonce alors pendant le shadow.

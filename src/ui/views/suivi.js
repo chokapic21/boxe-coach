@@ -7,6 +7,7 @@ import { TRAVAUX } from "../../domain/carnet.js";
 import { serieRessenti, serieClub, seriesTests, geometrieCourbe, historique as histoUnifie, TYPES_HISTORIQUE, periodes, bilan, evolution, statutExercices, testsEnRecul } from "../../domain/analyse.js";
 import { seriePoids, dernierPoids, categoriePoids, texteLimites, etatTestDuMois, testsDuMois, nouveauTest, niveauxMaitrise, NIVEAUX_MAITRISE } from "../../domain/mesures.js";
 import { dateISO } from "../../domain/jours.js";
+import { propositions, appliquer, annuler, cleBloc, ajusterBloc, etatRecuperation, aRevoir, ajouterRevision, REVISIONS_MAX } from "../../domain/progression.js";
 import { brut } from "../dom.js";
 
 const ecartTexte = (e) => (e == null ? "" : e >= 2 ? "bien plus dur que prévu" : e >= 1 ? "un peu plus dur que prévu" : e <= -2 ? "bien plus facile que prévu" : e <= -1 ? "un peu plus facile que prévu" : "conforme à la cible");
@@ -55,6 +56,7 @@ function progres(ctx) {
   const tm = etatTestDuMois({ logs: store.logs, mesures: store.mesures });
   const etiq = (xs) => xs.map((x) => dateCourte(x.date));
   return html`
+    ${blocCoach(ctx)}
     ${blocBilan(ctx)}
     <section class="famille mesures">
       <p class="famille-titre"><b>Tes mesures</b><span>ce que l'app a compté</span></p>
@@ -190,6 +192,32 @@ export const suivi = {
   actions: {
     "onglet-suivi"(el, e, ctx) { vue.onglet = el.dataset.o; ctx.rafraichir(); },
     "filtre-histo"(el, e, ctx) { vue.filtre = el.dataset.t || null; ctx.rafraichir(); },
+    "prop-appliquer"(el, e, ctx) {
+      const p = propositions({ logs: ctx.store.logs, carnet: ctx.store.carnet, profil: ctx.store.profil }).find((x) => x.id === el.dataset.id);
+      if (!p) return;
+      ctx.store.majProfil({ ajustements: appliquer(ctx.store.profil.ajustements, p) });
+      ctx.toast("Ajustement appliqué aux prochaines séances. Tu peux l'annuler ici.");
+      ctx.rafraichir();
+    },
+    "prop-ignorer"(el, e, ctx) {
+      ctx.store.majProfil({ propositions_ignorees: { ...ctx.store.profil.propositions_ignorees, [el.dataset.id]: dateISO() } });
+      ctx.toast("D'accord, je te le reproposerai dans 2 semaines si ça ne change pas.");
+      ctx.rafraichir();
+    },
+    "revision-ajouter"(el, e, ctx) {
+      ctx.store.majProfil({ revisions: ajouterRevision(ctx.store.profil.revisions, el.dataset.t) });
+      ctx.toast("Ajoutée en révision : le coach vocal l'annoncera pendant le shadow.");
+      ctx.rafraichir();
+    },
+    "revision-retirer"(el, e, ctx) {
+      ctx.store.majProfil({ revisions: (ctx.store.profil.revisions ?? []).filter((x) => x !== el.dataset.t) });
+      ctx.rafraichir();
+    },
+    "ajust-annuler"(el, e, ctx) {
+      ctx.store.majProfil({ ajustements: annuler(ctx.store.profil.ajustements, el.dataset.cle) });
+      ctx.toast("Retour au programme prévu pour cet exercice.");
+      ctx.rafraichir();
+    },
     periode(el, e, ctx) { vue.periode = el.dataset.p; ctx.rafraichir(); },
     async "supprimer-mesure"(el, e, ctx) {
       const ok = await ctx.dialogue({ titre: "Supprimer ce test ?", texte: "Ses résultats disparaîtront des courbes.", ok: "Supprimer", danger: true });
@@ -303,3 +331,58 @@ export const testMois = {
     },
   },
 };
+
+/** Nom lisible d'une clé de bloc (« shadow:shadow » → « Shadow · Shadow boxing »). */
+function nomCle(cle, ctx) {
+  if (cle === "circuit") return "Circuit de renforcement";
+  const [type, ex] = cle.split(":");
+  return `${TYPES_BLOC[type] ?? type} · ${ctx.prog().exercicesParId[ex]?.nom ?? ex}`;
+}
+
+/** Exemple concret du changement, pris dans la semaine en cours (sinon la première semaine où le bloc existe). */
+function exemple(cle, delta, ctx) {
+  const brut = ctx.prog().semaines;
+  const ordre = [...brut.filter((s) => s.numero === ctx.store.profil.semaine), ...brut];
+  for (const s of ordre) for (const se of s.seances) for (const b of se.blocs) {
+    if (cleBloc(b) !== cle) continue;
+    const base = { ...b, format: b.format_programme ?? b.format, rounds: b.rounds && b.ajuste ? b.rounds - b.ajuste : b.rounds };
+    const apres = ajusterBloc(base, delta);
+    return { semaine: s.numero, code: se.code, avant: base.format, apres: apres.format };
+  }
+  return null;
+}
+
+/** Coach de progression : propositions (à appliquer d'un geste) et ajustements en cours (annulables). */
+function blocCoach(ctx) {
+  const { store } = ctx;
+  const props = propositions({ logs: store.logs, carnet: store.carnet, profil: store.profil });
+  const ajust = Object.entries(store.profil.ajustements ?? {});
+  const rec = etatRecuperation({ logs: store.logs, carnet: store.carnet });
+  const revisions = store.profil.revisions ?? [];
+  const revoir = aRevoir({ semaines: ctx.brut.semaines, semaine: store.profil.semaine, niveaux: niveauxMaitrise(store.maitrise), revisions });
+  const blocRevision = revoir.length || revisions.length ? html`<p class="sous-titre">Techniques à revoir</p>
+    <p class="discret petit">Des semaines passées, notées « À découvrir » ou « En cours » dans leur fiche. En révision, le coach vocal les annonce pendant ton shadow (${REVISIONS_MAX} au plus).</p>
+    ${revisions.length ? html`<ul class="ajustements">${revisions.map((id) => html`<li><span><b>${ctx.technique(id)?.nom ?? id}</b><small class="discret">en révision</small></span><button class="btn lien" data-action="revision-retirer" data-t="${id}">Retirer</button></li>`)}</ul>` : ""}
+    ${revoir.length ? html`<div class="puces">${revoir.map((id) => html`<button class="puce" data-action="revision-ajouter" data-t="${id}">+ ${ctx.technique(id)?.nom ?? id}</button>`)}</div>` : ""}` : "";
+  if (!props.length && !ajust.length && !blocRevision) return html`<section class="bloc coach-prog"><h3>Coach de progression</h3>
+    <p class="discret">Note tes exercices pendant les séances : quand un exercice est nettement trop dur ou trop facile deux fois de suite, je te propose un petit ajustement (un round ou une série à la fois).</p></section>`;
+  return html`<section class="bloc coach-prog"><h3>Coach de progression</h3>
+    ${props.map((p) => {
+      const ex = p.sens !== "tenir" ? exemple(p.cle, p.delta, ctx) : null;
+      return html`<article class="proposition ${p.sens}">
+        <p class="type">${p.sens === "monter" ? "Un cran de plus" : p.sens === "baisser" ? "Un cran de moins" : "On garde pour l'instant"}</p>
+        <b>${nomCle(p.cle, ctx)}</b>
+        <p class="discret petit">${p.raison}</p>
+        ${p.bloque ? html`<p class="petit">${p.bloque}</p>` : ""}
+        ${ex ? html`<p class="petit">Par exemple, semaine ${ex.semaine} séance ${ex.code} : ${ex.avant} → <b>${ex.apres}</b></p>` : ""}
+        ${p.sens !== "tenir" ? html`<div class="rangee"><button class="btn principal" data-action="prop-appliquer" data-id="${p.id}">Appliquer</button><button class="btn secondaire" data-action="prop-ignorer" data-id="${p.id}">Pas maintenant</button></div>`
+          : html`<button class="btn lien" data-action="prop-ignorer" data-id="${p.id}">Compris</button>`}
+      </article>`;
+    })}
+    ${ajust.length ? html`<p class="sous-titre">Ajustements en cours</p>
+      <ul class="ajustements">${ajust.map(([cle, a]) => html`<li><span><b>${nomCle(cle, ctx)}</b><small class="discret">${a.delta > 0 ? "+" : "−"}${Math.abs(a.delta)} ${Math.abs(a.delta) > 1 ? "crans" : "cran"} depuis le ${dateCourte(a.le)}</small></span>
+        <button class="btn lien" data-action="ajust-annuler" data-cle="${cle}">Revenir au programme</button></li>`)}</ul>` : ""}
+    ${blocRevision}
+    ${rec.fatigue_haute || rec.douleur ? html`<p class="discret petit">Récupération d'abord : aucune hausse n'est proposée tant que la fatigue reste haute ou qu'une douleur est signalée.</p>` : ""}
+  </section>`;
+}

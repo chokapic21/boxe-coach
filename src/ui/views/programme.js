@@ -86,7 +86,7 @@ export const programme = {
           <p>${s.objectif}</p>
           ${s.seances.map((se) => html`<div class="seance-prog">
             <div class="titre-bloc"><h4>Séance ${se.code} : ${se.titre}</h4><span class="discret">${se.duree_estimee_min} min</span></div>
-            <ol>${se.blocs.map((b) => html`<li><span class="type">${TYPES_BLOC[b.type] ?? b.type}</span> ${nomBloc(b, ctx)} <span class="discret">· ${b.format} · cible ${b.difficulte_cible}/10</span>${b.remplace ? html` <span class="badge">adapté</span>` : ""}</li>`)}</ol>
+            <ol>${se.blocs.map((b) => html`<li><span class="type">${TYPES_BLOC[b.type] ?? b.type}</span> ${nomBloc(b, ctx)} <span class="discret">· ${b.format} · cible ${b.difficulte_cible}/10</span>${b.remplace ? html` <span class="badge">adapté</span>` : ""}${b.ajuste ? html` <span class="badge ajuste">ajusté ${b.ajuste > 0 ? "+" : "−"}${Math.abs(b.ajuste)}</span>` : ""}</li>`)}</ol>
             <button class="btn ${courante ? "principal" : "secondaire"}" data-action="commencer" data-seance="${se.id}">${es[se.code] ? "Refaire" : "Commencer"} la séance ${se.code}</button>
           </div>`)}
           <p class="critere"><b>Critère pour passer à la suite :</b> ${s.critere_validation}</p>

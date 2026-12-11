@@ -22,6 +22,9 @@ export const PROFIL_DEFAUT = Object.freeze({
   son: true,
   vocal: { actif: true, rythme: "moyen", mode: "noms", cotes: false },
   mensurations: { ...MENSURATIONS_DEFAUT },
+  ajustements: {},
+  revisions: [],
+  propositions_ignorees: {},
   onboarding_fait: false,
   maj: 0,
 });
@@ -42,6 +45,10 @@ export function reparer(brut) {
   if (!e.profil.jours_disponibles.length) e.profil.jours_disponibles = [...JOURS];
   if (!Array.isArray(e.profil.materiel)) e.profil.materiel = [...PROFIL_DEFAUT.materiel];
   e.profil.mensurations = reparerMensurations(e.profil.mensurations);
+  for (const k of ["ajustements", "propositions_ignorees"]) if (!e.profil[k] || typeof e.profil[k] !== "object" || Array.isArray(e.profil[k])) e.profil[k] = {};
+  if (!Array.isArray(e.profil.revisions)) e.profil.revisions = [];
+  e.profil.revisions = e.profil.revisions.filter((x) => typeof x === "string").slice(-3);
+  for (const [c, a] of Object.entries(e.profil.ajustements)) if (!a || !Number.isInteger(a.delta) || Math.abs(a.delta) > 2 || !a.delta) delete e.profil.ajustements[c];
   e.profil.semaine = Math.min(8, Math.max(1, Number(e.profil.semaine) || 1));
   for (const col of COLLECTIONS) {
     if (brut[col] && typeof brut[col] === "object") {

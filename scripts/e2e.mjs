@@ -456,5 +456,34 @@ await page.click('[data-action="periode"][data-p="mois"]');
 verifier((await page.locator(".bilan").innerText()).includes("mois d'avant"), "bilan du mois comparé au mois d'avant");
 await page.screenshot({ path: `${dossier}/31-bilan.png`, fullPage: true });
 
+// --- V5 étape 7 : coach de progression ---
+await page.evaluate(() => {
+  const e = JSON.parse(localStorage.getItem("boxe.etat.v1"));
+  const d = (k) => { const x = new Date(); x.setDate(x.getDate() - k); return x.toISOString().slice(0, 10); };
+  for (const [i, k] of [[1, 5], [2, 3]]) e.logs["dur" + i] = { id: "dur" + i, code: "A", titre: "Technique", semaine: 1, date: d(k), cree: i, maj: i, termine: true, fatigue_avant: 3,
+    blocs: [{ index: 0, type: "physique", exercice_id: "gainage", cible: 6, note: 9, fait: true, resultats: {}, def: { type: "physique", exercice_id: "gainage", format: "3 × 30 s, repos 30 s", duree_min: 2.5 } }] };
+  e.profil.semaine = 2;
+  e.maitrise = { ...e.maitrise, "m-pas-avant-arriere": { id: "m-pas-avant-arriere", technique_id: "pas-avant-arriere", niveau: 2, date: d(1), historique: [], maj: 1 } };
+  localStorage.setItem("boxe.etat.v1", JSON.stringify(e));
+});
+await page.goto(url + "#accueil"); await page.reload();
+await page.waitForSelector(".carte-jour");
+await page.goto(url + "#suivi"); await page.waitForSelector(".coach-prog");
+const prop = page.locator(".proposition.baisser");
+verifier(await prop.count() === 1 && (await prop.innerText()).includes("9/10 (cible 6) puis 9/10"), "coach : gainage trop dur deux fois → un cran de moins, avec les notes qui le justifient");
+verifier((await prop.innerText()).includes("3 × 30 s, repos 30 s → 2 × 30 s, repos 30 s"), "coach : l'exemple montre le changement exact");
+await page.locator(".coach-prog").screenshot({ path: `${dossier}/32-coach.png` });
+await prop.locator('[data-action="prop-appliquer"]').click();
+verifier(await page.locator(".proposition.baisser").count() === 0 && (await page.locator(".ajustements").first().innerText()).includes("Gainage"), "ajustement appliqué et listé");
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog");
+const ligneGainage = page.locator(".semaine-prog.courante li", { hasText: "Gainage ventral" }).first();
+verifier((await ligneGainage.innerText()).includes("2 × 30 s") && (await ligneGainage.innerText()).includes("ajusté −1"), "programme : le gainage passe à 2 séries, marqué « ajusté »");
+await page.goto(url + "#suivi"); await page.waitForSelector(".coach-prog");
+await page.click('.coach-prog [data-action="revision-ajouter"][data-t="pas-avant-arriere"]');
+verifier((await page.locator(".coach-prog").innerText()).includes("en révision"), "technique notée « En cours » d'une semaine passée mise en révision");
+await page.click('[data-action="ajust-annuler"]');
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog");
+verifier((await page.locator(".semaine-prog.courante li", { hasText: "Gainage ventral" }).first().innerText()).includes("3 × 30 s"), "annuler : retour exact au programme");
+
 verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
 await navigateur.close();

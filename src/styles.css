@@ -375,3 +375,12 @@ details.replie[open]>summary::after{content:"－"}
 .ligne-simple{display:flex;gap:14px;align-items:center;margin:0;padding:12px 0;min-height:44px}
 .ligne-simple .txt{display:flex;flex-direction:column}
 .mensurations a,.sources-fiche a{color:var(--rouge)}
+/* V5 étape 7 : coach de progression */
+.proposition{border:1px solid var(--trait);border-radius:8px;padding:12px;margin:10px 0}
+.proposition .type{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--doux)}
+.proposition.monter{border-color:#3aa876}.proposition.monter .type{color:#3aa876}
+.proposition.baisser{border-color:var(--rouge)}.proposition.baisser .type{color:var(--rouge)}
+.proposition p{margin:6px 0}
+.ajustements{list-style:none;padding:0;margin:0}
+.ajustements li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--trait)}
+.ajustements li span{display:flex;flex-direction:column}

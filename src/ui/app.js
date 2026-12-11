@@ -7,6 +7,7 @@ import fichesV5 from "../data/fiches-v5.json";
 import { Store, stockageLocal } from "../store/store.js";
 import { distantClaude } from "../store/distant-claude.js";
 import { programmePourProfil } from "../domain/programme.js";
+import { programmeAjuste } from "../domain/progression.js";
 import { rendreTechnique } from "../domain/garde.js";
 import { reserveAppels } from "../domain/annonces.js";
 import { combosDuClub, raisonAllegement } from "../domain/carnet.js";
@@ -38,8 +39,8 @@ const ctx = {
   store, brut: programmeBrut, tech: bibliotheque, pros: prosData, videos: videosData,
   prog() {
     const p = store.profil;
-    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel]);
-    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmePourProfil(programmeBrut, p) };
+    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel, p.ajustements]);
+    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmePourProfil(programmeBrut, p), p.ajustements) };
     return cacheProg.val;
   },
   technique(id) {
@@ -55,7 +56,7 @@ const ctx = {
   vocal(focus = []) {
     const p = store.profil;
     return {
-      reserve: reserveAppels({ techniques: techniquesData.techniques, semaines: programmeBrut.semaines, semaine: p.semaine, combosClub: combosDuClub(store.carnet), focus }),
+      reserve: reserveAppels({ techniques: techniquesData.techniques, semaines: programmeBrut.semaines, semaine: p.semaine, combosClub: combosDuClub(store.carnet), focus: focus.length ? [...new Set([...focus, ...(p.revisions ?? [])])] : focus }),
       reglages: { ...p.vocal },
       variables: techniquesData.gardes[p.garde].variables,
       surBascule: (actif) => store.majProfil({ vocal: { ...store.profil.vocal, actif } }),

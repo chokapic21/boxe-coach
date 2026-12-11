@@ -3,10 +3,11 @@ import { html } from "../dom.js";
 import { enTete, icone, dateLongue } from "../commun.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
 import { conseils, etatSemaine } from "../../domain/coach.js";
+import { propositions } from "../../domain/progression.js";
 import { raisonAllegement, clubANoter, entreesDuJour } from "../../domain/carnet.js";
 import { ouvrirNote } from "./carnet.js";
 
-const PRIORITE = ["douleur", "trop-dur", "trop-facile", "trop-facile-sans-critere", "sparring", "veille-club", "jour-club"];
+const PRIORITE = ["douleur", "trop-dur", "trop-facile", "trop-facile-sans-critere", "sparring", "veille-club", "jour-club", "progression"];
 
 /** Le conseil le plus important du moment (un seul). */
 export function conseilPrincipal(liste) {
@@ -63,6 +64,8 @@ export const accueil = {
     // Un seul conseil : le plus important.
     const liste = conseils({ logs: store.logs, profil: p, aujourdhui: auj });
     if (entreesDuJour(store.carnet, isoAuj).some((e) => e.travaux.includes("sparring"))) liste.push({ id: "sparring", niveau: "alerte", texte: "Sparring aujourd'hui : pas de renforcement lourd (règle de Crawford)." });
+    const props = propositions({ logs: store.logs, carnet: store.carnet, profil: p, aujourdhui: auj }).filter((x) => x.sens !== "tenir");
+    if (props.length) liste.push({ id: "progression", niveau: "info", route: "suivi", texte: `Ton coach de progression a ${props.length > 1 ? `${props.length} ajustements` : "un ajustement"} à te proposer, d'après tes notes.` });
     const conseil = conseilPrincipal(liste.filter((c) => !(enCours && c.id === "veille-club")));
     const lundi = lundiDe(auj);
 
@@ -88,7 +91,7 @@ export const accueil = {
         <div class="rangee">${p.semaine < 8 ? html`<button class="btn principal" data-action="semaine-suivante">Semaine ${p.semaine + 1}</button>` : ""}
           <button class="btn secondaire" data-action="refaire-semaine">Refaire</button></div>
       </section>` : ""}
-      ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}</p>` : ""}`;
+      ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}${conseil.route ? html` <button class="btn lien" data-action="aller" data-route="${conseil.route}">Voir</button>` : ""}</p>` : ""}`;
   },
   actions: {
     "noter-club"(el, e, ctx) { ouvrirNote(ctx, { date: el.dataset.date }); },

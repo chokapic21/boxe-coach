@@ -43,7 +43,7 @@ function rendreBloc(ctx, l, b) {
   const techs = (d.technique_ids ?? []).map((id) => ctx.technique(id)).filter(Boolean);
   const ex = d.exercice_id ? prog.exercicesParId[d.exercice_id] : null;
   return html`<article class="exo etape ${b.note != null ? "note" : ""}" id="bloc-${b.index}">
-    <p class="type">${TYPES_BLOC[d.type] ?? d.type}${d.allege ? " · allégé" : ""}</p>
+    <p class="type">${TYPES_BLOC[d.type] ?? d.type}${d.allege ? " · allégé" : ""}${d.ajuste ? ` · ajusté ${d.ajuste > 0 ? "+" : "−"}${Math.abs(d.ajuste)} (coach de progression)` : ""}</p>
     <h2>${nomBloc(d, ctx)}</h2>
     <p class="format gros">${d.format}</p>
     ${d.consigne ? html`<p class="consigne fort">${d.consigne}</p>` : ex ? html`<p class="consigne">${ex.consigne}</p>` : ""}
