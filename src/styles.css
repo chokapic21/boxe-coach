@@ -309,3 +309,14 @@ details.replie[open]>summary::after{content:"－"}
 #onglets .ico{width:26px;height:26px}
 .btn.fichier{cursor:pointer}.btn.fichier:focus-within{outline:2px solid var(--rouge);outline-offset:2px}
 .sauvegarde .replie{margin-top:12px}.sauvegarde .btn.lien{display:block;text-align:left}
+/* Bibliothèque V5 : catégories */
+.grille-cat{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cat-tuile{width:100%;height:100%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px;background:var(--s1);border:1px solid var(--trait);border-radius:8px;color:var(--ink)}
+.cat-tuile b{font-size:15px;line-height:1.2}.cat-tuile small{color:var(--doux);font-size:13px}
+.cat-tuile .tech-num{width:38px;height:38px;font-size:18px}
+.cat-tuile.bientot{opacity:.45}
+.carte-semaine{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;margin-bottom:12px;background:var(--s1);border:1px solid var(--rouge);border-radius:8px;color:var(--ink)}
+.carte-semaine b{font-size:16px}
+.biblio-titre{margin:4px 0 6px}.biblio-titre h2{margin:2px 0 4px;font-family:var(--titre);text-transform:uppercase;letter-spacing:.04em;font-size:22px}
+.filtres-niveau{margin:6px 0 12px}
+.tech-num.shadow{background:#22252c;color:#c9d2e3}.tech-num.sac{background:#3a1a14;color:#f0b49e}.tech-num.physique{background:#14283a;color:#9ec9f0}.tech-num.tactique{background:#2a1838;color:#d2b0ef}

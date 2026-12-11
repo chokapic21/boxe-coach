@@ -59,3 +59,9 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Restaurer **fusionne** séances, carnet et pratiques (rien n'est effacé) ; les réglages deviennent ceux de la sauvegarde (corrige la perte du profil quand on restaure sur un téléphone neuf après l'accueil).
 - **Copies de sécurité** sur l'appareil (`boxe.copie.<nom>`) : avant chaque restauration, et une fois avant de lire des données d'une version plus ancienne (prépare la migration V5). Téléchargeables dans Profil.
 - Tests : `tests/sauvegarde.test.mjs` ; parcours e2e : sauvegarde → téléphone vidé → restauration du fichier → données identiques, plus l'ancien copier-coller V4.
+
+## V5, étape 1 : nouvelle bibliothèque
+- `src/domain/bibliotheque.js` : 8 catégories (Coups de poing, Combinaisons, Défense et esquives, Déplacements, Shadow boxing, Travail au sac « au club », Préparation physique, Tactique et stratégie). Les données ne changent pas : « garde » est rangée dans Déplacements, une future fiche peut fixer `categorie_biblio`.
+- Recherche sans accents, tous les mots doivent correspondre, le nom passe avant le reste ; mots anglais courants (hook, slip, roll, cross…) ; combinaisons par numéros (« 1-2 »).
+- Écran Apprendre : raccourci « fiches de la semaine du programme », grille des 8 catégories (vides = « Bientôt »), liste par catégorie avec filtre de niveau (Débutant / Intermédiaire / Avancé).
+- Tests : `tests/bibliotheque.test.mjs` ; parcours e2e mis à jour (catégories, recherche, semaine, filtre niveau).
