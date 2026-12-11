@@ -74,7 +74,7 @@ export const programme = {
     const onglets = html`<div class="segments biblio">
         <button class="${vue.onglet === "calendrier" ? "active" : ""}" aria-pressed="${vue.onglet === "calendrier"}" data-action="onglet-prog" data-o="calendrier">Calendrier</button>
         <button class="${vue.onglet === "semaines" ? "active" : ""}" aria-pressed="${vue.onglet === "semaines"}" data-action="onglet-prog" data-o="semaines">Les 8 semaines</button></div>`;
-    if (vue.onglet === "calendrier") return html`${enTeteRetour("Programme", `Semaine ${p.semaine}/8`)}${onglets}${calendrier(ctx)}`;
+    if (vue.onglet === "calendrier") return html`${enTeteRetour("Programme", `Semaine ${p.semaine}/8${(p.cycle ?? 1) > 1 ? ` · cycle ${p.cycle}` : ""}`)}${onglets}${calendrier(ctx)}`;
     return html`
       ${enTeteRetour("Programme", "8 semaines en complément du club")}
       ${onglets}
@@ -91,7 +91,7 @@ export const programme = {
           <p>${s.objectif}</p>
           ${s.seances.map((se) => html`<div class="seance-prog">
             <div class="titre-bloc"><h4>Séance ${se.code} : ${se.titre}</h4><span class="discret">${se.duree_estimee_min} min</span></div>
-            <ol>${se.blocs.map((b) => html`<li><span class="type">${TYPES_BLOC[b.type] ?? b.type}</span> ${nomBloc(b, ctx)} <span class="discret">· ${b.format} · cible ${b.difficulte_cible}/10</span>${b.remplace ? html` <span class="badge">adapté</span>` : ""}${b.ajuste ? html` <span class="badge ajuste">ajusté ${b.ajuste > 0 ? "+" : "−"}${Math.abs(b.ajuste)}</span>` : ""}</li>`)}</ol>
+            <ol>${se.blocs.map((b) => html`<li><span class="type">${TYPES_BLOC[b.type] ?? b.type}</span> ${nomBloc(b, ctx)} <span class="discret">· ${b.format} · cible ${b.difficulte_cible}/10</span>${b.remplace ? html` <span class="badge">adapté</span>` : ""}${b.renfort ? html` <span class="badge ajuste">cycle ${p.cycle ?? 1} +${b.renfort}</span>` : ""}${b.ajuste ? html` <span class="badge ajuste">ajusté ${b.ajuste > 0 ? "+" : "−"}${Math.abs(b.ajuste)}</span>` : ""}</li>`)}</ol>
             <button class="btn ${courante ? "principal" : "secondaire"}" data-action="commencer" data-seance="${se.id}">${es[se.code] ? "Refaire" : "Commencer"} la séance ${se.code}</button>
           </div>`)}
           <p class="critere"><b>Critère pour passer à la suite :</b> ${s.critere_validation}</p>

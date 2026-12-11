@@ -116,6 +116,37 @@ export function propositions({ logs = {}, carnet = {}, profil = {}, aujourdhui =
   return out.sort((x, y) => ordre[x.sens] - ordre[y.sens]);
 }
 
+// Cycles : après la semaine 8, le programme repart à la semaine 5 avec un cran de plus par exercice
+// (un round, un tour ou une série), deux crans au 3e cycle et ensuite. Choix de l'utilisateur (11 déc.).
+export const PREMIERE_SEMAINE_CYCLE = 5;
+export const RENFORT_MAX = 2;
+export const renfortDuCycle = (cycle = 1) => Math.max(0, Math.min(RENFORT_MAX, (cycle ?? 1) - 1));
+
+/** Ce qui suit la semaine en cours : la semaine suivante, ou après la 8, la semaine 5 du cycle suivant. */
+export function suiteDuProgramme({ semaine, cycle = 1 }) {
+  return semaine < 8 ? { semaine: semaine + 1, cycle: cycle ?? 1, nouveauCycle: false } : { semaine: PREMIERE_SEMAINE_CYCLE, cycle: (cycle ?? 1) + 1, nouveauCycle: true };
+}
+
+/** Programme renforcé pour le cycle : semaines 5 à 8 seulement. Les blocs gardent la trace du renfort. */
+export function programmeDuCycle(prog, cycle = 1) {
+  const n = renfortDuCycle(cycle);
+  if (!n) return prog;
+  const renforcer = (se) => {
+    let change = false;
+    const blocs = se.blocs.map((b) => {
+      const nb = ajusterBloc(b, n);
+      if (nb === b) return b;
+      change = true;
+      const { ajuste, format_programme, ...reste } = nb;
+      return { ...reste, renfort: ajuste };
+    });
+    if (!change) return se;
+    const duree = se.code !== "C" ? pyRound(blocs.reduce((s, b) => s + (b.duree_min ?? 0), 0)) : se.duree_estimee_min;
+    return { ...se, blocs, duree_estimee_min: duree };
+  };
+  return { ...prog, cycle, semaines: prog.semaines.map((s) => (s.numero >= PREMIERE_SEMAINE_CYCLE ? { ...s, seances: s.seances.map(renforcer) } : s)) };
+}
+
 /** Programme (déjà adapté au matériel) avec les ajustements appliqués à toutes les semaines. */
 export function programmeAjuste(prog, ajustements = {}) {
   if (!ajustements || !Object.keys(ajustements).length) return prog;

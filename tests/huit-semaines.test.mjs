@@ -79,3 +79,74 @@ test("semaine refaite : le conseil « trop dur » disparaît et les séances son
   const legere = alleger(s5a, r);
   assert.ok(legere.duree_estimee_min < s5a.duree_estimee_min);
 });
+
+// --- Après la semaine 8 : cycle 2 (semaines 5 à 8 avec un cran de plus), choix de l'utilisateur du 11 déc. ---
+import { suiteDuProgramme, programmeDuCycle, programmeAjuste, renfortDuCycle } from "../src/domain/progression.js";
+
+test("suite du programme : semaine suivante, puis cycle 2 à la semaine 5 après la 8", () => {
+  assert.deepEqual(suiteDuProgramme({ semaine: 3, cycle: 1 }), { semaine: 4, cycle: 1, nouveauCycle: false });
+  assert.deepEqual(suiteDuProgramme({ semaine: 8, cycle: 1 }), { semaine: 5, cycle: 2, nouveauCycle: true });
+  assert.deepEqual(suiteDuProgramme({ semaine: 8, cycle: 2 }), { semaine: 5, cycle: 3, nouveauCycle: true });
+  assert.deepEqual(suiteDuProgramme({ semaine: 8 }), { semaine: 5, cycle: 2, nouveauCycle: true }, "ancien profil sans cycle");
+  assert.equal(renfortDuCycle(1), 0);
+  assert.equal(renfortDuCycle(2), 1);
+  assert.equal(renfortDuCycle(5), 2, "jamais plus de 2 crans");
+});
+
+test("cycle 2 : semaines 5 à 8 plus dures, semaines 1 à 4 et tests inchangés", () => {
+  const prog = programmePourProfil(programme, etatVide().profil);
+  assert.equal(programmeDuCycle(prog, 1), prog, "cycle 1 = programme de base");
+  const c2 = programmeDuCycle(prog, 2);
+  for (const s of c2.semaines) {
+    const base = prog.semaines[s.numero - 1];
+    if (s.numero < 5) { assert.equal(s, base); continue; }
+    let renforces = 0;
+    s.seances.forEach((se, i) => {
+      se.blocs.forEach((b, k) => {
+        const b0 = base.seances[i].blocs[k];
+        if (b.type === "test") assert.deepEqual(b, b0, "les tests ne changent pas");
+        if (b.renfort) {
+          renforces++;
+          assert.equal(b.renfort, 1);
+          assert.equal(Number(b.format.match(/^\d+/)[0]), Number(b0.format.match(/^\d+/)[0]) + 1);
+          assert.equal(b.ajuste, undefined, "le renfort n'est pas compté comme un ajustement du coach");
+        }
+      });
+      if (se.code !== "C") assert.ok(se.duree_estimee_min >= base.seances[i].duree_estimee_min);
+    });
+    assert.ok(renforces > 0, `semaine ${s.numero} renforcée`);
+  }
+  // Les ajustements du coach s'ajoutent au renfort.
+  const k = c2.semaines[4].seances[0].blocs.findIndex((x) => x.renfort);
+  const b = c2.semaines[4].seances[0].blocs[k];
+  const cle = b.type === "circuit" ? "circuit" : `${b.type}:${b.exercice_id}`;
+  const aj = programmeAjuste(c2, { [cle]: { delta: 1 } }).semaines[4].seances[0].blocs[k];
+  assert.equal(Number(aj.format.match(/^\d+/)[0]), Number(b.format.match(/^\d+/)[0]) + 1);
+  assert.equal(aj.renfort, 1);
+});
+
+test("12 semaines : après la semaine 8, le cycle 2 reprend en semaine 5 sans semaine perdue", () => {
+  const profil = { ...etatVide().profil, jours_club: ["mardi", "jeudi"] };
+  const codes = programmePourProfil(programme, profil).semaine_type.codes;
+  const logs = {};
+  let semaine = 1, cycle = 1, n = 0;
+  for (let j = 0; j < 84; j++) {
+    const d = new Date(2026, 11, 14 + j);
+    let plan = planDuJour({ codes, logs, semaine, aujourdhui: d });
+    if (plan.type === "passer") {
+      const suite = suiteDuProgramme({ semaine, cycle });
+      // Même archivage que l'accueil : les semaines 5 à 8 du cycle d'avant ne comptent plus.
+      if (suite.nouveauCycle) for (const l of Object.values(logs)) if (l.semaine >= suite.semaine) l.semaine_archivee = true;
+      ({ semaine, cycle } = suite);
+      plan = planDuJour({ codes, logs, semaine, aujourdhui: d });
+      if (suite.nouveauCycle) {
+        assert.equal(dateISO(d), "2027-02-08", "cycle 2 proposé le lundi qui suit la 8e semaine");
+        assert.notEqual(plan.type, "passer", "la semaine 5 du cycle 2 repart de zéro");
+      }
+    }
+    if (plan.type === "seance" && plan.statut !== "option") logs[`l${++n}`] = { id: `l${n}`, code: plan.code, semaine, date: dateISO(d), termine: true };
+  }
+  assert.equal(cycle, 2);
+  assert.equal(semaine, 8);
+  assert.ok(etatSemaine(logs, 8).complete, "semaine 8 du cycle 2 finie au bout de 12 semaines");
+});
