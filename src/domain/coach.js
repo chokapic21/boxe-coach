@@ -84,6 +84,21 @@ export function progressionExercice(logs, exerciceId) {
 }
 
 /** Séances A et B de la semaine du programme faites ? */
+/**
+ * Séance à proposer aujourd'hui. Les séances A et B (boxe) passent avant la C (footing, optionnelle) :
+ * un jour « C », on propose d'abord de rattraper A puis B si elles manquent.
+ * @param {string|undefined} codeJour code prévu aujourd'hui (A, B, C, club ou rien)
+ * @param {{A:boolean,B:boolean,C:boolean}} es séances déjà faites cette semaine
+ * @returns {"A"|"B"|"C"|null}
+ */
+export function seanceProposee(codeJour, es) {
+  if ((codeJour === "A" || codeJour === "B") && !es[codeJour]) return codeJour;
+  if (!es.A) return "A";
+  if (!es.B) return "B";
+  if (codeJour === "C" && !es.C) return "C";
+  return null;
+}
+
 export function etatSemaine(logs, numero) {
   const faites = seancesTerminees(logs).filter((l) => l.semaine === numero && !l.semaine_archivee);
   const codes = new Set(faites.map((l) => l.code));

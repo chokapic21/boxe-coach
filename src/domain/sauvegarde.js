@@ -37,3 +37,22 @@ export function lireSauvegarde(texte) {
   const etat = reparer(brut);
   return { ok: true, etat, resume: resumeEtat(etat) };
 }
+
+/** Délai entre deux rappels de sauvegarde, et quantité de données à partir de laquelle on rappelle. */
+export const RAPPEL_JOURS = 30;
+export const RAPPEL_MIN_ELEMENTS = 3;
+
+/**
+ * Faut-il rappeler de faire une sauvegarde ? Oui dès qu'il y a quelques données à perdre
+ * et qu'aucun fichier n'a été enregistré depuis RAPPEL_JOURS jours.
+ * @returns {{jours: number|null} | null} jours depuis la dernière sauvegarde (null = jamais), ou null si pas de rappel.
+ */
+export function rappelSauvegarde(etat, maintenant = new Date()) {
+  const r = resumeEtat(etat);
+  if (r.seances + r.club + r.pratiques < RAPPEL_MIN_ELEMENTS) return null;
+  const der = etat?.profil?.derniere_sauvegarde;
+  const t = der ? Date.parse(der) : NaN;
+  if (Number.isNaN(t)) return { jours: null };
+  const jours = Math.floor((maintenant.getTime() - t) / 86400000);
+  return jours >= RAPPEL_JOURS ? { jours } : null;
+}

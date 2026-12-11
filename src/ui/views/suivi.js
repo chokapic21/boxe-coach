@@ -55,12 +55,14 @@ function progres(ctx) {
   const cat = categoriePoids(dernierPoids(store.mesures)?.valeur ?? null, m.sexe);
   const tm = etatTestDuMois({ logs: store.logs, mesures: store.mesures });
   const etiq = (xs) => xs.map((x) => dateCourte(x.date));
-  return html`
-    ${blocCoach(ctx)}
-    ${blocBilan(ctx)}
-    <section class="famille mesures">
-      <p class="famille-titre"><b>Tes mesures</b><span>ce que l'app a compté</span></p>
-      <section class="tuiles trois">
+  const niv = niveauxMaitrise(store.maitrise);
+  // Tableau de bord épuré : une carte n'apparaît que lorsqu'elle a quelque chose à montrer.
+  const actif = st.total + sa.club.cours > 0;
+  const aTests = Object.keys(tests).length > 0;
+  const montrerTestMois = Boolean(tm.dernier) || st.total > 0;
+
+  const mesures = [
+    actif ? html`<section class="tuiles trois">
         <div class="tuile"><b>${st.total}</b><span>${st.total > 1 ? "séances" : "séance"}</span></div>
         <div class="tuile"><b>${sa.club.cours}</b><span>${sa.club.cours > 1 ? "cours de club" : "cours de club"}</span></div>
         <div class="tuile"><b>${sa.serie}</b><span>${sa.serie > 1 ? "semaines" : "semaine"} d'affilée</span></div>
@@ -74,51 +76,69 @@ function progres(ctx) {
             <div class="pile">${w.club ? html`<i class="club" style="height:${(w.club / max) * 100}%"></i>` : ""}${w.seances ? html`<i class="seance" style="height:${(w.seances / max) * 100}%"></i>` : ""}</div>
             <span class="lab">${i === sa.semaines.length - 1 ? "cette" : `${Number(w.lundi.slice(8))}/${Number(w.lundi.slice(5, 7))}`}</span>
           </div>`)}</div>
-      </section>
-      <section class="bloc"><h3>Ton poids</h3>
-        ${poids.length ? html`<p><b>${poids.at(-1).valeur} kg</b> <span class="discret">le ${dateCourte(poids.at(-1).date)}${cat ? ` · ${cat.nom} (${texteLimites(cat)})` : ""}</span></p>
-          ${poids.length >= 2 ? courbe([{ valeurs: poids.map((x) => x.valeur), classe: "mesure" }], etiq(poids), { min: Math.floor(Math.min(...poids.map((x) => x.valeur)) - 2), max: Math.ceil(Math.max(...poids.map((x) => x.valeur)) + 2), titre: "Poids", graduations: [] }) : pasAssez(1, "pesée")}
-          <button class="btn lien" data-action="aller" data-route="profil">Mettre à jour mes mensurations</button>`
-        : html`<p class="discret">Ajoute ta taille et ton poids : l'app affichera ta catégorie et suivra ton poids.</p>
-          <button class="btn secondaire" data-action="aller" data-route="profil">Ajouter mes mensurations</button>`}
-      </section>
-      <section class="bloc test-mois"><h3>Test du mois</h3>
+      </section>` : "",
+    poids.length ? html`<section class="bloc"><h3>Ton poids</h3>
+        <p><b>${poids.at(-1).valeur} kg</b> <span class="discret">le ${dateCourte(poids.at(-1).date)}${cat ? ` · ${cat.nom} (${texteLimites(cat)})` : ""}</span></p>
+        ${poids.length >= 2 ? courbe([{ valeurs: poids.map((x) => x.valeur), classe: "mesure" }], etiq(poids), { min: Math.floor(Math.min(...poids.map((x) => x.valeur)) - 2), max: Math.ceil(Math.max(...poids.map((x) => x.valeur)) + 2), titre: "Poids", graduations: [] }) : pasAssez(1, "pesée")}
+        <button class="btn lien" data-action="aller" data-route="profil">Mettre à jour mes mensurations</button>
+      </section>` : "",
+    montrerTestMois ? html`<section class="bloc test-mois"><h3>Test du mois</h3>
         ${tm.du ? html`<p>${tm.dernier ? `Ton dernier test date de ${tm.jours} jours.` : "Aucun test chiffré pour l'instant."} Un test toutes les 4 semaines montre tes vrais progrès (facultatif, 15 min).</p>
           <button class="btn principal" data-action="aller" data-route="test-mois">Faire le test</button>`
         : html`<p class="discret">Dernier test le ${dateCourte(tm.dernier)}. Prochain à partir du ${dateCourte(tm.prochain)}.</p>`}
-      </section>
-      <section class="bloc"><h3>Tests physiques</h3>
-        ${Object.keys(tests).length ? Object.entries(tests).map(([id, ms]) => {
+      </section>` : "",
+    aTests ? html`<section class="bloc"><h3>Tests physiques</h3>
+        ${Object.entries(tests).map(([id, ms]) => {
           const d = prog.testsParId[id], u = d?.unite ?? "";
           const vals = ms.map((m) => m.valeur);
           return html`<div class="test-physique"><p><b>${d?.nom ?? id}</b> <span class="discret">${ms.length > 1 ? html`${quand(ms[0])} ${ms[0].valeur} → <b>${quand(ms.at(-1))} ${ms.at(-1).valeur}</b> ${u}` : html`${quand(ms[0])} : ${ms[0].valeur} ${u}`}</span></p>
             ${ms.length > 1 ? courbe([{ valeurs: vals, classe: "mesure" }], etiq(ms), { min: 0, max: Math.max(...vals) * 1.2 || 1, titre: d?.nom ?? id, graduations: [0] }) : ""}
           </div>`;
-        }) : html`<p class="discret">Aucun test chiffré pour l'instant. Les tests sont prévus en semaine 1 et en semaine 8 du programme, et tu peux faire le test du mois.</p>`}
-      </section>
-    </section>
+        })}
+      </section>` : "",
+  ].filter(Boolean);
 
-    <section class="famille ressenti">
-      <p class="famille-titre"><b>Ton ressenti</b><span>ce que tu as noté, sur 10</span></p>
-      <section class="bloc"><h3>Difficulté des séances</h3>
+  const ressentis = [
+    avecNote.length ? html`<section class="bloc"><h3>Difficulté des séances</h3>
         ${avecNote.length >= 2 ? html`
           <p class="legende"><span><i class="m trait note"></i> ressentie</span><span><i class="m trait cible"></i> visée par le programme</span></p>
           ${courbe([{ valeurs: ressenti.map((r) => r.cible), classe: "cible" }, { valeurs: ressenti.map((r) => r.note), classe: "note" }], etiq(ressenti), { titre: "Difficulté ressentie et visée" })}
-          ${sa.tendance ? html`<p>${TENDANCE[sa.tendance.sens]}</p>` : ""}` : pasAssez(2 - avecNote.length, avecNote.length === 1 ? "séance notée" : "séances notées")}
-      </section>
-      <section class="bloc"><h3>Fatigue avant la séance</h3>
+          ${sa.tendance ? html`<p>${TENDANCE[sa.tendance.sens]}</p>` : ""}` : pasAssez(1, "séance notée")}
+      </section>` : "",
+    fatigues.length ? html`<section class="bloc"><h3>Fatigue avant la séance</h3>
         ${fatigues.length >= 2 ? html`${courbe([{ valeurs: ressenti.map((r) => r.fatigue), classe: "fatigue" }], etiq(ressenti), { titre: "Fatigue avant la séance" })}
-          ${sa.fatigue != null ? html`<p class="discret">Moyenne sur tes 5 dernières séances : <b>${sa.fatigue}/10</b></p>` : ""}` : pasAssez(2 - fatigues.length, fatigues.length === 1 ? "fatigue notée" : "fatigues notées")}
-      </section>
-      <section class="bloc">
+          ${sa.fatigue != null ? html`<p class="discret">Moyenne sur tes 5 dernières séances : <b>${sa.fatigue}/10</b></p>` : ""}` : pasAssez(1, "fatigue notée")}
+      </section>` : "",
+    clubNotes.length ? html`<section class="bloc">
         <button class="titre-bloc lien-bloc" data-action="aller" data-route="club"><h3>Intensité du club</h3><span class="discret">carnet ›</span></button>
-        ${clubNotes.length >= 2 ? courbe([{ valeurs: club.map((c) => c.intensite), classe: "club" }], etiq(club), { titre: "Intensité des cours de club" }) : pasAssez(2 - clubNotes.length, clubNotes.length === 1 ? "cours noté" : "cours notés")}
+        ${clubNotes.length >= 2 ? courbe([{ valeurs: club.map((c) => c.intensite), classe: "club" }], etiq(club), { titre: "Intensité des cours de club" }) : pasAssez(1, "cours noté")}
         ${sa.club.travaux.length ? html`<p class="discret">Le plus travaillé au club : ${sa.club.travaux.map((t) => `${LIB_TRAVAUX[t.id] ?? t.id} (${t.n})`).join(", ")}.</p>` : ""}
-      </section>
-      ${blocMaitrise(ctx)}
-      ${prosPratiques(ctx)}
-    </section>
+      </section>` : "",
+    blocMaitrise(ctx),
+    prosPratiques(ctx),
+  ].filter(Boolean);
 
+  // Ce qui reste à compléter, en une seule petite carte plutôt qu'une carte vide par sujet.
+  const aFaire = [
+    !poids.length ? html`<li><button class="btn lien" data-action="aller" data-route="profil">Ajouter ta taille et ton poids</button><small class="discret">catégorie et suivi du poids</small></li>` : "",
+    !Object.keys(niv).length ? html`<li><button class="btn lien" data-action="aller" data-route="techniques">Noter ta maîtrise dans les fiches</button><small class="discret">« À découvrir », « En cours », « Maîtrisé »</small></li>` : "",
+  ].filter(Boolean);
+
+  return html`
+    ${blocCoach(ctx)}
+    ${blocBilan(ctx)}
+    ${!actif ? html`<section class="bloc"><h3>Ton tableau de bord</h3>
+      <p class="discret">Il se remplit au fil de tes séances et de tes cours de club : courbes de difficulté et de fatigue, volume par semaine, tests. Commence par ta première séance.</p>
+      <button class="btn secondaire" data-action="aller" data-route="accueil">Voir la séance du jour</button></section>` : ""}
+    ${mesures.length ? html`<section class="famille mesures">
+      <p class="famille-titre"><b>Tes mesures</b><span>ce que l'app a compté</span></p>
+      ${mesures}
+    </section>` : ""}
+    ${ressentis.length ? html`<section class="famille ressenti">
+      <p class="famille-titre"><b>Ton ressenti</b><span>ce que tu as noté, sur 10</span></p>
+      ${ressentis}
+    </section>` : ""}
+    ${aFaire.length ? html`<section class="bloc a-completer"><h3>À compléter</h3><ul class="liste-simple">${aFaire}</ul></section>` : ""}
     ${sa.repartition.length ? html`<details class="replie"><summary>Où va ton temps</summary>
       <ul class="repartition">${sa.repartition.map((r) => html`<li><span>${TYPES_BLOC[r.type] ?? r.type}</span><span class="jauge"><i style="width:${r.part}%"></i></span><span class="discret">${r.minutes} min</span></li>`)}</ul>
       <p class="discret petit">Durées prévues par le programme pour les exercices faits : elles ne sont pas chronométrées.</p>
@@ -272,7 +292,7 @@ function blocBilan(ctx) {
         <button class="${vue.periode === "semaine" ? "active" : ""}" aria-pressed="${vue.periode === "semaine"}" data-action="periode" data-p="semaine">Semaine</button>
         <button class="${vue.periode === "mois" ? "active" : ""}" aria-pressed="${vue.periode === "mois"}" data-action="periode" data-p="mois">Mois</button>
       </div></div>
-    <p class="discret petit">Du ${dateCourte(per.courante.debut)} au ${dateCourte(per.courante.fin)}.</p>
+    <p class="discret petit">Du ${dateCourte(per.courante.debut)} au ${dateCourte(per.courante.fin).replace(/\.$/, "")}.</p>
     <p class="sous-titre mesures">Mesuré</p>
     <ul class="comparaison">
       ${ligne("Séances", a.mesures.seances, b.mesures.seances)}
@@ -297,8 +317,7 @@ function blocBilan(ctx) {
 function blocMaitrise(ctx) {
   const niv = niveauxMaitrise(ctx.store.maitrise);
   const ids = Object.keys(niv);
-  if (!ids.length) return html`<section class="bloc"><h3>Maîtrise technique</h3><p class="discret">Dans chaque fiche, indique « À découvrir », « En cours » ou « Maîtrisé ». Ton avis apparaîtra ici.</p>
-    <button class="btn lien" data-action="aller" data-route="techniques">Ouvrir la bibliothèque</button></section>`;
+  if (!ids.length) return "";
   const parNiv = [3, 2, 1].map((n) => ({ n, ids: ids.filter((id) => niv[id] === n) })).filter((x) => x.ids.length);
   return html`<section class="bloc"><h3>Maîtrise technique</h3><p class="discret petit">Ton avis, fiche par fiche.</p>
     ${parNiv.map((x) => html`<p class="sous-titre">${NIVEAUX_MAITRISE[x.n]} (${x.ids.length})</p>
@@ -364,8 +383,8 @@ function blocCoach(ctx) {
     <p class="discret petit">Des semaines passées, notées « À découvrir » ou « En cours » dans leur fiche. En révision, le coach vocal les annonce pendant ton shadow (${REVISIONS_MAX} au plus).</p>
     ${revisions.length ? html`<ul class="ajustements">${revisions.map((id) => html`<li><span><b>${ctx.technique(id)?.nom ?? id}</b><small class="discret">en révision</small></span><button class="btn lien" data-action="revision-retirer" data-t="${id}">Retirer</button></li>`)}</ul>` : ""}
     ${revoir.length ? html`<div class="puces">${revoir.map((id) => html`<button class="puce" data-action="revision-ajouter" data-t="${id}">+ ${ctx.technique(id)?.nom ?? id}</button>`)}</div>` : ""}` : "";
-  if (!props.length && !ajust.length && !blocRevision) return html`<section class="bloc coach-prog"><h3>Coach de progression</h3>
-    <p class="discret">Note tes exercices pendant les séances : quand un exercice est nettement trop dur ou trop facile deux fois de suite, je te propose un petit ajustement (un round ou une série à la fois).</p></section>`;
+  // Rien à proposer : la carte reste cachée (le principe est expliqué dans la séance, au moment de noter).
+  if (!props.length && !ajust.length && !blocRevision) return "";
   return html`<section class="bloc coach-prog"><h3>Coach de progression</h3>
     ${props.map((p) => {
       const ex = p.sens !== "tenir" ? exemple(p.cle, p.delta, ctx) : null;

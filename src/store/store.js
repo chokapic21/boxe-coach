@@ -12,7 +12,15 @@ export const PREFIXE_COPIE = "boxe.copie.";
 export function stockageLocal(ls = globalThis.localStorage) {
   return {
     lire() {
-      try { const t = ls?.getItem(CLE_LOCALE); return t ? JSON.parse(t) : null; } catch { return null; }
+      let t = null;
+      try { t = ls?.getItem(CLE_LOCALE) ?? null; } catch { return null; }
+      if (!t) return null;
+      try { return JSON.parse(t); } catch {
+        // Données illisibles : on les met de côté telles quelles (une seule fois) avant que l'app ne reparte de zéro,
+        // pour qu'elles restent récupérables depuis Profil → Sauvegarde → Copies de sécurité.
+        try { if (!ls.getItem(PREFIXE_COPIE + "illisible")) ls.setItem(PREFIXE_COPIE + "illisible", JSON.stringify({ nom: "illisible", le: new Date().toISOString(), etat: { brut: t } })); } catch { /* rien de plus à faire */ }
+        return null;
+      }
     },
     ecrire(etat) {
       try { ls?.setItem(CLE_LOCALE, JSON.stringify(etat)); return true; } catch { return false; }
@@ -27,9 +35,10 @@ export function stockageLocal(ls = globalThis.localStorage) {
 }
 
 export class Store {
-  /** @param {{local: ReturnType<typeof stockageLocal>, maintenant?: () => number}} o */
-  constructor({ local, maintenant = () => Date.now() }) {
+  /** @param {{local: ReturnType<typeof stockageLocal>, maintenant?: () => number, surEchecEcriture?: () => void}} o */
+  constructor({ local, maintenant = () => Date.now(), surEchecEcriture = null }) {
     this.local = local;
+    this.surEchecEcriture = surEchecEcriture;
     this.maintenant = maintenant;
     const lu = local.lire();
     // Avant de lire des données d'une version plus ancienne, on en garde une copie intacte (une seule fois par version).
@@ -43,7 +52,8 @@ export class Store {
   }
   ecouter(fn) { this.ecouteurs.add(fn); return () => this.ecouteurs.delete(fn); }
   _changer() {
-    this.local.ecrire(this.etat);
+    // Écriture refusée (mémoire pleine, navigation privée…) : on prévient au lieu de perdre en silence.
+    if (this.local.ecrire(this.etat) === false) this.surEchecEcriture?.();
     for (const fn of this.ecouteurs) fn(this.etat);
   }
   get profil() { return this.etat.profil; }

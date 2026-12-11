@@ -28,7 +28,9 @@ const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi,
 const ONGLETS = [["accueil", "Aujourd'hui", "gant"], ["techniques", "Apprendre", "techniques"], ["suivi", "Progrès", "suivi"]];
 const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi" };
 
-const store = new Store({ local: stockageLocal() });
+// Écriture refusée par le téléphone : on le dit une fois par lancement, sans bloquer l'app.
+let echecSignale = false;
+const store = new Store({ local: stockageLocal(), surEchecEcriture: () => { if (!echecSignale) { echecSignale = true; ctx.toast("Impossible d'enregistrer sur ce téléphone (mémoire pleine ?). Fais une sauvegarde depuis le Profil."); } } });
 // Bibliothèque : les 25 fiches d'origine + les fiches V5 (shadow, sac, physique, tactique…).
 // Le coach vocal et le programme gardent les 25 fiches d'origine.
 const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniques, ...fichesV5.fiches], sources: fichesV5.sources };
@@ -156,6 +158,8 @@ function demarrer() {
   rendre();
   // Copie dans le compte Claude quand l'app tourne comme artifact (sinon : local seulement).
   distantClaude().then((d) => d && store.brancherDistant(d)).then(() => { if (!["chrono", "seance"].includes(routeCourante().nom)) ctx.rafraichir(); }).catch(() => {});
+  // Demande au navigateur de ne pas effacer les données de l'app quand il manque de place.
+  navigator.storage?.persist?.().catch(() => {});
   if ("serviceWorker" in navigator && location.protocol === "https:" && !globalThis.claude) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
