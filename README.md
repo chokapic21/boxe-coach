@@ -83,3 +83,9 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - `src/data/fiches-v5.json` : 6 fiches tirées des fiches officielles « Gants de couleur » de la FFBoxe (blanc = débutant, jaune = intermédiaire, rouge = avancé) : shadow boxing, travail au sac (au club), renforcement du boxeur, échelle de rythme, carré boxe, contre-attaque (au club). Chaque fiche : étapes, points clés, erreurs et corrections (déduites des critères de réussite), exercices, niveaux, sources.
 - Fusionnées dans la bibliothèque seulement (`ctx.tech`) ; le coach vocal et le programme gardent les 25 fiches d'origine. Pas d'animation vide sur les fiches sans animation.
 - Vidéos : sac (Tony Jeffries, 5 passages), shadow (vidéo entière), contre-attaque (passage « rouler puis contrer »).
+
+## V5, étape 5 : tableau de bord Progrès
+- `src/domain/analyse.js` : séries tirées des données enregistrées seulement (difficulté ressentie et visée par séance, fatigue, intensité du club, tests physiques), géométrie des courbes, historique unifié. Testé (`tests/analyse.test.mjs`).
+- Onglet Progrès → « Tableau de bord » en deux familles bien séparées : **Tes mesures** (séances, cours de club, semaines d'affilée, volume par semaine, tests physiques) et **Ton ressenti** (difficulté ressentie contre visée, fatigue, intensité du club, exercices des pros).
+- Une courbe n'apparaît qu'à partir de 2 points réels (« Encore N … et la courbe apparaîtra ») ; rien n'est estimé ni inventé. « Où va ton temps » est replié et précise que les durées sont prévues, pas chronométrées.
+- Historique unique avec filtres : Tout / Séances / Club / Exercices des pros.

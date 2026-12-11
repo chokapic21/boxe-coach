@@ -108,6 +108,8 @@ await page.waitForSelector(".tuiles");
 verifier(await page.locator(".volume .col").count() === 8, "stats : volume des 8 dernières semaines");
 verifier((await page.locator(".tuile", { hasText: "d'affilée" }).innerText()).startsWith("1"), "stats : 1 semaine active d'affilée");
 verifier(await page.locator(".repartition li").count() >= 3, "stats : répartition du temps par type d'exercice");
+verifier(await page.locator(".famille.mesures").count() === 1 && await page.locator(".famille.ressenti").count() === 1, "tableau de bord : mesures et ressenti séparés");
+verifier((await page.locator(".famille.ressenti").innerText()).includes("Encore 1 séance notée"), "une seule séance : pas de courbe inventée, l'app le dit");
 await shot("09a-stats");
 await page.click('[data-action="onglet-suivi"][data-o="historique"]');
 await page.click(".histo summary");
@@ -335,6 +337,7 @@ await page.goto(url + "#suivi");
 await page.click('[data-action="onglet-suivi"][data-o="progres"]');
 await page.waitForSelector(".tuiles");
 verifier((await page.locator(".bloc", { hasText: "Exercices des pros" }).innerText()).includes("Appuis dansés"), "le suivi montre les exercices des pros pratiqués");
+await page.screenshot({ path: `${dossier}/20b-tableau-de-bord.png`, fullPage: true });
 
 await page.screenshot({ path: `${dossier}/20-suivi-final.png`, fullPage: true });
 
@@ -382,7 +385,13 @@ verifier(JSON.stringify(apres) === JSON.stringify(avant), `tout est restauré à
 verifier(await page.locator("summary", { hasText: "Copies de sécurité" }).count() === 1, "une copie de l'état d'avant restauration est proposée");
 await page.goto(url + "#suivi");
 await page.click('[data-action="onglet-suivi"][data-o="historique"]');
-verifier(await page.locator(".histo").count() === 1, "l'historique restauré s'affiche");
+verifier(await page.locator(".histo").count() === 5, "l'historique restauré s'affiche : 1 séance, 1 cours, 3 exercices des pros");
+await page.click('[data-action="filtre-histo"][data-t="seance"]');
+verifier(await page.locator(".histo").count() === 1, "filtre de l'historique : séances seulement");
+await page.click('[data-action="filtre-histo"][data-t="pros"]');
+verifier(await page.locator(".histo").count() === 3, "filtre de l'historique : exercices des pros");
+await shot("23-historique-pros");
+await page.click('[data-action="filtre-histo"][data-t=""]');
 await page.reload();
 verifier((await compter()).seances === 1, "la restauration survit au rechargement");
 // Ancien format : copier-coller du texte de la V4 (sans en-tête).
