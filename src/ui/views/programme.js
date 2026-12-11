@@ -12,10 +12,10 @@ function calendrier(ctx) {
   const { store } = ctx, p = store.profil, prog = ctx.prog();
   const auj = new Date();
   const ref = new Date(auj.getFullYear(), auj.getMonth() + vue.decalage, 1);
-  // Aujourd'hui : même règle que l'accueil (A et B avant le footing, rien un jour de club ou de repos).
+  // Aujourd'hui : même règle que l'accueil (séance de boxe manquante d'abord, rien un jour de club ou de repos).
   const codeAuj = prog.semaine_type.codes[nomJour(auj)];
   const propAuj = codeAuj === "club" ? null : seanceProposee(codeAuj, etatSemaine(store.logs, p.semaine));
-  const propositionDuJour = propAuj && (propAuj === codeAuj || codeAuj === "C") ? { code: propAuj, rattrapage: propAuj !== codeAuj } : null;
+  const propositionDuJour = propAuj && ["A", "B", "C"].includes(codeAuj) ? { code: propAuj, rattrapage: propAuj !== codeAuj } : null;
   const cal = calendrierMois(ref.getFullYear(), ref.getMonth(), {
     logs: store.logs, carnet: store.carnet, pratiques: store.pratiques,
     codes: prog.semaine_type.codes, joursClub: p.jours_club, aujourdhui: auj, propositionDuJour,

@@ -147,12 +147,8 @@ export const profil = {
           <select data-action="semaine">${Array.from({ length: 8 }, (_, i) => html`<option value="${i + 1}" ${p.semaine === i + 1 ? "selected" : ""}>Semaine ${i + 1} : ${ctx.brut.semaines[i].titre}</option>`)}</select></label>
       </section>
       ${formulaireReglages(ctx)}
-      ${blocMensurations(ctx)}
+      <details class="replie" id="replie-mensurations"><summary>Tes mensurations (facultatif)</summary>${blocMensurations(ctx)}</details>
       ${installation()}
-      <details class="replie"><summary>Hypothèses à confirmer</summary>
-        <ul class="hypotheses">${ctx.brut.hypotheses.filter((h) => h.a_confirmer).map((h) => html`<li>${h.texte}</li>`)}</ul>
-        <p class="discret petit">Si l'une d'elles est fausse pour toi, dis-le dans le projet : le programme sera ajusté.</p>
-      </details>
       <section class="bloc sauvegarde">
         <h3>Sauvegarde</h3>
         <p class="discret">${sync} ${p.derniere_sauvegarde ? `Dernier fichier de sauvegarde : le ${new Date(p.derniere_sauvegarde).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Aucun fichier de sauvegarde pour l'instant."}</p>
@@ -176,7 +172,7 @@ export const profil = {
           ${copies.map((c) => html`<button class="btn lien" data-action="telecharger-copie" data-nom="${c.nom}">${LIB_COPIE[c.nom] ?? c.nom} (${new Date(c.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) : enregistrer</button>`)}
         </details>` : ""}
       </section>
-      <p class="discret petit marge">Boxe Coach · version 5.2 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.3 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,

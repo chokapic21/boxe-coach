@@ -1,7 +1,7 @@
 // Le coach : lit l'historique et applique les règles d'adaptation du programme
 // (regles_adaptation dans programme.json) et la règle de progression issue de
 // l'analyse des pros : monter après deux séances à ≤ 6/10, redescendre à 9-10.
-import { JOURS, indexJour, nomJour, lireDate } from "./jours.js";
+import { JOURS, indexJour, nomJour, lireDate, lundiDe, dateISO } from "./jours.js";
 
 const TYPES_IGNORES = new Set(["retour_calme"]);
 
@@ -97,6 +97,17 @@ export function seanceProposee(codeJour, es) {
   if (!es.B) return "B";
   if (codeJour === "C" && !es.C) return "C";
   return null;
+}
+
+/**
+ * La semaine du programme est-elle « écoulée » ? Oui quand on a commencé cette semaine du programme
+ * (au moins une séance faite) et qu'une nouvelle semaine du calendrier a démarré depuis la dernière.
+ * Sert à proposer le passage à la semaine suivante, ou le rattrapage, en tête de l'accueil.
+ */
+export function semaineEcoulee(logs, numero, aujourdhui = new Date()) {
+  const dates = seancesTerminees(logs).filter((l) => l.semaine === numero && !l.semaine_archivee && l.date).map((l) => l.date).sort();
+  if (!dates.length) return false;
+  return dateISO(lundiDe(aujourdhui)) > dateISO(lundiDe(lireDate(dates.at(-1))));
 }
 
 export function etatSemaine(logs, numero) {
