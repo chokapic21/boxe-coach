@@ -77,7 +77,7 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 ## V5, étape 3 : vidéos défense et déplacements
 - 4 vidéos de plus (Tony Jeffries) : les 5 défenses de base, rouler sous le coup, le pivot, un exercice de déplacement. Toute la défense, la garde, les pas et le pivot ont une vidéo.
 - Un passage peut viser une fiche (`passages[].techniques`) : la vidéo sur les 5 défenses ouvre sur « Parer » dans la fiche Parade, sur « Se pencher en arrière » dans la fiche Retrait (`passagesPour`).
-- Toujours sans vidéo : crochet arrière et les combinaisons sauf le 1-2 (pas de source solide avec chapitres trouvée).
+- 11 déc. (soir) : crochet arrière et toutes les combinaisons ont une vidéo Tony Jeffries (4 nouvelles vidéos). Les vidéos sans chapitres ont maintenant des passages calés sur leur transcription YouTube, lue dans le navigateur (méthode `transcription`) : plus aucune vidéo n'est lue en entier. Le passage d'une vidéo commune à plusieurs fiches est choisi par fiche (`passages[].techniques`).
 
 ## V5, étape 4 : nouvelles fiches
 - `src/data/fiches-v5.json` : 6 fiches tirées des fiches officielles « Gants de couleur » de la FFBoxe (blanc = débutant, jaune = intermédiaire, rouge = avancé) : shadow boxing, travail au sac (au club), renforcement du boxeur, échelle de rythme, carré boxe, contre-attaque (au club). Chaque fiche : étapes, points clés, erreurs et corrections (déduites des critères de réussite), exercices, niveaux, sources.

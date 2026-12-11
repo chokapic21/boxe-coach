@@ -13,10 +13,10 @@ test("catalogue : chaque vidéo est complète, datée, liée à une vraie fiche 
   assert.deepEqual(problemesCatalogue(catalogue, idsTech), []);
 });
 
-test("premier lot : chaque coup de poing a au moins une vidéo, sauf le crochet arrière (pas de source solide trouvée)", () => {
-  const coups = tech.techniques.filter((t) => t.categorie === "coups").map((t) => t.id);
-  const sans = coups.filter((id) => !videosDe(catalogue, id).length);
-  assert.deepEqual(sans, ["crochet-arriere"]);
+test("chaque coup de poing et chaque combinaison a au moins une vidéo", () => {
+  const ids = tech.techniques.filter((t) => t.categorie === "coups" || t.categorie === "combinaisons").map((t) => t.id);
+  const sans = ids.filter((id) => !videosDe(catalogue, id).length);
+  assert.deepEqual(sans, []);
   assert.ok(catalogue.videos.length >= 10);
 });
 
@@ -88,6 +88,20 @@ test("rappel de garde seulement en fausse garde, pour une vidéo filmée en orth
 test("filtre « avec vidéo » dans la bibliothèque", () => {
   const avec = fichesAvecVideo(catalogue);
   const r = filtrer(tech.techniques, { categorie: "coups", avec });
-  assert.equal(r.length, 6);
-  assert.ok(!r.some((t) => t.id === "crochet-arriere"));
+  assert.equal(r.length, tech.techniques.filter((t) => t.categorie === "coups").length);
+  assert.ok(r.some((t) => t.id === "crochet-arriere"));
+});
+
+test("toutes les vidéos vont droit au passage utile (plus aucune lue en entier)", () => {
+  const entieres = catalogue.videos.filter((v) => !passagesDe(v).length).map((v) => v.id);
+  assert.deepEqual(entieres, []);
+});
+
+test("depuis une fiche combinaison, la vidéo commune ouvre sur le bon enchaînement", () => {
+  const v = catalogue.videos.find((x) => x.id === "jeffries-boxer-4-minutes");
+  assert.equal(passagesPour(v, "combo-1-2-3")[0].titre, "Le 1-2-crochet");
+  assert.equal(passagesPour(v, "combo-1-2-esquive-2")[0].debut, 170);
+  assert.equal(passagesPour(v, "combo-2-3-2")[0].fin, 231);
+  const c = catalogue.videos.find((x) => x.id === "jeffries-crochet-arriere");
+  assert.equal(urlIntegration(c, passagesDe(c)[0]), "https://www.youtube-nocookie.com/embed/n-PBmzmeXSI?autoplay=1&playsinline=1&rel=0&start=266&end=328");
 });
