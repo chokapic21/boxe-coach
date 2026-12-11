@@ -26,6 +26,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   revisions: [],
   propositions_ignorees: {},
   derniere_sauvegarde: null,
+  semaine_allegee: null,
   onboarding_fait: false,
   maj: 0,
 });

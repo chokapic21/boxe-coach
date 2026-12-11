@@ -39,7 +39,8 @@ export function conseilFatigue(fatigue, douleur = false) {
  */
 export function conseils({ logs, profil, aujourdhui }) {
   const out = [];
-  const faites = seancesTerminees(logs).filter((l) => l.code !== "C");
+  // Une semaine refaite (séances archivées) repart de zéro : ses anciennes notes ne déclenchent plus de conseil.
+  const faites = seancesTerminees(logs).filter((l) => l.code !== "C" && !l.semaine_archivee);
   const deux = faites.slice(-2);
   const ecarts = deux.map(ecartSeance);
   if (deux.length === 2 && ecarts.every((e) => e != null && e >= 2)) {
@@ -85,29 +86,56 @@ export function progressionExercice(logs, exerciceId) {
 
 /** Séances A et B de la semaine du programme faites ? */
 /**
- * Séance à proposer aujourd'hui. Les séances A et B (boxe) passent avant la C (footing, optionnelle) :
- * un jour « C », on propose d'abord de rattraper A puis B si elles manquent.
- * @param {string|undefined} codeJour code prévu aujourd'hui (A, B, C, club ou rien)
- * @param {{A:boolean,B:boolean,C:boolean}} es séances déjà faites cette semaine
- * @returns {"A"|"B"|"C"|null}
+ * Séance à proposer aujourd'hui, selon le planning de la semaine type.
+ * - Le jour prévu d'une séance A ou B : cette séance (« prevue »).
+ * - Une séance A ou B dont le jour prévu est passé (ou la semaine du programme écoulée) : à rattraper,
+ *   avant le footing (« rattrapage »).
+ * - Le jour du footing (C) : le footing, si rien n'est en retard (« prevue »).
+ * - Un jour de repos : la prochaine séance A ou B manquante, en option (« option »).
+ * Une séance A ou B prévue plus tard dans la semaine n'est jamais présentée comme en retard.
+ * @param {{codes: Record<string,string>, es: {A:boolean,B:boolean,C:boolean}, aujourdhui?: Date, ecoulee?: boolean}} o
+ * @returns {{code: "A"|"B"|"C", statut: "prevue"|"rattrapage"|"option"} | null}
  */
-export function seanceProposee(codeJour, es) {
-  if ((codeJour === "A" || codeJour === "B") && !es[codeJour]) return codeJour;
-  if (!es.A) return "A";
-  if (!es.B) return "B";
-  if (codeJour === "C" && !es.C) return "C";
-  return null;
+export function seanceDuJour({ codes = {}, es, aujourdhui = new Date(), ecoulee = false }) {
+  const idx = indexJour(aujourdhui);
+  const codeJour = codes[JOURS[idx]];
+  if (codeJour === "club") return null;
+  const jourDe = (code) => JOURS.findIndex((j) => codes[j] === code);
+  if ((codeJour === "A" || codeJour === "B") && !es[codeJour]) return { code: codeJour, statut: "prevue" };
+  const enRetard = ["A", "B"].find((c) => !es[c] && (ecoulee || jourDe(c) < 0 || jourDe(c) < idx));
+  if (enRetard) return { code: enRetard, statut: "rattrapage" };
+  if (codeJour === "C" && !es.C) return { code: "C", statut: "prevue" };
+  const manquante = ["A", "B"].find((c) => !es[c]);
+  return manquante && !codeJour ? { code: manquante, statut: "option" } : null;
 }
 
 /**
  * La semaine du programme est-elle « écoulée » ? Oui quand on a commencé cette semaine du programme
- * (au moins une séance faite) et qu'une nouvelle semaine du calendrier a démarré depuis la dernière.
+ * (au moins une séance faite) et qu'une nouvelle semaine du calendrier a démarré depuis la première.
  * Sert à proposer le passage à la semaine suivante, ou le rattrapage, en tête de l'accueil.
  */
 export function semaineEcoulee(logs, numero, aujourdhui = new Date()) {
   const dates = seancesTerminees(logs).filter((l) => l.semaine === numero && !l.semaine_archivee && l.date).map((l) => l.date).sort();
   if (!dates.length) return false;
-  return dateISO(lundiDe(aujourdhui)) > dateISO(lundiDe(lireDate(dates.at(-1))));
+  // Comptée depuis la PREMIÈRE séance de cette semaine du programme : une séance rattrapée
+  // le lundi suivant ne doit pas repousser d'une semaine le passage à la suite.
+  return dateISO(lundiDe(aujourdhui)) > dateISO(lundiDe(lireDate(dates[0])));
+}
+
+/**
+ * Ce que l'accueil propose aujourd'hui côté programme (hors séance en cours et cours de club à noter) :
+ * passer à la semaine suivante, une séance, ou rien (repos, club, séance déjà faite aujourd'hui).
+ * @returns {{type: "passer"} | {type: "seance", code: string, statut: string} | {type: "rien"}}
+ */
+export function planDuJour({ codes = {}, logs = {}, semaine = 1, aujourdhui = new Date() }) {
+  const es = etatSemaine(logs, semaine);
+  const iso = dateISO(aujourdhui);
+  const dejaFaite = seancesTerminees(logs).some((l) => l.date === iso);
+  const ecoulee = semaineEcoulee(logs, semaine, aujourdhui);
+  if (dejaFaite) return { type: "rien", dejaFaite, es, ecoulee };
+  if (es.complete && ecoulee) return { type: "passer", es, ecoulee };
+  const p = seanceDuJour({ codes, es, aujourdhui, ecoulee });
+  return p ? { type: "seance", ...p, es, ecoulee } : { type: "rien", dejaFaite, es, ecoulee };
 }
 
 export function etatSemaine(logs, numero) {

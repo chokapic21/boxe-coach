@@ -1,0 +1,81 @@
+// Simulation de 8 semaines d'utilisation, jour par jour, avec la vraie règle de l'accueil (planDuJour).
+// Club mardi et jeudi : le planning met le footing (C) le mercredi, A le vendredi, B le dimanche.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import programme from "../src/data/programme.json" with { type: "json" };
+import { programmePourProfil } from "../src/domain/programme.js";
+import { planDuJour, etatSemaine } from "../src/domain/coach.js";
+import { etatVide } from "../src/domain/etat.js";
+import { dateISO, nomJour } from "../src/domain/jours.js";
+
+function simuler({ joursClub, rate = () => false, footing = true }) {
+  const profil = { ...etatVide().profil, jours_club: joursClub };
+  const codes = programmePourProfil(programme, profil).semaine_type.codes;
+  const logs = {};
+  let semaine = 1, n = 0;
+  const journal = [];
+  for (let j = 0; j < 56; j++) {
+    const d = new Date(2026, 11, 14 + j);
+    let plan = planDuJour({ codes, logs, semaine, aujourdhui: d });
+    if (plan.type === "passer" && semaine < 8) { semaine++; plan = planDuJour({ codes, logs, semaine, aujourdhui: d }); }
+    journal.push({ iso: dateISO(d), jour: nomJour(d), code: codes[nomJour(d)], semaine, plan });
+    // L'utilisateur fait ce que l'accueil met en avant (séance du jour ou à rattraper), pas les séances « en option » des jours de repos.
+    if (plan.type === "seance" && plan.statut !== "option" && !rate(semaine, nomJour(d), plan) && (plan.code !== "C" || footing)) {
+      n++;
+      logs[`l${n}`] = { id: `l${n}`, code: plan.code, semaine, date: dateISO(d), termine: true };
+    }
+  }
+  return { codes, journal, semaine, logs };
+}
+
+test("8 semaines sans accroc : le programme est fini en 8 semaines, footing compris", () => {
+  const { journal, semaine, logs } = simuler({ joursClub: ["mardi", "jeudi"] });
+  assert.equal(semaine, 8);
+  assert.ok(etatSemaine(logs, 8).complete, "semaine 8 terminée le dimanche de la 8e semaine");
+  for (let s = 1; s <= 8; s++) assert.ok(etatSemaine(logs, s).C, `footing proposé et fait en semaine ${s}`);
+  // Jamais de séance de boxe proposée en avance comme un retard.
+  for (const e of journal) if (e.plan.type === "seance" && e.plan.statut === "rattrapage") assert.fail(`rattrapage inattendu le ${e.iso}`);
+});
+
+test("8 semaines avec une séance ratée : rattrapée le lundi, aucune semaine perdue", () => {
+  const { journal, semaine, logs } = simuler({ joursClub: ["mardi", "jeudi"], rate: (s, jour, p) => s === 3 && ["vendredi", "samedi"].includes(jour) && p.code === "A" });
+  const lundi = journal.find((e) => e.iso === "2027-01-04");
+  assert.deepEqual([lundi.plan.type, lundi.plan.code, lundi.plan.statut], ["seance", "A", "rattrapage"]);
+  const mardi = journal.find((e) => e.iso === "2027-01-05");
+  assert.equal(mardi.semaine, 4, "dès le lendemain du rattrapage, la semaine 4 commence");
+  // Aucun jour de séance prévu (A, B, C) ne reste sans proposition, sauf si une séance est déjà faite ce jour-là.
+  for (const e of journal) {
+    if (["A", "B", "C"].includes(e.code) && e.plan.type === "rien" && !e.plan.dejaFaite && !(e.code === "C" && e.plan.es.C)) {
+      assert.fail(`« Repos » un jour de séance : ${e.iso} (${e.code}, semaine ${e.semaine})`);
+    }
+  }
+  assert.equal(semaine, 8, "la semaine ratée ne fait pas prendre de retard sur le calendrier");
+  assert.ok(etatSemaine(logs, 8).A && etatSemaine(logs, 8).B);
+});
+
+test("8 semaines sans club (planning A lundi, B mercredi, C vendredi) : même rythme", () => {
+  const { semaine, logs } = simuler({ joursClub: [] });
+  assert.equal(semaine, 8);
+  assert.ok(etatSemaine(logs, 8).complete);
+});
+
+// Semaine refaite après des séances trop dures : conseil retiré et séances allégées.
+import { conseils } from "../src/domain/coach.js";
+import { allegementDuJour, alleger } from "../src/domain/carnet.js";
+
+test("semaine refaite : le conseil « trop dur » disparaît et les séances sont allégées", () => {
+  const dur = (id, date, archivee = false) => ({ id, code: id.startsWith("a") ? "A" : "B", semaine: 5, date, termine: true, semaine_archivee: archivee, blocs: [{ exercice_id: "shadow", note: 9, difficulte_cible: 5, cible: 5 }] });
+  const profil = { ...etatVide().profil, semaine: 5 };
+  const avant = { a1: dur("a1", "2027-01-22"), b1: dur("b1", "2027-01-24") };
+  assert.ok(conseils({ logs: avant, profil, aujourdhui: new Date(2027, 0, 25) }).some((c) => c.id === "trop-dur"), "trop dur avant de refaire");
+  const apres = { a1: dur("a1", "2027-01-22", true), b1: dur("b1", "2027-01-24", true) };
+  assert.ok(!conseils({ logs: apres, profil, aujourdhui: new Date(2027, 0, 26) }).some((c) => c.id === "trop-dur"), "plus de conseil pendant la semaine refaite");
+
+  assert.equal(allegementDuJour({ carnet: {}, profil, aujourdhui: new Date(2027, 0, 29) }), null);
+  const r = allegementDuJour({ carnet: {}, profil: { ...profil, semaine_allegee: 5 }, aujourdhui: new Date(2027, 0, 29) });
+  assert.match(r.texte, /un round et un tour de circuit en moins/);
+  assert.equal(allegementDuJour({ carnet: {}, profil: { ...profil, semaine: 6, semaine_allegee: 5 } }), null, "la semaine suivante est normale");
+  const s5a = programme.semaines[4].seances[0];
+  const legere = alleger(s5a, r);
+  assert.ok(legere.duree_estimee_min < s5a.duree_estimee_min);
+});

@@ -1,27 +1,43 @@
 // Corrections de l'audit extérieur (11 déc.) : bonne séance proposée, rappel de sauvegarde, données illisibles gardées.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { seanceProposee } from "../src/domain/coach.js";
+import { seanceDuJour } from "../src/domain/coach.js";
 import { rappelSauvegarde, RAPPEL_JOURS } from "../src/domain/sauvegarde.js";
 import { etatVide } from "../src/domain/etat.js";
 import { stockageLocal, Store, CLE_LOCALE, PREFIXE_COPIE } from "../src/store/store.js";
 
 const es = (A = false, B = false, C = false) => ({ A, B, C });
 
-test("jour du footing (C) sans A ni B : on propose A, pas le footing", () => {
-  assert.equal(seanceProposee("C", es()), "A");
-  assert.equal(seanceProposee("C", es(true)), "B");
-  assert.equal(seanceProposee("C", es(true, true)), "C");
-  assert.equal(seanceProposee("C", es(true, true, true)), null);
+// Planning type sans club : A lundi, B mercredi, C vendredi. Avec club mardi/jeudi : C mercredi, A vendredi, B dimanche.
+const SANS_CLUB = { lundi: "A", mercredi: "B", vendredi: "C" };
+const AVEC_CLUB = { mardi: "club", mercredi: "C", jeudi: "club", vendredi: "A", dimanche: "B" };
+const jour = (n) => new Date(2026, 11, 14 + n); // lundi 14 déc. + n jours
+const sj = (codes, n, e, ecoulee = false) => seanceDuJour({ codes, es: e, aujourdhui: jour(n), ecoulee });
+
+test("jour du footing après des jours de boxe manqués : on rattrape A puis B avant le footing", () => {
+  assert.deepEqual(sj(SANS_CLUB, 4, es()), { code: "A", statut: "rattrapage" });
+  assert.deepEqual(sj(SANS_CLUB, 4, es(true)), { code: "B", statut: "rattrapage" });
+  assert.deepEqual(sj(SANS_CLUB, 4, es(true, true)), { code: "C", statut: "prevue" });
+  assert.equal(sj(SANS_CLUB, 4, es(true, true, true)), null);
 });
 
-test("jours A et B : la séance du jour d'abord, sinon celle qui manque", () => {
-  assert.equal(seanceProposee("A", es()), "A");
-  assert.equal(seanceProposee("B", es()), "B");
-  assert.equal(seanceProposee("B", es(false, true)), "A");
-  assert.equal(seanceProposee(undefined, es(true)), "B");
-  assert.equal(seanceProposee("club", es(true, true)), null);
-  assert.equal(seanceProposee(undefined, es(true, true)), null, "un jour de repos ne propose jamais le footing");
+test("footing prévu AVANT les jours de boxe (club mardi/jeudi) : le footing le mercredi, A le vendredi", () => {
+  assert.deepEqual(sj(AVEC_CLUB, 2, es()), { code: "C", statut: "prevue" }, "A prévue vendredi n'est pas en retard le mercredi");
+  assert.deepEqual(sj(AVEC_CLUB, 4, es()), { code: "A", statut: "prevue" });
+  assert.equal(sj(AVEC_CLUB, 1, es()), null, "jour de club : rien");
+  assert.deepEqual(sj(AVEC_CLUB, 5, es()), { code: "A", statut: "rattrapage" }, "samedi : A du vendredi à rattraper");
+  assert.deepEqual(sj(AVEC_CLUB, 6, es(true)), { code: "B", statut: "prevue" });
+});
+
+test("jour de repos : la prochaine séance en option, jamais le footing", () => {
+  assert.deepEqual(sj(SANS_CLUB, 1, es()), { code: "A", statut: "rattrapage" }, "mardi : A de lundi en retard");
+  assert.deepEqual(sj(AVEC_CLUB, 0, es()), { code: "A", statut: "option" }, "lundi de repos, A prévue plus tard");
+  assert.equal(sj(SANS_CLUB, 5, es(true, true)), null);
+});
+
+test("semaine du programme écoulée : tout ce qui manque est à rattraper, quel que soit le jour", () => {
+  assert.deepEqual(sj(AVEC_CLUB, 0, es(true), true), { code: "B", statut: "rattrapage" });
+  assert.deepEqual(sj(AVEC_CLUB, 2, es(false, true), true), { code: "A", statut: "rattrapage" });
 });
 
 function etatAvec(n, derniere = null) {
@@ -103,4 +119,7 @@ test("semaine écoulée : seulement si elle a commencé et qu'une nouvelle semai
   assert.equal(semaineEcoulee(logs, 1, new Date(2026, 11, 14)), true, "lundi suivant");
   assert.equal(semaineEcoulee(logs, 2, new Date(2026, 11, 14)), false, "autre semaine du programme");
   assert.equal(semaineEcoulee({ a: log("a", "2026-12-07", 1, { semaine_archivee: true }) }, 1, new Date(2026, 11, 14)), false, "semaine refaite : repart de zéro");
+  // Rattrapage le lundi suivant : la semaine reste écoulée (comptée depuis sa première séance), pas de semaine perdue.
+  const rattrape = { b: log("b", "2027-01-03", 3), a: log("a", "2027-01-04", 3) };
+  assert.equal(semaineEcoulee(rattrape, 3, new Date(2027, 0, 6)), true, "mercredi après un rattrapage du lundi");
 });
