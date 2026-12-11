@@ -307,3 +307,5 @@ details.replie[open]>summary::after{content:"－"}
 .chev{color:var(--doux);font-size:20px}
 .entete .lien.retour{color:var(--rouge);margin-bottom:4px}
 #onglets .ico{width:26px;height:26px}
+.btn.fichier{cursor:pointer}.btn.fichier:focus-within{outline:2px solid var(--rouge);outline-offset:2px}
+.sauvegarde .replie{margin-top:12px}.sauvegarde .btn.lien{display:block;text-align:left}

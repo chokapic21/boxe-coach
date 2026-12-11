@@ -52,3 +52,10 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - **Calendrier** (`src/domain/calendrier.js`, onglet Programme) : mois par mois, séances faites et prévues, cours de club faits et prévus, exercices des pros ; détail du jour touché.
 - **Statistiques avancées** (`src/domain/stats.js`, onglet Suivi → Progrès) : séances et club par semaine sur 8 semaines, semaines actives d'affilée, tendance du ressenti, fatigue moyenne, temps par type d'exercice, tests physiques (première → dernière mesure), bilan du club.
 - **Animations des techniques** (`src/domain/animation.js` + `src/ui/animation.js`) : boxeur dessiné en SVG, vu de face, animé par poses interpolées ; miroir automatique en fausse garde ; pause et ralenti. Les 25 techniques en ont une. Faites maison, aucune image reprise ailleurs.
+
+## V5, étape 0 (décembre 2026) : filet de sécurité
+- **Sauvegarde en fichier** (Profil → Sauvegarde) : « Enregistrer un fichier » (sur iPhone, feuille de partage → Enregistrer dans Fichiers ; ailleurs, téléchargement) et « Ouvrir un fichier ». Le copier-coller reste disponible (replié).
+- Format : l'état tel quel + `app: "boxe-coach"` et `exporte_le`, ignorés par `reparer()` : un fichier V5 se lit en V4 et inversement (`src/domain/sauvegarde.js`).
+- Restaurer **fusionne** séances, carnet et pratiques (rien n'est effacé) ; les réglages deviennent ceux de la sauvegarde (corrige la perte du profil quand on restaure sur un téléphone neuf après l'accueil).
+- **Copies de sécurité** sur l'appareil (`boxe.copie.<nom>`) : avant chaque restauration, et une fois avant de lire des données d'une version plus ancienne (prépare la migration V5). Téléchargeables dans Profil.
+- Tests : `tests/sauvegarde.test.mjs` ; parcours e2e : sauvegarde → téléphone vidé → restauration du fichier → données identiques, plus l'ancien copier-coller V4.

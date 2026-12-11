@@ -1,9 +1,12 @@
 // Stockage : toujours une copie locale (localStorage), plus une copie distante
 // optionnelle (base de données de l'artifact Claude, par utilisateur) qui permet
 // de retrouver ses données sur un autre appareil. Les deux sont fusionnées.
-import { etatVide, fusionner, reparer, COLLECTIONS } from "../domain/etat.js";
+import { resumeEtat } from "../domain/sauvegarde.js";
+import { etatVide, fusionner, reparer, COLLECTIONS, VERSION_ETAT } from "../domain/etat.js";
 
 export const CLE_LOCALE = "boxe.etat.v1";
+/** Copies de sécurité : « boxe.copie.<nom> » = { nom, le (ISO), etat }. Jamais lues par l'app, seulement proposées au téléchargement. */
+export const PREFIXE_COPIE = "boxe.copie.";
 
 /** Stockage local sûr : renvoie null si localStorage est absent ou refuse. */
 export function stockageLocal(ls = globalThis.localStorage) {
@@ -14,6 +17,12 @@ export function stockageLocal(ls = globalThis.localStorage) {
     ecrire(etat) {
       try { ls?.setItem(CLE_LOCALE, JSON.stringify(etat)); return true; } catch { return false; }
     },
+    lireCopie(nom) {
+      try { const t = ls?.getItem(PREFIXE_COPIE + nom); return t ? JSON.parse(t) : null; } catch { return null; }
+    },
+    ecrireCopie(nom, etat, le = new Date().toISOString()) {
+      try { ls?.setItem(PREFIXE_COPIE + nom, JSON.stringify({ nom, le, etat })); return true; } catch { return false; }
+    },
   };
 }
 
@@ -22,7 +31,12 @@ export class Store {
   constructor({ local, maintenant = () => Date.now() }) {
     this.local = local;
     this.maintenant = maintenant;
-    this.etat = reparer(local.lire() ?? etatVide());
+    const lu = local.lire();
+    // Avant de lire des données d'une version plus ancienne, on en garde une copie intacte (une seule fois par version).
+    if (lu && typeof lu === "object" && (Number(lu.version) || 0) < VERSION_ETAT && !local.lireCopie?.(`avant-v${VERSION_ETAT}`)) {
+      local.ecrireCopie?.(`avant-v${VERSION_ETAT}`, lu, new Date(this.maintenant()).toISOString());
+    }
+    this.etat = reparer(lu ?? etatVide());
     this.distant = null;
     this.ecouteurs = new Set();
     this.statutSync = "local"; // local | sync | ok | erreur
@@ -57,10 +71,23 @@ export class Store {
   supprimerClub(id) { const l = this.etat.carnet[id]; if (l) this.enregistrerClub({ ...l, supprime: true }); }
   /** Remplace tout (import d'une sauvegarde) en fusionnant avec l'existant. */
   importer(donnees) {
-    this.etat = fusionner(this.etat, donnees);
+    // Copie de l'état juste avant la restauration : on peut toujours la retrouver.
+    this.local.ecrireCopie?.("avant-restauration", this.etat, new Date(this.maintenant()).toISOString());
+    const sauvegarde = reparer(donnees);
+    this.etat = fusionner(this.etat, sauvegarde);
+    // Séances, club, pratiques : tout est fusionné. Les réglages, eux, sont ceux de la sauvegarde
+    // (sinon, sur un nouveau téléphone, l'accueil qu'on vient de remplir écraserait garde et jours de club).
+    if (sauvegarde.profil.onboarding_fait || sauvegarde.profil.maj) {
+      this.etat.profil = { ...sauvegarde.profil, onboarding_fait: true, maj: Math.max(this.maintenant(), (this.etat.profil.maj ?? 0) + 1) };
+    }
     this._changer();
     if (this.distant) this._pousser(() => this._envoyerTout());
   }
+
+  /** Nombre de séances, cours de club et pratiques enregistrés. */
+  resume() { return resumeEtat(this.etat); }
+  /** Copie de sécurité enregistrée sur cet appareil (ou null). */
+  copie(nom) { return this.local.lireCopie?.(nom) ?? null; }
 
   /** Branche le stockage distant : lit, fusionne, renvoie ce qui manque de l'autre côté. */
   async brancherDistant(distant) {

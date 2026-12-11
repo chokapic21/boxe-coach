@@ -135,11 +135,11 @@ function demarrer() {
   });
   racine.addEventListener("change", (e) => {
     const el = e.target.closest("[data-action]");
-    if (el && champ(el) && (el.type === "checkbox" || el.tagName === "SELECT")) appeler(el, e);
+    if (el && champ(el) && (el.type === "checkbox" || el.type === "file" || el.tagName === "SELECT")) appeler(el, e);
   });
   racine.addEventListener("input", (e) => {
     const el = e.target.closest("[data-action]");
-    if (el && champ(el) && el.type !== "checkbox" && el.tagName !== "SELECT") appeler(el, e);
+    if (el && champ(el) && el.type !== "checkbox" && el.type !== "file" && el.tagName !== "SELECT") appeler(el, e);
   });
   addEventListener("hashchange", () => { rendre(); scrollTo(0, 0); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("dialogue").hidden) document.getElementById("dialogue").click(); });

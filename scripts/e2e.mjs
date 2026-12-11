@@ -248,5 +248,69 @@ await page.waitForSelector(".tuiles");
 verifier((await page.locator(".bloc", { hasText: "Exercices des pros" }).innerText()).includes("Appuis dansés"), "le suivi montre les exercices des pros pratiqués");
 
 await page.screenshot({ path: `${dossier}/20-suivi-final.png`, fullPage: true });
+
+// ---------- V5 étape 0 : sauvegarde en fichier et restauration sans perte ----------
+const compter = () => page.evaluate(() => {
+  const e = JSON.parse(localStorage.getItem("boxe.etat.v1"));
+  const n = (c) => Object.values(e[c]).filter((o) => !o.supprime).length;
+  return { seances: Object.values(e.logs).filter((l) => !l.supprime && l.termine).length, club: n("carnet"), pratiques: n("pratiques"), prenom: e.profil.prenom, garde: e.profil.garde, jours_club: e.profil.jours_club.length };
+});
+await page.goto(url + "#profil");
+await page.fill('[data-action="prenom"]', "Testeur");
+const avant = await compter();
+verifier(avant.seances === 1 && avant.club === 1 && avant.pratiques === 3, `données avant sauvegarde : ${JSON.stringify(avant)}`);
+await page.waitForSelector('[data-action="enregistrer-fichier"]');
+await page.locator(".sauvegarde").scrollIntoViewIfNeeded();
+await shot("21-sauvegarde");
+const [telechargement] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="enregistrer-fichier"]')]);
+verifier(/^boxe-coach-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(telechargement.suggestedFilename()), "fichier de sauvegarde nommé et daté : " + telechargement.suggestedFilename());
+const cheminSauvegarde = `${dossier}/sauvegarde.json`;
+await telechargement.saveAs(cheminSauvegarde);
+const contenu = JSON.parse((await import("node:fs")).readFileSync(cheminSauvegarde, "utf8"));
+verifier(contenu.app === "boxe-coach" && Object.keys(contenu.logs).length >= 1, "le fichier contient toutes les données");
+
+// Téléphone « vide » : on efface tout, on refait l'accueil, puis on restaure le fichier.
+await page.evaluate(() => localStorage.clear());
+await page.goto(url);
+await page.reload();
+await page.waitForSelector(".bienvenue");
+await page.click('[data-action="fin-bienvenue"]');
+await page.waitForSelector(".carte-jour");
+await page.goto(url + "#profil");
+await page.waitForSelector('[data-action="ouvrir-fichier"]', { state: "attached" });
+// Un mauvais fichier est refusé proprement.
+await page.setInputFiles('[data-action="ouvrir-fichier"]', { name: "photo.json", mimeType: "application/json", buffer: Buffer.from('{"autre":"chose"}') });
+await page.waitForTimeout(200);
+verifier((await page.locator("#toast").innerText()).includes("pas une sauvegarde"), "un fichier qui n'est pas une sauvegarde est refusé");
+await page.setInputFiles('[data-action="ouvrir-fichier"]', cheminSauvegarde);
+await page.waitForSelector("#dialogue:not([hidden])");
+verifier((await page.locator("#dialogue").innerText()).includes("1 séance, 1 cours de club, 3 exercices des pros"), "la restauration annonce ce qu'elle contient");
+await shot("22-restauration");
+await page.click('#dialogue [data-r="1"]');
+await page.waitForTimeout(200);
+const apres = await compter();
+verifier(JSON.stringify(apres) === JSON.stringify(avant), `tout est restauré à l'identique : ${JSON.stringify(apres)}`);
+verifier(await page.locator("summary", { hasText: "Copies de sécurité" }).count() === 1, "une copie de l'état d'avant restauration est proposée");
+await page.goto(url + "#suivi");
+await page.click('[data-action="onglet-suivi"][data-o="historique"]');
+verifier(await page.locator(".histo").count() === 1, "l'historique restauré s'affiche");
+await page.reload();
+verifier((await compter()).seances === 1, "la restauration survit au rechargement");
+// Ancien format : copier-coller du texte de la V4 (sans en-tête).
+const texteV4 = JSON.stringify({ ...contenu, app: undefined, exporte_le: undefined });
+await page.evaluate(() => localStorage.clear());
+await page.goto(url + "#profil");
+await page.reload();
+await page.waitForSelector(".bienvenue");
+await page.click('[data-action="fin-bienvenue"]');
+await page.goto(url + "#profil");
+await page.click('summary >> text=Par copier-coller');
+await page.click('[data-action="montrer-import"]');
+await page.fill("#texte-import", texteV4);
+await page.click('[data-action="importer"]');
+await page.click('#dialogue [data-r="1"]');
+await page.waitForTimeout(200);
+verifier(JSON.stringify(await compter()) === JSON.stringify(avant), "une sauvegarde copiée-collée de la V4 se restaure aussi");
+
 verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
 await navigateur.close();

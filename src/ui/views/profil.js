@@ -1,7 +1,35 @@
 import { html } from "../dom.js";
 import { enTete } from "../commun.js";
 import { JOURS } from "../../domain/jours.js";
-import { reparer } from "../../domain/etat.js";
+import { VERSION_ETAT } from "../../domain/etat.js";
+import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
+
+const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration" };
+
+/** Propose le fichier : partage (iPhone : « Enregistrer dans Fichiers ») si possible, sinon téléchargement. */
+async function proposerFichier(f, ctx) {
+  const fichier = typeof File === "function" ? new File([f.texte], f.nom, { type: f.type }) : null;
+  if (fichier && navigator.canShare?.({ files: [fichier] })) {
+    try { await navigator.share({ files: [fichier], title: f.nom }); ctx.toast("Sauvegarde prête."); return; }
+    catch (err) { if (err?.name === "AbortError") return; }
+  }
+  const url = URL.createObjectURL(new Blob([f.texte], { type: f.type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: f.nom });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  ctx.toast("Fichier de sauvegarde enregistré.");
+}
+
+/** Restaure après confirmation. Ne remplace jamais : fusionne, et garde une copie de l'avant. */
+async function restaurer(texte, ctx) {
+  const r = lireSauvegarde(texte);
+  if (!r.ok) return ctx.toast(r.erreur);
+  const ok = await ctx.dialogue({ titre: "Restaurer ?", texte: `Cette sauvegarde contient ${texteResume(r.resume)}. Elle sera fusionnée avec tes données actuelles : aucune séance n'est effacée. Tes réglages (garde, jours de club, matériel) seront ceux de la sauvegarde.`, ok: "Restaurer" });
+  if (!ok) return;
+  ctx.store.importer(r.etat);
+  ctx.toast(`Sauvegarde restaurée : ${texteResume(ctx.store.resume())}.`);
+  ctx.rafraichir();
+}
 
 /** Formulaire commun au profil et à l'accueil du premier lancement. */
 export function formulaireReglages(ctx) {
@@ -49,6 +77,7 @@ export const actionsReglages = {
 export const profil = {
   rendre(ctx) {
     const p = ctx.store.profil;
+    const copies = ["avant-restauration", ...Array.from({ length: VERSION_ETAT - 1 }, (_, i) => `avant-v${i + 2}`)].map((n) => ctx.store.copie(n)).filter((c) => c?.etat);
     const sync = { local: "Données enregistrées sur cet appareil.", sync: "Synchronisation en cours…", ok: "Données enregistrées sur cet appareil et dans ton compte Claude.", erreur: "Données enregistrées sur cet appareil. La copie dans ton compte n'a pas pu se faire." }[ctx.store.statutSync];
     return html`
       ${enTete("Profil", "Réglages du coach")}
@@ -63,17 +92,28 @@ export const profil = {
         <ul class="hypotheses">${ctx.brut.hypotheses.filter((h) => h.a_confirmer).map((h) => html`<li>${h.texte}</li>`)}</ul>
         <p class="discret petit">Si l'une d'elles est fausse pour toi, dis-le dans le projet : le programme sera ajusté.</p>
       </details>
-      <section class="bloc">
+      <section class="bloc sauvegarde">
         <h3>Sauvegarde</h3>
         <p class="discret">${sync}</p>
+        <p class="discret petit">Garde de temps en temps un fichier de sauvegarde (dans Fichiers ou iCloud) : si tu changes de téléphone ou effaces les données du navigateur, tu pourras tout retrouver.</p>
         <div class="rangee">
-          <button class="btn secondaire" data-action="exporter">Copier une sauvegarde</button>
-          <button class="btn secondaire" data-action="montrer-import">Restaurer</button>
+          <button class="btn secondaire" data-action="enregistrer-fichier">Enregistrer un fichier</button>
+          <label class="btn secondaire fichier">Ouvrir un fichier<input type="file" accept=".json,application/json,text/plain" data-action="ouvrir-fichier" hidden></label>
         </div>
-        <div id="zone-import" hidden>
-          <label class="champ"><span>Colle ici une sauvegarde copiée</span><textarea rows="4" id="texte-import"></textarea></label>
-          <button class="btn principal" data-action="importer">Restaurer cette sauvegarde</button>
-        </div>
+        <details class="replie"><summary>Par copier-coller</summary>
+          <div class="rangee">
+            <button class="btn secondaire" data-action="exporter">Copier une sauvegarde</button>
+            <button class="btn secondaire" data-action="montrer-import">Restaurer</button>
+          </div>
+          <div id="zone-import" hidden>
+            <label class="champ"><span>Colle ici une sauvegarde copiée</span><textarea rows="4" id="texte-import"></textarea></label>
+            <button class="btn principal" data-action="importer">Restaurer cette sauvegarde</button>
+          </div>
+        </details>
+        ${copies.length ? html`<details class="replie"><summary>Copies de sécurité</summary>
+          <p class="discret petit">L'app garde ici tes données telles qu'elles étaient juste avant une restauration ou une mise à jour.</p>
+          ${copies.map((c) => html`<button class="btn lien" data-action="telecharger-copie" data-nom="${c.nom}">${LIB_COPIE[c.nom] ?? c.nom} (${new Date(c.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) : enregistrer</button>`)}
+        </details>` : ""}
       </section>
       <p class="discret petit marge">Boxe Coach · version 4.0 · ${ctx.brut.avertissement}</p>`;
   },
@@ -92,15 +132,20 @@ export const profil = {
       }
     },
     "montrer-import"() { document.getElementById("zone-import").hidden = false; },
-    async importer(el, e, ctx) {
-      let donnees;
-      try { donnees = JSON.parse(document.getElementById("texte-import").value); } catch { return ctx.toast("Ce texte n'est pas une sauvegarde valide."); }
-      const r = reparer(donnees);
-      const ok = await ctx.dialogue({ titre: "Restaurer ?", texte: `${Object.keys(r.logs).length} séances trouvées. Elles seront fusionnées avec tes données actuelles, rien n'est effacé.`, ok: "Restaurer" });
-      if (!ok) return;
-      ctx.store.importer(donnees);
-      ctx.toast("Sauvegarde restaurée.");
-      ctx.rafraichir();
+    async importer(el, e, ctx) { await restaurer(document.getElementById("texte-import").value, ctx); },
+    async "enregistrer-fichier"(el, e, ctx) { await proposerFichier(fichierSauvegarde(ctx.store.etat), ctx); },
+    async "ouvrir-fichier"(el, e, ctx) {
+      const f = el.files?.[0];
+      el.value = "";
+      if (!f) return;
+      if (f.size > 5_000_000) return ctx.toast("Ce fichier est trop gros pour être une sauvegarde Boxe Coach.");
+      await restaurer(await f.text(), ctx);
+    },
+    async "telecharger-copie"(el, e, ctx) {
+      const c = ctx.store.copie(el.dataset.nom);
+      if (!c?.etat) return;
+      const f = fichierSauvegarde(c.etat, new Date(c.le));
+      await proposerFichier({ ...f, nom: f.nom.replace("sauvegarde", `copie-${c.nom}`) }, ctx);
     },
   },
 };
