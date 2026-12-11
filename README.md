@@ -73,3 +73,8 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Bibliothèque : ▶ sur les fiches qui ont une vidéo, filtre « Avec vidéo ».
 - Avant chaque publication : `node scripts/verifier-videos.mjs` (oEmbed, sans clé ; demande un accès à youtube.com).
 - Passages (11 déc., retour de test) : `passages: [{debut, fin, titre}]` tirés des chapitres publiés par l'auteur ; la vidéo démarre et s'arrête sur le passage (`start`/`end` du lecteur), puces pour changer de passage, « Revoir le passage ». Le lien YouTube est rangé dans « Pourquoi cette source ? ». Vidéos sans chapitres publiés : lues en entier (rien n'est inventé).
+
+## V5, étape 3 : vidéos défense et déplacements
+- 4 vidéos de plus (Tony Jeffries) : les 5 défenses de base, rouler sous le coup, le pivot, un exercice de déplacement. Toute la défense, la garde, les pas et le pivot ont une vidéo.
+- Un passage peut viser une fiche (`passages[].techniques`) : la vidéo sur les 5 défenses ouvre sur « Parer » dans la fiche Parade, sur « Se pencher en arrière » dans la fiche Retrait (`passagesPour`).
+- Toujours sans vidéo : crochet arrière et les combinaisons sauf le 1-2 (pas de source solide avec chapitres trouvée).
