@@ -338,3 +338,5 @@ details.replie[open]>summary::after{content:"－"}
 .revoir{display:block}.revoir[hidden]{display:none}
 .source-video .lien{display:inline-block;margin-top:4px}
 .passages .puce.active{color:#111}
+.niveaux-fiche .replie{margin-top:8px}.niveaux-fiche summary small{font-weight:400;margin-left:6px}
+.sources-fiche ul{margin:6px 0 0;padding-left:18px}.sources-fiche a{color:var(--rouge)}

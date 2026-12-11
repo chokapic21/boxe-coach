@@ -9,6 +9,7 @@ import { CATEGORIES, NIVEAUX, categorieDe, filtrer, compterParCategorie, idsDeLa
 
 // État de l'écran (gardé quand on ouvre une fiche puis revient).
 const vue = { cat: null, q: "", niveau: null, semaine: false, video: false };
+const ORIGINES = { "ffb-blanc": "gant blanc FFBoxe", "ffb-jaune": "gant jaune FFBoxe", "ffb-rouge": "gant rouge FFBoxe" };
 const CAT = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
 const toutes = (ctx) => ctx.tech.techniques.map((t) => ctx.technique(t.id));
@@ -137,7 +138,7 @@ function sectionVideos(ctx, id) {
         ${integrable && ps.length > 1 ? html`<div class="puces passages" role="group" aria-label="Passages de la vidéo">${ps.map((p, i) => html`<button class="puce ${i === 0 ? "active" : ""}" data-action="video-lire" data-v="${v.id}" data-p="${i}">${p.titre}<small>${duree(p)}</small></button>`)}</div>` : ""}
         ${integrable && ps.length ? html`<button class="btn lien revoir" data-action="video-revoir" data-v="${v.id}" hidden>↺ Revoir le passage</button>` : ""}
         <p class="video-resume">${v.resume}</p>
-        <p class="discret petit">${c.nom} · ${LANGUES[v.langue]}${v.niveau > 1 ? " · pour aller plus loin" : ""}${ps.length ? "" : " · vidéo entière (pas de chapitres publiés)"}</p>
+        <p class="discret petit">${c.nom} · ${LANGUES[v.langue]}${v.niveau > 1 ? " · pour aller plus loin" : ""}${ps.length ? "" : " · vidéo entière"}</p>
         ${ng ? html`<p class="discret petit">${ng}</p>` : ""}
         <details class="source-video"><summary>Pourquoi cette source ?</summary>
           <p>${c.qualite} <a href="${c.preuve}" target="_blank" rel="noopener">Preuve</a></p>
@@ -157,27 +158,30 @@ export const ficheTechnique = {
     const semaines = ctx.brut.semaines.filter((s) => s.techniques_ids.includes(id) || s.combinaisons_ids.includes(id)).map((s) => s.numero);
     const garde = ctx.tech.gardes[ctx.store.profil.garde];
     return html`
-      <header class="entete"><div><button class="lien retour" data-action="retour">‹ Bibliothèque</button><p class="surtitre">${cat.nom} · ${NIVEAUX[t.niveau] ?? ""}</p><h1>${t.nom}</h1></div></header>
+      <header class="entete"><div><button class="lien retour" data-action="retour">‹ Bibliothèque</button><p class="surtitre">${cat.nom} · ${NIVEAUX[t.niveau] ?? ""}${t.lieu === "club" ? " · au club" : ""}</p><h1>${t.nom}</h1></div></header>
       <section class="bloc"><p class="resume">${t.resume}</p>
         <p class="discret petit">Expliqué pour ta garde : ${garde.nom.toLowerCase()} (${garde.description.toLowerCase()})</p>
         ${t.sequence ? html`<p class="sequence">${t.sequence.map((n) => html`<span>${n}</span>`)}</p>` : ""}
         ${semaines.length ? html`<p class="discret petit">Au programme en semaine ${semaines.join(", ")}.</p>` : ""}
       </section>
       ${sectionVideos(ctx, id)}
-      <section class="bloc anim-bloc">
+      ${JETONS_TECHNIQUE[id] ? html`<section class="bloc anim-bloc">
         <div id="anim-tech" class="anim"></div>
         <div class="rangee anim-commandes">
           <button class="btn secondaire" data-action="anim-pause">Pause</button>
           <button class="btn secondaire" data-action="anim-ralenti" aria-pressed="false">Ralenti</button>
         </div>
         <p class="discret petit">Vu de face, comme par ton adversaire${ctx.store.profil.garde === "fausse-garde" ? ", en fausse garde : ta main droite est devant (gant cerclé de blanc)" : " : ta main gauche est devant (gant cerclé de blanc)"}.</p>
-      </section>
+      </section>` : ""}
       ${t.prerequis?.length ? html`<section class="bloc"><h3>À maîtriser avant</h3><div class="puces">${t.prerequis.map((p) => html`<button class="puce lienne" data-action="aller" data-route="tech-${p}">${ctx.technique(p)?.nom ?? p}</button>`)}</div></section>` : ""}
       <section class="bloc"><h3>Exécution</h3><ol class="etapes">${t.execution.map((x) => html`<li>${x}</li>`)}</ol></section>
       <section class="bloc"><h3>Points clés</h3><ul class="coches">${t.points_cles.map((x) => html`<li>${x}</li>`)}</ul></section>
       <details class="replie"><summary>Erreurs fréquentes (${t.erreurs_frequentes.length})</summary>${t.erreurs_frequentes.map((x) => html`<div class="erreur"><p class="err">${x.erreur}</p><p class="corr">${x.correction}</p></div>`)}</details>
       ${t.exercices?.length ? html`<details class="replie"><summary>Exercices (${t.exercices.length})</summary>${t.exercices.map((x) => html`<div class="exercice-tech"><b>${x.nom}</b><p>${x.consigne}</p></div>`)}</details>` : ""}
+      ${t.niveaux?.length ? html`<section class="bloc niveaux-fiche"><h3>Niveaux</h3>${t.niveaux.map((n, i) => html`<details class="replie" ${i === 0 ? "open" : ""}><summary>${n.nom}${ctx.tech.sources?.[n.origine] ? html` <small class="discret">${ORIGINES[n.origine] ?? ""}</small>` : ""}</summary><ul class="coches">${n.consignes.map((c) => html`<li>${c}</li>`)}</ul></details>`)}</section>` : ""}
+      ${t.sans_materiel && !(t.materiel ?? []).every((m) => ctx.store.profil.materiel.includes(m)) ? html`<section class="bloc"><p class="conseil info">${t.sans_materiel}</p></section>` : ""}
       ${t.securite ? html`<section class="bloc"><p class="conseil alerte">${t.securite}</p></section>` : ""}
+      ${t.sources?.length ? html`<section class="bloc sources-fiche"><h3>Sources</h3><ul>${t.sources.map((s) => ctx.tech.sources[s]).filter(Boolean).map((s) => html`<li><a href="${s.url}" target="_blank" rel="noopener">${s.titre}</a></li>`)}</ul></section>` : ""}
 `;
   },
   monter(ctx, id) {

@@ -371,7 +371,8 @@
       "garde_montree": "orthodoxe",
       "niveau": 1,
       "techniques": [
-        "esquive-rotative"
+        "esquive-rotative",
+        "contre-attaque"
       ],
       "resume": "Rouler sous un coup : garde haute, menton rentré, yeux sur l'adversaire, puis transfert du poids, double rotation et contre.",
       "passages": [
@@ -393,7 +394,10 @@
         {
           "debut": 194,
           "fin": null,
-          "titre": "Rouler puis contrer"
+          "titre": "Rouler puis contrer",
+          "techniques": [
+            "contre-attaque"
+          ]
         }
       ],
       "verification": {
@@ -456,6 +460,69 @@
         "pas-lateraux"
       ],
       "resume": "Un exercice de déplacement pour débutants.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+titre"
+      }
+    },
+    {
+      "id": "jeffries-sac-debutant",
+      "youtube": "7EHSN5T-ZQE",
+      "titre": "How to Punch the Heavy Bag for Beginners | Part 1",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "sac-de-frappe"
+      ],
+      "resume": "Le sac pour débutants : ce qu'il faut savoir avant de frapper, les coups droits, les déplacements, la grosse erreur à éviter, puis le crochet.",
+      "passages": [
+        {
+          "debut": 70,
+          "fin": 153,
+          "titre": "Avant de frapper le sac"
+        },
+        {
+          "debut": 153,
+          "fin": 182,
+          "titre": "Les coups droits"
+        },
+        {
+          "debut": 182,
+          "fin": 269,
+          "titre": "Les déplacements"
+        },
+        {
+          "debut": 269,
+          "fin": 300,
+          "titre": "La grosse erreur à éviter"
+        },
+        {
+          "debut": 300,
+          "fin": 460,
+          "titre": "Le crochet au sac"
+        }
+      ],
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "oembed+description"
+      }
+    },
+    {
+      "id": "jeffries-shadow",
+      "youtube": "i12A6G_LiJo",
+      "titre": "How to do Shadow Boxing for Beginners | Why Boxers Shadow Box",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "shadow-boxing"
+      ],
+      "resume": "Le shadow pour débutants, et pourquoi les boxeurs en font.",
       "verification": {
         "date": "2026-12-11",
         "methode": "oembed+titre"

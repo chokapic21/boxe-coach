@@ -78,3 +78,8 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - 4 vidéos de plus (Tony Jeffries) : les 5 défenses de base, rouler sous le coup, le pivot, un exercice de déplacement. Toute la défense, la garde, les pas et le pivot ont une vidéo.
 - Un passage peut viser une fiche (`passages[].techniques`) : la vidéo sur les 5 défenses ouvre sur « Parer » dans la fiche Parade, sur « Se pencher en arrière » dans la fiche Retrait (`passagesPour`).
 - Toujours sans vidéo : crochet arrière et les combinaisons sauf le 1-2 (pas de source solide avec chapitres trouvée).
+
+## V5, étape 4 : nouvelles fiches
+- `src/data/fiches-v5.json` : 6 fiches tirées des fiches officielles « Gants de couleur » de la FFBoxe (blanc = débutant, jaune = intermédiaire, rouge = avancé) : shadow boxing, travail au sac (au club), renforcement du boxeur, échelle de rythme, carré boxe, contre-attaque (au club). Chaque fiche : étapes, points clés, erreurs et corrections (déduites des critères de réussite), exercices, niveaux, sources.
+- Fusionnées dans la bibliothèque seulement (`ctx.tech`) ; le coach vocal et le programme gardent les 25 fiches d'origine. Pas d'animation vide sur les fiches sans animation.
+- Vidéos : sac (Tony Jeffries, 5 passages), shadow (vidéo entière), contre-attaque (passage « rouler puis contrer »).

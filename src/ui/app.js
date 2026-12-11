@@ -3,6 +3,7 @@ import programmeBrut from "../data/programme.json";
 import techniquesData from "../data/techniques.json";
 import prosData from "../data/pros.json";
 import videosData from "../data/videos.json";
+import fichesV5 from "../data/fiches-v5.json";
 import { Store, stockageLocal } from "../store/store.js";
 import { distantClaude } from "../store/distant-claude.js";
 import { programmePourProfil } from "../domain/programme.js";
@@ -27,11 +28,14 @@ const ONGLETS = [["accueil", "Aujourd'hui", "gant"], ["techniques", "Apprendre",
 const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques" };
 
 const store = new Store({ local: stockageLocal() });
+// Bibliothèque : les 25 fiches d'origine + les fiches V5 (shadow, sac, physique, tactique…).
+// Le coach vocal et le programme gardent les 25 fiches d'origine.
+const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniques, ...fichesV5.fiches], sources: fichesV5.sources };
 
 let cacheProg = { cle: null, val: null };
 let cacheTech = { garde: null, map: new Map() };
 const ctx = {
-  store, brut: programmeBrut, tech: techniquesData, pros: prosData, videos: videosData,
+  store, brut: programmeBrut, tech: bibliotheque, pros: prosData, videos: videosData,
   prog() {
     const p = store.profil;
     const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel]);
@@ -42,7 +46,7 @@ const ctx = {
     const g = store.profil.garde;
     if (cacheTech.garde !== g) cacheTech = { garde: g, map: new Map() };
     if (!cacheTech.map.has(id)) {
-      const t = techniquesData.techniques.find((x) => x.id === id);
+      const t = bibliotheque.techniques.find((x) => x.id === id);
       cacheTech.map.set(id, t ? rendreTechnique(t, g, techniquesData.gardes) : null);
     }
     return cacheTech.map.get(id);

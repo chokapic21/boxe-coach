@@ -7,7 +7,7 @@ import { filtrer } from "../src/domain/bibliotheque.js";
 const lire = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url)));
 const catalogue = lire("videos.json");
 const tech = lire("techniques.json");
-const idsTech = new Set(tech.techniques.map((t) => t.id));
+const idsTech = new Set([...tech.techniques, ...lire("fiches-v5.json").fiches].map((t) => t.id));
 
 test("catalogue : chaque vidéo est complète, datée, liée à une vraie fiche et à un coach prouvé", () => {
   assert.deepEqual(problemesCatalogue(catalogue, idsTech), []);
