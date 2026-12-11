@@ -91,3 +91,16 @@ test("calendrier : aujourd'hui reprend la séance proposée par l'accueil (rattr
   const fait = calendrierMois(2026, 11, { codes, aujourdhui: vendredi, propositionDuJour: { code: "A", rattrapage: true }, logs: { x: { id: "x", termine: true, code: "B", date: "2026-12-11" } } });
   assert.equal(jour(fait, "2026-12-11").prevue, null, "séance déjà faite aujourd'hui : plus de proposition");
 });
+
+// Troisième audit : passage d'une semaine à l'autre.
+import { semaineEcoulee } from "../src/domain/coach.js";
+
+test("semaine écoulée : seulement si elle a commencé et qu'une nouvelle semaine du calendrier a démarré", () => {
+  const log = (id, date, semaine = 1, extra = {}) => ({ id, code: "A", termine: true, date, semaine, ...extra });
+  const logs = { a: log("a", "2026-12-07"), b: log("b", "2026-12-09") };
+  assert.equal(semaineEcoulee({}, 1, new Date(2026, 11, 14)), false, "rien de fait : pas de passage proposé");
+  assert.equal(semaineEcoulee(logs, 1, new Date(2026, 11, 13)), false, "dimanche de la même semaine");
+  assert.equal(semaineEcoulee(logs, 1, new Date(2026, 11, 14)), true, "lundi suivant");
+  assert.equal(semaineEcoulee(logs, 2, new Date(2026, 11, 14)), false, "autre semaine du programme");
+  assert.equal(semaineEcoulee({ a: log("a", "2026-12-07", 1, { semaine_archivee: true }) }, 1, new Date(2026, 11, 14)), false, "semaine refaite : repart de zéro");
+});

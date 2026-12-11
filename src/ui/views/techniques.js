@@ -193,7 +193,7 @@ export const ficheTechnique = {
       ${t.exercices?.length ? html`<details class="replie"><summary>Exercices (${t.exercices.length})</summary>${t.exercices.map((x) => html`<div class="exercice-tech"><b>${x.nom}</b><p>${x.consigne}</p></div>`)}</details>` : ""}
       ${t.niveaux?.length ? html`<section class="bloc niveaux-fiche"><h3>Niveaux</h3>${t.niveaux.map((n, i) => html`<details class="replie" ${i === 0 ? "open" : ""}><summary>${n.nom}${ctx.tech.sources?.[n.origine] ? html` <small class="discret">${ORIGINES[n.origine] ?? ""}</small>` : ""}</summary><ul class="coches">${n.consignes.map((c) => html`<li>${c}</li>`)}</ul></details>`)}</section>` : ""}
       ${t.sans_materiel && !(t.materiel ?? []).every((m) => ctx.store.profil.materiel.includes(m)) ? html`<section class="bloc"><p class="conseil info">${t.sans_materiel}</p></section>` : ""}
-      ${t.securite ? html`<section class="bloc"><p class="conseil alerte">${t.securite}</p></section>` : ""}
+      ${t.securite ? html`<section class="bloc"><p class="conseil alerte">${securite(t, ctx)}</p></section>` : ""}
       ${t.sources?.length ? html`<section class="bloc sources-fiche"><h3>Sources</h3><ul>${t.sources.map((s) => ctx.tech.sources[s]).filter(Boolean).map((s) => html`<li><a href="${s.url}" target="_blank" rel="noopener">${s.titre}</a></li>`)}</ul></section>` : ""}
 `;
   },
@@ -224,3 +224,9 @@ export const ficheTechnique = {
     },
   },
 };
+
+/** Consigne de sécurité adaptée au matériel : sans sac à la maison, celle du sac concerne le club. */
+function securite(t, ctx) {
+  const auClub = /\bsac\b/.test(t.securite) && t.id !== "sac-de-frappe" && !ctx.store.profil.materiel.includes("sac");
+  return auClub ? `Au club : ${t.securite.charAt(0).toLowerCase()}${t.securite.slice(1)}` : t.securite;
+}

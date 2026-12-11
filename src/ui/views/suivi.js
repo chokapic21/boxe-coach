@@ -80,7 +80,7 @@ function progres(ctx) {
     poids.length ? html`<section class="bloc"><h3>Ton poids</h3>
         <p><b>${poids.at(-1).valeur} kg</b> <span class="discret">le ${dateCourte(poids.at(-1).date)}${cat ? ` · ${cat.nom} (${texteLimites(cat)})` : ""}</span></p>
         ${poids.length >= 2 ? courbe([{ valeurs: poids.map((x) => x.valeur), classe: "mesure" }], etiq(poids), { min: Math.floor(Math.min(...poids.map((x) => x.valeur)) - 2), max: Math.ceil(Math.max(...poids.map((x) => x.valeur)) + 2), titre: "Poids", graduations: [] }) : pasAssez(1, "pesée")}
-        <button class="btn lien" data-action="aller" data-route="profil">Mettre à jour mes mensurations</button>
+        <button class="btn lien" data-action="ouvrir-mensurations">Mettre à jour mes mensurations</button>
       </section>` : "",
     montrerTestMois ? html`<section class="bloc test-mois"><h3>Test du mois</h3>
         ${tm.du ? html`<p>${tm.dernier ? `Ton dernier test date de ${tm.jours} jours.` : "Aucun test chiffré pour l'instant."} Un test toutes les 4 semaines montre tes vrais progrès (facultatif, 15 min).</p>
@@ -120,7 +120,7 @@ function progres(ctx) {
 
   // Ce qui reste à compléter, en une seule petite carte plutôt qu'une carte vide par sujet.
   const aFaire = [
-    !poids.length ? html`<li><button class="btn lien" data-action="aller" data-route="profil">Ajouter ta taille et ton poids</button><small class="discret">catégorie et suivi du poids</small></li>` : "",
+    !poids.length ? html`<li><button class="btn lien" data-action="ouvrir-mensurations">Ajouter ta taille et ton poids</button><small class="discret">catégorie et suivi du poids</small></li>` : "",
     !Object.keys(niv).length ? html`<li><button class="btn lien" data-action="aller" data-route="techniques">Noter ta maîtrise dans les fiches</button><small class="discret">« À découvrir », « En cours », « Maîtrisé »</small></li>` : "",
   ].filter(Boolean);
 
@@ -210,6 +210,11 @@ export const suivi = {
       ${vue.onglet === "progres" ? progres(ctx) : historique(ctx)}`;
   },
   actions: {
+    // Les mensurations sont repliées dans le Profil : on y va et on les ouvre.
+    "ouvrir-mensurations"(el, e, ctx) {
+      ctx.aller("profil");
+      setTimeout(() => { const d = document.getElementById("replie-mensurations"); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } }, 60);
+    },
     "onglet-suivi"(el, e, ctx) { vue.onglet = el.dataset.o; ctx.rafraichir(); },
     "filtre-histo"(el, e, ctx) { vue.filtre = el.dataset.t || null; ctx.rafraichir(); },
     "prop-appliquer"(el, e, ctx) {
@@ -270,9 +275,17 @@ const signe = (x, unite = "") => (x == null ? "" : x === 0 ? "=" : `${x > 0 ? "+
 /** Bilan de la semaine ou du mois, comparé à la période précédente. Mesures et ressenti séparés. */
 function blocBilan(ctx) {
   const { store } = ctx, prog = ctx.prog();
-  const per = periodes(vue.periode);
   const donnees = { logs: store.logs, carnet: store.carnet, pratiques: store.pratiques };
-  const a = bilan(donnees, per.courante), b = bilan(donnees, per.precedente);
+  let per = periodes(vue.periode);
+  let a = bilan(donnees, per.courante), b = bilan(donnees, per.precedente);
+  // Début de semaine encore vide : on montre la semaine passée plutôt qu'un « 0 » décourageant.
+  const vide = (x) => !x.mesures.seances && !x.mesures.club;
+  const semainePassee = vue.periode === "semaine" && vide(a) && !vide(b);
+  if (semainePassee) {
+    const il7 = new Date(); il7.setDate(il7.getDate() - 7);
+    per = periodes("semaine", il7);
+    a = bilan(donnees, per.courante); b = bilan(donnees, per.precedente);
+  }
   const ex = statutExercices(store.logs, []);
   const recul = testsEnRecul(seriesTests(store.logs, store.mesures));
   const niv = niveauxMaitrise(store.maitrise);
@@ -292,7 +305,7 @@ function blocBilan(ctx) {
         <button class="${vue.periode === "semaine" ? "active" : ""}" aria-pressed="${vue.periode === "semaine"}" data-action="periode" data-p="semaine">Semaine</button>
         <button class="${vue.periode === "mois" ? "active" : ""}" aria-pressed="${vue.periode === "mois"}" data-action="periode" data-p="mois">Mois</button>
       </div></div>
-    <p class="discret petit">Du ${dateCourte(per.courante.debut)} au ${dateCourte(per.courante.fin).replace(/\.$/, "")}.</p>
+    <p class="discret petit">${semainePassee ? "Semaine dernière (rien de noté cette semaine pour l'instant) : du" : "Du"} ${dateCourte(per.courante.debut)} au ${dateCourte(per.courante.fin).replace(/\.$/, "")}.</p>
     <p class="sous-titre mesures">Mesuré</p>
     <ul class="comparaison">
       ${ligne("Séances", a.mesures.seances, b.mesures.seances)}
@@ -309,7 +322,8 @@ function blocBilan(ctx) {
     ${points.length ? html`<p class="sous-titre">Points à surveiller</p><ul class="points">${points.map((x) => html`<li>${x}</li>`)}</ul>` : ""}
     ${ex.facile.length ? html`<p class="sous-titre">Trop facile</p><ul class="points ok">${ex.facile.map((x) => html`<li>${nomEx(x.id)} : noté ${x.notes.join(" puis ")}/10, nettement sous la cible.</li>`)}</ul>` : ""}
     ${aTravailler.length ? html`<p class="sous-titre">Techniques de la semaine ${store.profil.semaine} pas encore maîtrisées</p>
-      <div class="puces">${aTravailler.map((id) => html`<button class="puce lienne" data-action="aller" data-route="tech-${id}">${ctx.technique(id)?.nom ?? id}${niv[id] ? ` · ${NIVEAUX_MAITRISE[niv[id]].toLowerCase()}` : ""}</button>`)}</div>` : ""}
+      <div class="puces">${aTravailler.slice(0, 3).map((id) => html`<button class="puce lienne" data-action="aller" data-route="tech-${id}">${ctx.technique(id)?.nom ?? id}${niv[id] ? ` · ${NIVEAUX_MAITRISE[niv[id]].toLowerCase()}` : ""}</button>`)}
+        ${aTravailler.length > 3 ? html`<button class="puce lienne" data-action="aller" data-route="techniques">+ ${aTravailler.length - 3} autre${aTravailler.length - 3 > 1 ? "s" : ""}</button>` : ""}</div>` : ""}
   </section>`;
 }
 

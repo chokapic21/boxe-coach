@@ -30,23 +30,25 @@ export const prosListe = {
         <p>${pros.regle_progression}</p>
         <p class="discret petit">Seuls les exercices à source solide sont gardés : citation directe du boxeur ou de son coach, dans un média identifié et daté. Tout est adapté à ta garde et à ton matériel.</p>
       </section>
-      <ul class="liste-tech">${pros.exercices.map((e) => {
+      <ul class="liste-tech">${pros.exercices.map((e, i) => {
         const nb = pratiquesDe(store.pratiques, e.id).length;
         const c = niveauConseille(store.pratiques, e);
         const gaucher = e.boxeurs.some((b) => pros.boxeurs[b].gaucher);
         return html`<li><button data-action="aller" data-route="pro-${e.id}">
-          <span class="tech-num pro">${e.numero}</span>
+          <span class="tech-num pro">${i + 1}</span>
           <span class="txt"><b>${e.nom}</b><small>${nomsBoxeurs(ctx, e)}${gaucher ? " · gaucher comme toi" : ""} · ${CATEGORIES[e.categorie]}</small></span>
           <span class="niv-pro ${e.fiabilite}">${nb ? `Niv. ${c.niveau}/${e.niveaux.length}` : e.niveaux.length > 1 ? `${e.niveaux.length} niveaux` : "1 niveau"}</span>
         </button></li>`;
       })}</ul>
+      <details class="replie"><summary>Comment ces exercices ont été choisis</summary>
       <section class="bloc">
         <h3>Règles des pros déjà appliquées</h3>
-        ${pros.regles.map((r) => html`<div class="regle-pro"><p><b>${r.numero}. ${r.nom}</b> ${fiab(r.fiabilite)}</p><p>${r.texte}</p><p class="discret petit">Dans l'app : ${r.dans_app}</p></div>`)}
+        ${pros.regles.map((r) => html`<div class="regle-pro"><p><b>${r.nom}</b> ${fiab(r.fiabilite)}</p><p>${r.texte}</p><p class="discret petit">Dans l'app : ${r.dans_app}</p></div>`)}
       </section>
       ${pros.retires?.length ? html`<section class="bloc"><h3>Retirés : source pas assez fiable</h3>
         <p class="discret petit">Ces exercices venaient de propos rapportés ou de sources anciennes sans date. Ils restent dans le document d'analyse, mais pas dans l'app.</p>
         <ul class="hypotheses">${pros.retires.map((r) => html`<li>${r.nom}</li>`)}</ul></section>` : ""}
+      </details>
       <p class="discret petit marge">Source : <a href="${pros.source.url}" target="_blank" rel="noopener">${pros.source.titre}</a>. Solide = citation directe du boxeur ou de son coach ; moyenne = propos rapportés ou source ancienne.</p>`;
   },
   actions: {},
@@ -81,18 +83,18 @@ export const proFiche = {
     };
     return html`
       <header class="entete"><div><button class="lien retour" data-action="aller" data-route="pros">‹ Exercices des pros</button>
-        <p class="surtitre">Exercice ${e.numero} · ${CATEGORIES[e.categorie]}</p><h1>${e.nom}</h1></div></header>
+        <p class="surtitre">Exercice ${pros.exercices.indexOf(e) + 1} sur ${pros.exercices.length} · ${CATEGORIES[e.categorie]}</p><h1>${e.nom}</h1></div></header>
       <section class="bloc">
         <div class="puces">${e.boxeurs.map((b) => html`<span class="puce">${pros.boxeurs[b].nom}${pros.boxeurs[b].gaucher ? " · gaucher" : ""}</span>`)} ${fiab(e.fiabilite)}</div>
         <p>${e.origine}</p>
         ${e.reserve ? html`<p class="discret petit">${e.reserve}</p>` : ""}
         ${e.pour_garde && e.pour_garde !== p.garde ? html`<p class="conseil alerte">Exercice pensé pour la fausse garde face à un droitier. Les côtés sont inversés pour ta garde.</p>` : ""}
       </section>
-      <section class="carte-niveau ${conseil.sens}">
-        <p class="etiquette">${hist.length ? "Prochaine fois" : "Pour commencer"}</p>
+      ${hist.length ? html`<section class="carte-niveau ${conseil.sens}">
+        <p class="etiquette">Prochaine fois</p>
         <p class="niveau-gros">Niveau ${conseil.niveau}<small>/${e.niveaux.length}</small></p>
         <p>${conseil.texte}</p>
-      </section>
+      </section>` : ""}
       ${carte(conseil.niveau - 1)}
       ${e.niveaux.length > 1 ? html`<details class="replie"><summary>Voir les autres niveaux</summary>${e.niveaux.map((_, k) => (k + 1 === conseil.niveau ? "" : carte(k)))}</details>` : ""}
       ${e.complement ? html`<section class="bloc"><p class="consigne fort">${e.complement}</p></section>` : ""}
