@@ -157,7 +157,7 @@ function blocMaitrise(ctx, id) {
   const n = m && !m.supprime ? m.niveau : null;
   return html`<section class="bloc maitrise"><h3>Où tu en es</h3>
     <div class="segments trois-crans" role="radiogroup" aria-label="Ta maîtrise de cette technique">${Object.entries(NIVEAUX_MAITRISE).map(([k, nom]) => html`
-      <button role="radio" aria-checked="${n === Number(k)}" class="${n === Number(k) ? "active" : ""}" data-action="maitrise" data-t="${id}" data-n="${k}">${nom}</button>`)}</div>
+      <button role="radio" aria-checked="${String(n === Number(k))}" class="${n === Number(k) ? "active" : ""}" data-action="maitrise" data-t="${id}" data-n="${k}">${nom}</button>`)}</div>
     <p class="discret petit">${n ? `Ton avis du ${new Date(m.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Change-le quand tu progresses.` : "Ton propre avis, à mettre à jour quand tu progresses. Il alimente le tableau de bord."}</p>
   </section>`;
 }

@@ -39,11 +39,14 @@ export function conseilFatigue(fatigue, douleur = false) {
  */
 export function conseils({ logs, profil, aujourdhui }) {
   const out = [];
-  // Une semaine refaite (séances archivées) repart de zéro : ses anciennes notes ne déclenchent plus de conseil.
-  const faites = seancesTerminees(logs).filter((l) => l.code !== "C" && !l.semaine_archivee);
+  // Les deux DERNIÈRES séances, dans l'ordre. Si l'une a été archivée (semaine refaite, nouveau cycle),
+  // l'utilisateur a déjà réagi : pas de conseil tant que deux nouvelles séances n'ont pas été faites.
+  // (Ne pas sauter les archivées : on retomberait sur des notes vieilles d'un mois.)
+  const faites = seancesTerminees(logs).filter((l) => l.code !== "C");
   const deux = faites.slice(-2);
   const ecarts = deux.map(ecartSeance);
-  if (deux.length === 2 && ecarts.every((e) => e != null && e >= 2)) {
+  const archivee = deux.some((l) => l.semaine_archivee);
+  if (archivee) { /* rien */ } else if (deux.length === 2 && ecarts.every((e) => e != null && e >= 2)) {
     out.push({ id: "trop-dur", niveau: "alerte", action: "refaire",
       texte: "Tes deux dernières séances étaient nettement plus dures que prévu. La semaine prochaine, enlève un round et un tour de circuit, ou refais la même semaine." });
   } else if (deux.length === 2 && ecarts.every((e) => e != null && e <= -2)) {

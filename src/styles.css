@@ -256,7 +256,7 @@ details.replie[open]>summary::after{content:"－"}
 .jsem{text-align:center;font-size:11px;color:var(--doux);padding-bottom:2px}
 .jcal{all:unset;box-sizing:border-box;cursor:pointer;min-height:52px;border-radius:10px;background:var(--s2);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:5px 2px;gap:4px}
 .jcal .n{font-size:14px;font-weight:600}
-.jcal.hors{opacity:.35}
+.jcal.hors{background:transparent}.jcal.hors .n{color:var(--doux);font-weight:400}
 .jcal.auj{box-shadow:inset 0 0 0 2px var(--rouge)}
 .jcal.choisi{background:#2b2b33}
 .marques{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}

@@ -127,7 +127,7 @@ function rendre({ garderDefilement = false } = {}) {
 function actionsDe() {
   return {
     aller: (el) => { ctx.aller(el.dataset.route); scrollTo(0, 0); },
-    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { allege: el.dataset.normale ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil }) }),
+    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { allege: el.dataset.normale ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil, logs: store.logs }) }),
     ...(vueActive?.actions ?? {}),
   };
 }

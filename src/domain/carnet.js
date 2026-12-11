@@ -84,9 +84,19 @@ export function raisonAllegement(carnet, aujourdhui = new Date()) {
  * Allègement de la séance du jour : cours de club dur hier ou aujourd'hui, ou semaine refaite
  * parce que les séances étaient trop dures (un round et un tour de circuit en moins, comme prévu par le programme).
  */
-export function allegementDuJour({ carnet, profil = {}, aujourdhui = new Date() }) {
+/** Nombre de jours sans séance à partir duquel la séance de reprise est allégée. */
+export const REPRISE_JOURS = 10;
+
+export function allegementDuJour({ carnet, profil = {}, logs = {}, aujourdhui = new Date() }) {
   const club = raisonAllegement(carnet, aujourdhui);
   if (club) return club;
+  // Reprise après une coupure (vacances, maladie) : la première séance est allégée.
+  const dates = Object.values(logs ?? {}).filter((l) => l.termine && !l.supprime && l.date).map((l) => l.date).sort();
+  const derniere = dates.at(-1);
+  if (derniere && derniere < dateISO(aujourdhui)) {
+    const jours = Math.round((lireDate(dateISO(aujourdhui)) - lireDate(derniere)) / 86400000);
+    if (jours >= REPRISE_JOURS) return { reprise: jours, texte: `Reprise après ${jours} jours sans séance : un round et un tour de circuit en moins pour repartir en douceur.` };
+  }
   if (profil.semaine_allegee && profil.semaine_allegee === profil.semaine) {
     return { semaine: profil.semaine, texte: "Semaine refaite après des séances trop dures : un round et un tour de circuit en moins." };
   }
@@ -125,9 +135,11 @@ export function alleger(seance, raison) {
 }
 
 /** Rappel : un jour de club passé ou aujourd'hui sans note dans le carnet (« pas de club finalement » compte comme traité). */
-export function clubANoter(carnet, joursClub, aujourdhui = new Date(), nomJour) {
+export function clubANoter(carnet, joursClub, aujourdhui = new Date(), nomJour, depuis = null) {
   for (const d of [aujourdhui, ajouterJours(aujourdhui, -1)]) {
     const iso = dateISO(d);
+    // Pas de rappel pour un cours d'avant l'installation de l'app.
+    if (depuis && iso < depuis) continue;
     const traite = Object.values(carnet ?? {}).some((e) => e.date === iso && (!e.supprime || e.absent));
     if (joursClub.includes(nomJour(d)) && !traite) return iso;
   }

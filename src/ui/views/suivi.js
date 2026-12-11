@@ -148,7 +148,7 @@ function progres(ctx) {
 function ligneSeance(l, ctx) {
   const m = noteMoyenne(l), e = ecartSeance(l);
   return html`<details class="histo">
-    <summary><span class="date">${dateCourte(l.date)}</span><span class="txt"><b>S${l.semaine} · Séance ${l.code}</b><small>${l.titre}${m != null ? ` · ${m.toFixed(1)}/10, ${ecartTexte(e)}` : ""}</small></span></summary>
+    <summary><span class="date">${dateCourte(l.date)}</span><span class="txt"><b>S${l.semaine}${(l.cycle ?? 1) > 1 ? ` (cycle ${l.cycle})` : ""} · Séance ${l.code}</b><small>${l.titre}${m != null ? ` · ${m.toFixed(1)}/10, ${ecartTexte(e)}` : ""}</small></span></summary>
     ${l.fatigue_avant ? html`<p class="discret">Fatigue avant : ${l.fatigue_avant}/10${l.douleur ? " · douleur signalée" : ""}</p>` : ""}
     <ul class="histo-blocs">${l.blocs.map((b) => html`<li><span>${b.def ? nomBloc(b.def, ctx) : TYPES_BLOC[b.type]}</span><span class="${b.note != null && b.note - b.cible >= 2 ? "dur" : ""}">${b.note != null ? `${b.note}/10` : "–"} <small class="discret">cible ${b.cible}</small></span></li>`)}</ul>
     ${l.commentaire ? html`<p class="citation">${l.commentaire}</p>` : ""}
