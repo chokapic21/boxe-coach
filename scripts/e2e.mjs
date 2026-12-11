@@ -33,6 +33,10 @@ await page.click('[data-action="fin-bienvenue"]');
 await page.waitForSelector(".carte-jour");
 await shot("02-accueil");
 verifier(await page.locator(".jour.c-club").count() === 2, "2 jours de club dans la semaine");
+verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 0, "premier jour : pas de rappel pour un cours d'avant l'installation");
+// Installée depuis 2 jours : le cours d'hier doit être noté.
+await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("boxe.etat.v1")); const d = new Date(); d.setDate(d.getDate() - 2); e.profil.debut = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; localStorage.setItem("boxe.etat.v1", JSON.stringify(e)); });
+await page.reload(); await page.waitForSelector(".carte-jour");
 verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 1, "accueil : une seule action, noter le cours d'hier");
 await page.click('[data-action="ignorer-club"]');
 await page.waitForTimeout(150);

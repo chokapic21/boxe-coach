@@ -150,3 +150,28 @@ test("12 semaines : après la semaine 8, le cycle 2 reprend en semaine 5 sans se
   assert.equal(semaine, 8);
   assert.ok(etatSemaine(logs, 8).complete, "semaine 8 du cycle 2 finie au bout de 12 semaines");
 });
+
+// --- 6e analyse : conseils périmés au changement de cycle, reprise après une coupure ---
+import { conseils as conseilsCoach } from "../src/domain/coach.js";
+
+test("nouveau cycle : un vieux « trop dur » de la semaine 4 ne revient pas", () => {
+  const log = (id, semaine, date, note, archivee = false) => ({ id, code: "A", semaine, date, termine: true, cree: 0, semaine_archivee: archivee, blocs: [{ type: "technique", note, cible: 5 }] });
+  const logs = {
+    a: log("a", 4, "2027-01-15", 8), b: log("b", 4, "2027-01-17", 8),
+    c: log("c", 8, "2027-02-05", 5, true), d: log("d", 8, "2027-02-07", 5, true),
+  };
+  const ids = conseilsCoach({ logs, profil: { jours_club: [] }, aujourdhui: new Date(2027, 1, 8) }).map((c) => c.id);
+  assert.ok(!ids.includes("trop-dur"), ids.join());
+  // Deux nouvelles séances trop dures dans le cycle 2 : le conseil revient.
+  logs.e = log("e", 5, "2027-02-10", 8); logs.f = log("f", 5, "2027-02-12", 8);
+  assert.ok(conseilsCoach({ logs, profil: { jours_club: [] }, aujourdhui: new Date(2027, 1, 13) }).some((c) => c.id === "trop-dur"));
+});
+
+test("reprise après 10 jours sans séance : la séance est allégée", () => {
+  const logs = { a: { id: "a", code: "A", semaine: 2, date: "2026-12-25", termine: true } };
+  assert.equal(allegementDuJour({ carnet: {}, profil: {}, logs, aujourdhui: new Date(2027, 0, 3) }), null, "9 jours : normal");
+  const r = allegementDuJour({ carnet: {}, profil: {}, logs, aujourdhui: new Date(2027, 0, 8) });
+  assert.equal(r.reprise, 14);
+  assert.match(r.texte, /Reprise après 14 jours/);
+  assert.equal(allegementDuJour({ carnet: {}, profil: {}, logs: {}, aujourdhui: new Date(2027, 0, 8) }), null, "première séance : normale");
+});

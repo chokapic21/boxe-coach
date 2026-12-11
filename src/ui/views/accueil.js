@@ -4,12 +4,15 @@ import { enTete, icone, dateLongue } from "../commun.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
 import { conseils, planDuJour } from "../../domain/coach.js";
 import { etatTestDuMois } from "../../domain/mesures.js";
-import { allegementDuJour } from "../../domain/carnet.js";
+import { allegementDuJour, alleger } from "../../domain/carnet.js";
 import { rappelSauvegarde } from "../../domain/sauvegarde.js";
 import { sauvegarderFichier } from "./profil.js";
 import { propositions, suiteDuProgramme } from "../../domain/progression.js";
 import { clubANoter, entreesDuJour } from "../../domain/carnet.js";
 import { ouvrirNote } from "./carnet.js";
+
+const NOMS_JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const dateLisibleCourte = (iso) => { const [a, m, j] = iso.split("-").map(Number); const d = new Date(a, m - 1, j); return `${NOMS_JOURS[d.getDay()]} ${j}/${m}`; };
 
 // Les rappels de club passent en dernier : ils revenaient 4 jours sur 7 et cachaient le reste.
 const PRIORITE = ["douleur", "trop-dur", "sauvegarde", "trop-facile", "trop-facile-sans-critere", "sparring", "progression", "test-mois", "veille-club", "jour-club"];
@@ -32,8 +35,8 @@ export const accueil = {
     const { es, ecoulee } = plan;
     const faitesParDate = {};
     for (const l of Object.values(store.logs)) if (l.termine && !l.supprime) (faitesParDate[l.date] ??= []).push(l.code);
-    const allege = allegementDuJour({ carnet: store.carnet, profil: p, aujourdhui: auj });
-    const aNoter = clubANoter(store.carnet, p.jours_club, auj, nomJour);
+    const allege = allegementDuJour({ carnet: store.carnet, profil: p, logs: store.logs, aujourdhui: auj });
+    const aNoter = clubANoter(store.carnet, p.jours_club, auj, nomJour, p.debut);
     const dejaFaite = (faitesParDate[isoAuj] ?? []).length > 0;
     const proposition = plan.type === "seance" ? plan : null;
     const seance = proposition ? sem.seances.find((s) => s.code === proposition.code) : null;
@@ -57,7 +60,9 @@ export const accueil = {
       carte = html`<section class="carte-jour">
         <p class="etiquette">Séance en cours</p>
         <h2>Séance ${enCours.code} : ${enCours.titre}</h2>
-        <button class="btn principal large" data-action="aller" data-route="seance">Reprendre</button></section>`;
+        ${enCours.date && enCours.date < isoAuj ? html`<p class="discret">Commencée ${dateLisibleCourte(enCours.date)} et pas terminée.</p>` : ""}
+        <button class="btn principal large" data-action="aller" data-route="seance">Reprendre</button>
+        ${enCours.date && enCours.date < isoAuj ? html`<button class="btn lien" data-action="abandonner-en-cours">L'abandonner et voir la séance du jour</button>` : ""}</section>`;
     } else if (aNoter) {
       carte = html`<section class="carte-jour">
         <p class="etiquette">Club ${aNoter === isoAuj ? "aujourd'hui" : "hier"}</p>
@@ -81,7 +86,7 @@ export const accueil = {
       carte = html`<section class="carte-jour ${active ? "" : "calme"}">
         <p class="etiquette">${prevue ? "Aujourd'hui" : rattrapage ? (ecoulee ? `À rattraper (semaine ${p.semaine})` : "À rattraper cette semaine") : "Jour de repos prévu"}</p>
         <h2>Séance ${seance.code} : ${seance.titre}</h2>
-        ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? Math.round(seance.duree_estimee_min * 0.8) : seance.duree_estimee_min} min environ</p>
+        ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? alleger(seance, allege).duree_estimee_min : seance.duree_estimee_min} min environ</p>
         <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
         ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale</button>` : ""}
         ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt le footing prévu (séance C)</button>` : ""}
@@ -146,6 +151,13 @@ export const accueil = {
       if (suite.nouveauCycle) for (const l of Object.values(ctx.store.logs)) if (l.semaine >= suite.semaine && l.termine && !l.supprime && !l.semaine_archivee) ctx.store.enregistrerLog({ ...l, semaine_archivee: true });
       ctx.store.majProfil({ semaine: suite.semaine, cycle: suite.cycle, semaine_debut: dateISO(), semaine_allegee: null });
       ctx.toast(suite.nouveauCycle ? `Cycle ${suite.cycle}, semaine ${suite.semaine} : c'est parti.` : `Semaine ${suite.semaine} : c'est parti.`);
+      ctx.rafraichir();
+    },
+    async "abandonner-en-cours"(el, e, ctx) {
+      const ok = await ctx.dialogue({ titre: "Abandonner la séance commencée ?", texte: "Elle sera retirée, avec les notes déjà saisies.", ok: "Abandonner", danger: true });
+      if (!ok) return;
+      ctx.store.supprimerLog(ctx.store.profil.seance_en_cours);
+      ctx.store.majProfil({ seance_en_cours: null });
       ctx.rafraichir();
     },
     async "refaire-semaine"(el, e, ctx) {

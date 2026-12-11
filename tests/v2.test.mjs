@@ -150,6 +150,7 @@ test("version allégée : un round, une série, un tour en moins, cible −1, te
 test("rappel de carnet : jour de club sans note aujourd'hui ou hier", () => {
   assert.equal(clubANoter({}, ["mercredi"], jeudi, nomJour), "2026-12-09");
   assert.equal(clubANoter(parId(entree("2026-12-09", 5)), ["mercredi"], jeudi, nomJour), null);
+  assert.equal(clubANoter({}, ["mercredi"], jeudi, nomJour, "2026-12-10"), null, "cours d'avant l'installation : pas de rappel");
   assert.equal(clubANoter({}, ["jeudi", "mercredi"], jeudi, nomJour), "2026-12-10");
   assert.equal(clubANoter({}, ["lundi"], jeudi, nomJour), null);
 });

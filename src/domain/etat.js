@@ -29,6 +29,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   semaine_allegee: null,
   cycle: 1,
   onboarding_fait: false,
+  debut: null,
   maj: 0,
 });
 

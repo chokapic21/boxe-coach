@@ -1,6 +1,6 @@
 import { html } from "../dom.js";
 import { enTete } from "../commun.js";
-import { JOURS } from "../../domain/jours.js";
+import { JOURS, dateISO } from "../../domain/jours.js";
 import { VERSION_ETAT } from "../../domain/etat.js";
 import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouvellePesee, dernierPoids, ecartAllonge, SOURCE_CATEGORIES } from "../../domain/mesures.js";
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
@@ -174,7 +174,7 @@ export const profil = {
           ${copies.map((c) => html`<button class="btn lien" data-action="telecharger-copie" data-nom="${c.nom}">${LIB_COPIE[c.nom] ?? c.nom} (${new Date(c.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) : enregistrer</button>`)}
         </details>` : ""}
       </section>
-      <p class="discret petit marge">Boxe Coach · version 5.5 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.6 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
@@ -224,7 +224,7 @@ export const bienvenue = {
   },
   actions: {
     ...actionsReglages,
-    "fin-bienvenue"(el, e, ctx) { ctx.store.majProfil({ onboarding_fait: true, semaine_debut: ctx.store.profil.semaine_debut ?? null }); ctx.aller("accueil"); },
+    "fin-bienvenue"(el, e, ctx) { ctx.store.majProfil({ onboarding_fait: true, semaine_debut: ctx.store.profil.semaine_debut ?? null, debut: ctx.store.profil.debut ?? dateISO() }); ctx.aller("accueil"); },
   },
 };
 
