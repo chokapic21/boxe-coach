@@ -4,7 +4,8 @@
   "methodes": {
     "oembed+description": "Existence et intégration autorisée vérifiées (oEmbed YouTube) ; contenu vérifié par la description et les chapitres.",
     "oembed+titre": "Existence et intégration autorisée vérifiées (oEmbed YouTube) ; contenu jugé sur le titre et la chaîne (description non lue).",
-    "chapitres": "Passages tirés des chapitres publiés par l'auteur dans la description de la vidéo."
+    "chapitres": "Passages tirés des chapitres publiés par l'auteur dans la description de la vidéo.",
+    "transcription": "Existence et intégration autorisée vérifiées (page YouTube) ; contenu et passages calés sur la transcription de la vidéo, lue dans le navigateur."
   },
   "coachs": {
     "tony-jeffries": {
@@ -34,8 +35,30 @@
       "resume": "Le jab pas à pas : position du corps et des pieds, extension du bras, puis exercices.",
       "verification": {
         "date": "2026-12-11",
-        "methode": "oembed+description"
-      }
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 59,
+          "fin": 113,
+          "titre": "Le jab sur place"
+        },
+        {
+          "debut": 113,
+          "fin": 146,
+          "titre": "Le jab en avançant, pour la puissance"
+        },
+        {
+          "debut": 146,
+          "fin": 210,
+          "titre": "Un jab plus rapide"
+        },
+        {
+          "debut": 40,
+          "fin": 59,
+          "titre": "À quoi sert le jab"
+        }
+      ]
     },
     {
       "id": "jeffries-cross-basics",
@@ -52,8 +75,20 @@
       "resume": "Les bases du direct du bras arrière, dans la même série que le jab.",
       "verification": {
         "date": "2026-12-11",
-        "methode": "oembed+titre"
-      }
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 26,
+          "fin": 103,
+          "titre": "Tourner la hanche, transférer le poids"
+        },
+        {
+          "debut": 103,
+          "fin": 160,
+          "titre": "Les erreurs fréquentes"
+        }
+      ]
     },
     {
       "id": "jeffries-cross-erreurs",
@@ -130,13 +165,35 @@
       "garde_montree": "orthodoxe",
       "niveau": 1,
       "techniques": [
-        "crochet-avant"
+        "crochet-avant",
+        "combo-1-2-3"
       ],
       "resume": "Les bases du crochet, dans la même série que le jab et le direct.",
       "verification": {
         "date": "2026-12-11",
-        "methode": "oembed+titre"
-      }
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 14,
+          "fin": 88,
+          "titre": "Le crochet lancé après le 1-2",
+          "techniques": [
+            "crochet-avant",
+            "combo-1-2-3"
+          ]
+        },
+        {
+          "debut": 88,
+          "fin": 137,
+          "titre": "Pouce en haut et position finale"
+        },
+        {
+          "debut": 137,
+          "fin": 193,
+          "titre": "Les erreurs fréquentes"
+        }
+      ]
     },
     {
       "id": "jeffries-hook-pouce",
@@ -253,8 +310,25 @@
       "resume": "Frapper au corps et réussir à toucher.",
       "verification": {
         "date": "2026-12-11",
-        "methode": "oembed+titre"
-      }
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 98,
+          "fin": 218,
+          "titre": "Placer le coup au corps en changeant d'angle"
+        },
+        {
+          "debut": 49,
+          "fin": 98,
+          "titre": "Où viser au corps"
+        },
+        {
+          "debut": 280,
+          "fin": 365,
+          "titre": "Au corps à corps"
+        }
+      ]
     },
     {
       "id": "hatton-corps",
@@ -271,8 +345,25 @@
       "resume": "Leçon de Ricky Hatton sur le coup au corps, pour débutants (chaîne officielle Sky Sports).",
       "verification": {
         "date": "2026-12-11",
-        "methode": "oembed+titre"
-      }
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 18,
+          "fin": 39,
+          "titre": "Les cibles au corps"
+        },
+        {
+          "debut": 63,
+          "fin": 123,
+          "titre": "Viser la tête d'abord pour ouvrir le corps"
+        },
+        {
+          "debut": 123,
+          "fin": 161,
+          "titre": "Plier les jambes pour la puissance"
+        }
+      ]
     },
     {
       "id": "jeffries-gardes",
@@ -289,8 +380,25 @@
       "resume": "Garde orthodoxe et fausse garde (southpaw) : laquelle choisir et ce qui change.",
       "verification": {
         "date": "2026-12-11",
-        "methode": "oembed+titre"
-      }
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 46,
+          "fin": 87,
+          "titre": "Placer les pieds et les genoux"
+        },
+        {
+          "debut": 87,
+          "fin": 119,
+          "titre": "Les mains et l'écartement des pieds"
+        },
+        {
+          "debut": 22,
+          "fin": 46,
+          "titre": "Garde classique ou fausse garde ?"
+        }
+      ]
     },
     {
       "id": "jeffries-defenses",
@@ -462,8 +570,31 @@
       "resume": "Un exercice de déplacement pour débutants.",
       "verification": {
         "date": "2026-12-11",
-        "methode": "oembed+titre"
-      }
+        "methode": "chapitres"
+      },
+      "passages": [
+        {
+          "debut": 54,
+          "fin": 112,
+          "titre": "Avancer et reculer en frappant",
+          "techniques": [
+            "pas-avant-arriere"
+          ]
+        },
+        {
+          "debut": 112,
+          "fin": 153,
+          "titre": "Avant, arrière et sur les côtés",
+          "techniques": [
+            "pas-lateraux"
+          ]
+        },
+        {
+          "debut": 153,
+          "fin": 207,
+          "titre": "Ajouter des enchaînements"
+        }
+      ]
     },
     {
       "id": "jeffries-sac-debutant",
@@ -525,8 +656,161 @@
       "resume": "Le shadow pour débutants, et pourquoi les boxeurs en font.",
       "verification": {
         "date": "2026-12-11",
-        "methode": "oembed+titre"
-      }
+        "methode": "chapitres"
+      },
+      "passages": [
+        {
+          "debut": 46,
+          "fin": 99,
+          "titre": "La forme avant tout"
+        },
+        {
+          "debut": 99,
+          "fin": 130,
+          "titre": "Déplacements et défense"
+        },
+        {
+          "debut": 130,
+          "fin": 184,
+          "titre": "Feintes et enchaînements"
+        }
+      ]
+    },
+    {
+      "id": "jeffries-crochet-arriere",
+      "youtube": "n-PBmzmeXSI",
+      "titre": "The Basic Boxing Punches Explained | How & Why",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "crochet-arriere"
+      ],
+      "resume": "Les coups de base expliqués ; le passage choisi montre le crochet arrière : il part du visage, les hanches tournent, et l'erreur de baisser la main avant de frapper.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 266,
+          "fin": 328,
+          "titre": "Le crochet arrière"
+        }
+      ]
+    },
+    {
+      "id": "jeffries-boxer-4-minutes",
+      "youtube": "jhcIjFgz2bI",
+      "titre": "How to Box in 4 Minutes | Boxing Training for Beginners",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 1,
+      "techniques": [
+        "combo-1-2-3",
+        "combo-1-2-3-2",
+        "combo-1-2-esquive-2",
+        "combo-2-3-2"
+      ],
+      "resume": "Leçon express pour débutant : le 1-2, puis on ajoute le crochet, le direct, l'esquive et le contre.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 133,
+          "fin": 156,
+          "titre": "Le 1-2-crochet",
+          "techniques": [
+            "combo-1-2-3"
+          ]
+        },
+        {
+          "debut": 156,
+          "fin": 170,
+          "titre": "Le 1-2-crochet-direct",
+          "techniques": [
+            "combo-1-2-3-2"
+          ]
+        },
+        {
+          "debut": 170,
+          "fin": 211,
+          "titre": "1-2, esquive, direct",
+          "techniques": [
+            "combo-1-2-esquive-2"
+          ]
+        },
+        {
+          "debut": 211,
+          "fin": 231,
+          "titre": "Après l'esquive : direct-crochet-direct",
+          "techniques": [
+            "combo-2-3-2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jeffries-4-combinaisons",
+      "youtube": "lfNuwnRcVDg",
+      "titre": "4 Realistic Boxing Combinations you Should Master",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 2,
+      "techniques": [
+        "combo-1-1-2",
+        "combo-1-1"
+      ],
+      "resume": "Le double jab-direct (1-1-2) suivi d'un pas en arrière puis d'un direct en revenant : le jab sert à trouver la distance.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 0,
+          "fin": 58,
+          "titre": "Le 1-1-2, puis pas en arrière et direct"
+        }
+      ]
+    },
+    {
+      "id": "jeffries-jab-corps",
+      "youtube": "Xy54UGeUDyM",
+      "titre": "Master the Jab to the Body",
+      "chaine": "Tony Jeffries",
+      "coach": "tony-jeffries",
+      "langue": "en",
+      "garde_montree": "orthodoxe",
+      "niveau": 2,
+      "techniques": [
+        "combo-1-corps-1"
+      ],
+      "resume": "Le jab au corps : quand le lancer sans s'exposer, et comment alterner tête et corps pour tromper l'adversaire.",
+      "verification": {
+        "date": "2026-12-11",
+        "methode": "transcription"
+      },
+      "passages": [
+        {
+          "debut": 109,
+          "fin": 153,
+          "titre": "Alterner jab à la tête et jab au corps"
+        },
+        {
+          "debut": 42,
+          "fin": 109,
+          "titre": "Quand lancer le jab au corps"
+        }
+      ]
     }
   ]
 }
