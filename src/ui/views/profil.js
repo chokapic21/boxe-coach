@@ -5,20 +5,28 @@ import { VERSION_ETAT } from "../../domain/etat.js";
 import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouvellePesee, dernierPoids, ecartAllonge, SOURCE_CATEGORIES } from "../../domain/mesures.js";
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
 
-const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration" };
+const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration", illisible: "Données illisibles mises de côté" };
 
-/** Propose le fichier : partage (iPhone : « Enregistrer dans Fichiers ») si possible, sinon téléchargement. */
+/** Propose le fichier : partage (iPhone : « Enregistrer dans Fichiers ») si possible, sinon téléchargement. Renvoie false si annulé. */
 async function proposerFichier(f, ctx) {
   const fichier = typeof File === "function" ? new File([f.texte], f.nom, { type: f.type }) : null;
   if (fichier && navigator.canShare?.({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier], title: f.nom }); ctx.toast("Sauvegarde prête."); return; }
-    catch (err) { if (err?.name === "AbortError") return; }
+    try { await navigator.share({ files: [fichier], title: f.nom }); ctx.toast("Sauvegarde prête."); return true; }
+    catch (err) { if (err?.name === "AbortError") return false; }
   }
   const url = URL.createObjectURL(new Blob([f.texte], { type: f.type }));
   const a = Object.assign(document.createElement("a"), { href: url, download: f.nom });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   ctx.toast("Fichier de sauvegarde enregistré.");
+  return true;
+}
+
+/** Enregistre un fichier de sauvegarde de l'état actuel et retient la date (pour le rappel mensuel). */
+export async function sauvegarderFichier(ctx) {
+  const ok = await proposerFichier(fichierSauvegarde(ctx.store.etat), ctx);
+  if (ok) ctx.store.majProfil({ derniere_sauvegarde: new Date().toISOString() });
+  return ok;
 }
 
 /** Restaure après confirmation. Ne remplace jamais : fusionne, et garde une copie de l'avant. */
@@ -61,12 +69,12 @@ export function blocMensurations(ctx) {
 
 const majCategorie = (ctx) => { const el = document.getElementById("texte-categorie"); if (el) el.textContent = texteCategorie(ctx); };
 
-/** Formulaire commun au profil et à l'accueil du premier lancement. */
+/** Formulaire commun au profil et à l'accueil du premier lancement (garde, jours, matériel). Les mensurations sont à part : facultatives, elles ne sont pas demandées au premier lancement. */
 export function formulaireReglages(ctx) {
   const p = ctx.store.profil, prog = ctx.prog();
+  const interrupteur = (m) => html`<label class="interrupteur"><input type="checkbox" data-action="materiel" data-m="${m.id}" ${p.materiel.includes(m.id) ? "checked" : ""}><span>${m.nom}</span></label>`;
   const jour = (j, cle) => html`<button class="jour-choix ${p[cle].includes(j) ? "actif" : ""}" aria-pressed="${p[cle].includes(j)}" data-action="basculer-jour" data-cle="${cle}" data-j="${j}">${j.slice(0, 3)}</button>`;
   return html`
-    ${blocMensurations(ctx)}
     <section class="bloc">
       <h3>Ta garde</h3>
       <div class="choix-garde">${Object.entries(ctx.tech.gardes).map(([id, g]) => html`
@@ -84,8 +92,12 @@ export function formulaireReglages(ctx) {
     </section>
     <section class="bloc">
       <h3>Ton matériel</h3>
-      <div class="materiel">${[...prog.materiel_possible, ...ctx.pros.materiel_extra].map((m) => html`<label class="interrupteur"><input type="checkbox" data-action="materiel" data-m="${m.id}" ${p.materiel.includes(m.id) ? "checked" : ""}><span>${m.nom}</span></label>`)}</div>
-      <p class="discret petit">Sans sac, les rounds de sac deviennent du shadow. Sans corde, la corde est simulée. Élastique, balles et médecine-ball servent à certains exercices des pros.</p>
+      <div class="materiel">${prog.materiel_possible.map(interrupteur)}</div>
+      <p class="discret petit">Sans sac, les rounds de sac deviennent du shadow. Sans corde, la corde est simulée.</p>
+      <details class="replie"><summary>Petit matériel en plus (facultatif)</summary>
+        <div class="materiel">${ctx.pros.materiel_extra.map(interrupteur)}</div>
+        <p class="discret petit">Élastique, balles et médecine-ball servent à certains exercices des pros.</p>
+      </details>
     </section>`;
 }
 
@@ -125,7 +137,7 @@ export const actionsReglages = {
 export const profil = {
   rendre(ctx) {
     const p = ctx.store.profil;
-    const copies = ["avant-restauration", ...Array.from({ length: VERSION_ETAT - 1 }, (_, i) => `avant-v${i + 2}`)].map((n) => ctx.store.copie(n)).filter((c) => c?.etat);
+    const copies = ["avant-restauration", "illisible", ...Array.from({ length: VERSION_ETAT - 1 }, (_, i) => `avant-v${i + 2}`)].map((n) => ctx.store.copie(n)).filter((c) => c?.etat);
     const sync = { local: "Données enregistrées sur cet appareil.", sync: "Synchronisation en cours…", ok: "Données enregistrées sur cet appareil et dans ton compte Claude.", erreur: "Données enregistrées sur cet appareil. La copie dans ton compte n'a pas pu se faire." }[ctx.store.statutSync];
     return html`
       ${enTete("Profil", "Réglages du coach")}
@@ -135,6 +147,7 @@ export const profil = {
           <select data-action="semaine">${Array.from({ length: 8 }, (_, i) => html`<option value="${i + 1}" ${p.semaine === i + 1 ? "selected" : ""}>Semaine ${i + 1} : ${ctx.brut.semaines[i].titre}</option>`)}</select></label>
       </section>
       ${formulaireReglages(ctx)}
+      ${blocMensurations(ctx)}
       ${installation()}
       <details class="replie"><summary>Hypothèses à confirmer</summary>
         <ul class="hypotheses">${ctx.brut.hypotheses.filter((h) => h.a_confirmer).map((h) => html`<li>${h.texte}</li>`)}</ul>
@@ -142,7 +155,7 @@ export const profil = {
       </details>
       <section class="bloc sauvegarde">
         <h3>Sauvegarde</h3>
-        <p class="discret">${sync}</p>
+        <p class="discret">${sync} ${p.derniere_sauvegarde ? `Dernier fichier de sauvegarde : le ${new Date(p.derniere_sauvegarde).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : "Aucun fichier de sauvegarde pour l'instant."}</p>
         <p class="discret petit">Garde de temps en temps un fichier de sauvegarde (dans Fichiers ou iCloud) : si tu changes de téléphone ou effaces les données du navigateur, tu pourras tout retrouver.</p>
         <div class="rangee">
           <button class="btn secondaire" data-action="enregistrer-fichier">Enregistrer un fichier</button>
@@ -163,7 +176,7 @@ export const profil = {
           ${copies.map((c) => html`<button class="btn lien" data-action="telecharger-copie" data-nom="${c.nom}">${LIB_COPIE[c.nom] ?? c.nom} (${new Date(c.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) : enregistrer</button>`)}
         </details>` : ""}
       </section>
-      <p class="discret petit marge">Boxe Coach · version 5 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.1 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
@@ -171,7 +184,7 @@ export const profil = {
     semaine(el, e, ctx) { ctx.store.majProfil({ semaine: Number(el.value) }); ctx.toast(`Semaine ${el.value} sélectionnée.`); },
     async exporter(el, e, ctx) {
       const texte = JSON.stringify(ctx.store.etat);
-      try { await navigator.clipboard.writeText(texte); ctx.toast("Sauvegarde copiée. Colle-la dans tes notes pour la garder."); }
+      try { await navigator.clipboard.writeText(texte); ctx.store.majProfil({ derniere_sauvegarde: new Date().toISOString() }); ctx.toast("Sauvegarde copiée. Colle-la dans tes notes pour la garder."); }
       catch {
         document.getElementById("zone-import").hidden = false;
         const t = document.getElementById("texte-import");
@@ -181,7 +194,7 @@ export const profil = {
     },
     "montrer-import"() { document.getElementById("zone-import").hidden = false; },
     async importer(el, e, ctx) { await restaurer(document.getElementById("texte-import").value, ctx); },
-    async "enregistrer-fichier"(el, e, ctx) { await proposerFichier(fichierSauvegarde(ctx.store.etat), ctx); },
+    async "enregistrer-fichier"(el, e, ctx) { if (await sauvegarderFichier(ctx)) ctx.rafraichir(); },
     async "ouvrir-fichier"(el, e, ctx) {
       const f = el.files?.[0];
       el.value = "";
@@ -204,7 +217,7 @@ export const bienvenue = {
       <section class="bienvenue">
         <p class="surtitre">Boxe anglaise · coach personnel</p>
         <h1>Quelques réglages, et on commence.</h1>
-        <p>Ton programme de 8 semaines se cale autour de ton club et de ton matériel. Tu pourras tout changer plus tard dans le profil.</p>
+        <p>Ta garde, tes jours et ton matériel : ton programme de 8 semaines se cale dessus. Tout se change plus tard dans le profil.</p>
       </section>
       ${formulaireReglages(ctx)}
       <section class="bloc"><button class="btn principal large" data-action="fin-bienvenue">C'est parti</button>

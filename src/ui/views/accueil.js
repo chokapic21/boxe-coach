@@ -2,12 +2,14 @@
 import { html } from "../dom.js";
 import { enTete, icone, dateLongue } from "../commun.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
-import { conseils, etatSemaine } from "../../domain/coach.js";
+import { conseils, etatSemaine, seanceProposee } from "../../domain/coach.js";
+import { rappelSauvegarde } from "../../domain/sauvegarde.js";
+import { sauvegarderFichier } from "./profil.js";
 import { propositions } from "../../domain/progression.js";
 import { raisonAllegement, clubANoter, entreesDuJour } from "../../domain/carnet.js";
 import { ouvrirNote } from "./carnet.js";
 
-const PRIORITE = ["douleur", "trop-dur", "trop-facile", "trop-facile-sans-critere", "sparring", "veille-club", "jour-club", "progression"];
+const PRIORITE = ["douleur", "trop-dur", "sauvegarde", "trop-facile", "trop-facile-sans-critere", "sparring", "veille-club", "jour-club", "progression"];
 
 /** Le conseil le plus important du moment (un seul). */
 export function conseilPrincipal(liste) {
@@ -28,7 +30,7 @@ export const accueil = {
     for (const l of Object.values(store.logs)) if (l.termine && !l.supprime) (faitesParDate[l.date] ??= []).push(l.code);
     const allege = raisonAllegement(store.carnet, auj);
     const aNoter = clubANoter(store.carnet, p.jours_club, auj, nomJour);
-    const prochaine = ["A", "B", "C"].includes(codeJour) && !es[codeJour] ? codeJour : !es.A ? "A" : !es.B ? "B" : null;
+    const prochaine = seanceProposee(codeJour, es);
     const seance = prochaine ? sem.seances.find((s) => s.code === prochaine) : null;
     const dejaFaite = (faitesParDate[isoAuj] ?? []).length > 0;
 
@@ -48,12 +50,17 @@ export const accueil = {
         <button class="btn lien" data-action="ignorer-club" data-date="${aNoter}">Pas de club finalement</button></section>`;
     } else if (seance && !dejaFaite && codeJour !== "club") {
       const prevue = codeJour === prochaine;
-      carte = html`<section class="carte-jour ${prevue ? "" : "calme"}">
-        <p class="etiquette">${prevue ? "Aujourd'hui" : "Jour de repos prévu"}</p>
+      // Jour du footing (C) alors que A ou B manque : on rattrape d'abord la boxe, le footing reste possible.
+      const rattrapage = !prevue && codeJour === "C";
+      const footing = rattrapage && !es.C ? sem.seances.find((s) => s.code === "C") : null;
+      const active = prevue || rattrapage;
+      carte = html`<section class="carte-jour ${active ? "" : "calme"}">
+        <p class="etiquette">${prevue ? "Aujourd'hui" : rattrapage ? "À faire en priorité cette semaine" : "Jour de repos prévu"}</p>
         <h2>Séance ${seance.code} : ${seance.titre}</h2>
         ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? Math.round(seance.duree_estimee_min * 0.8) : seance.duree_estimee_min} min environ</p>
-        <button class="btn ${prevue ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${prevue ? "Commencer" : "La faire quand même"}</button>
-        ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale</button>` : ""}</section>`;
+        <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
+        ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale</button>` : ""}
+        ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt le footing prévu (séance C)</button>` : ""}</section>`;
     } else {
       const titre = dejaFaite ? "Séance faite. Bravo." : codeJour === "club" ? "Entraînement au club" : "Repos";
       carte = html`<section class="carte-jour calme">
@@ -66,6 +73,8 @@ export const accueil = {
     if (entreesDuJour(store.carnet, isoAuj).some((e) => e.travaux.includes("sparring"))) liste.push({ id: "sparring", niveau: "alerte", texte: "Sparring aujourd'hui : pas de renforcement lourd (règle de Crawford)." });
     const props = propositions({ logs: store.logs, carnet: store.carnet, profil: p, aujourdhui: auj }).filter((x) => x.sens !== "tenir");
     if (props.length) liste.push({ id: "progression", niveau: "info", route: "suivi", texte: `Ton coach de progression a ${props.length > 1 ? `${props.length} ajustements` : "un ajustement"} à te proposer, d'après tes notes.` });
+    const rappel = rappelSauvegarde(store.etat, auj);
+    if (rappel) liste.push({ id: "sauvegarde", niveau: "info", action: "sauvegarder", bouton: "Sauvegarder", texte: rappel.jours == null ? "Tes séances ne sont enregistrées que sur ce téléphone. Garde une sauvegarde dans Fichiers ou iCloud : 10 secondes, et rien ne se perd." : `Ta dernière sauvegarde date de ${rappel.jours} jours. Pense à en garder une nouvelle dans Fichiers ou iCloud.` });
     const conseil = conseilPrincipal(liste.filter((c) => !(enCours && c.id === "veille-club")));
     const lundi = lundiDe(auj);
 
@@ -91,9 +100,10 @@ export const accueil = {
         <div class="rangee">${p.semaine < 8 ? html`<button class="btn principal" data-action="semaine-suivante">Semaine ${p.semaine + 1}</button>` : ""}
           <button class="btn secondaire" data-action="refaire-semaine">Refaire</button></div>
       </section>` : ""}
-      ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}${conseil.route ? html` <button class="btn lien" data-action="aller" data-route="${conseil.route}">Voir</button>` : ""}</p>` : ""}`;
+      ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}${conseil.route ? html` <button class="btn lien" data-action="aller" data-route="${conseil.route}">Voir</button>` : ""}${conseil.action ? html` <button class="btn lien" data-action="${conseil.action}">${conseil.bouton}</button>` : ""}</p>` : ""}`;
   },
   actions: {
+    async sauvegarder(el, e, ctx) { if (await sauvegarderFichier(ctx)) ctx.rafraichir(); },
     "noter-club"(el, e, ctx) { ouvrirNote(ctx, { date: el.dataset.date }); },
     "ignorer-club"(el, e, ctx) {
       ctx.store.enregistrerClub({ id: `c-absent-${el.dataset.date}`, date: el.dataset.date, absent: true, supprime: true, travaux: [], combos: [], cree: Date.now() });

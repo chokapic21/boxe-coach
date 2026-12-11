@@ -1,0 +1,74 @@
+// Corrections de l'audit extérieur (11 déc.) : bonne séance proposée, rappel de sauvegarde, données illisibles gardées.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { seanceProposee } from "../src/domain/coach.js";
+import { rappelSauvegarde, RAPPEL_JOURS } from "../src/domain/sauvegarde.js";
+import { etatVide } from "../src/domain/etat.js";
+import { stockageLocal, Store, CLE_LOCALE, PREFIXE_COPIE } from "../src/store/store.js";
+
+const es = (A = false, B = false, C = false) => ({ A, B, C });
+
+test("jour du footing (C) sans A ni B : on propose A, pas le footing", () => {
+  assert.equal(seanceProposee("C", es()), "A");
+  assert.equal(seanceProposee("C", es(true)), "B");
+  assert.equal(seanceProposee("C", es(true, true)), "C");
+  assert.equal(seanceProposee("C", es(true, true, true)), null);
+});
+
+test("jours A et B : la séance du jour d'abord, sinon celle qui manque", () => {
+  assert.equal(seanceProposee("A", es()), "A");
+  assert.equal(seanceProposee("B", es()), "B");
+  assert.equal(seanceProposee("B", es(false, true)), "A");
+  assert.equal(seanceProposee(undefined, es(true)), "B");
+  assert.equal(seanceProposee("club", es(true, true)), null);
+  assert.equal(seanceProposee(undefined, es(true, true)), null, "un jour de repos ne propose jamais le footing");
+});
+
+function etatAvec(n, derniere = null) {
+  const e = etatVide();
+  for (let i = 0; i < n; i++) e.logs[`s${i}`] = { id: `s${i}`, termine: true, code: "A", date: "2026-12-01" };
+  e.profil.derniere_sauvegarde = derniere;
+  return e;
+}
+
+test("rappel de sauvegarde : pas pour une app vide, oui dès 3 éléments sans sauvegarde", () => {
+  const now = new Date("2026-12-11T12:00:00Z");
+  assert.equal(rappelSauvegarde(etatAvec(0), now), null);
+  assert.equal(rappelSauvegarde(etatAvec(2), now), null);
+  assert.deepEqual(rappelSauvegarde(etatAvec(3), now), { jours: null });
+});
+
+test("rappel de sauvegarde : une fois par mois", () => {
+  const now = new Date("2026-12-11T12:00:00Z");
+  const il = (j) => new Date(now.getTime() - j * 86400000).toISOString();
+  assert.equal(rappelSauvegarde(etatAvec(5, il(RAPPEL_JOURS - 1)), now), null);
+  assert.deepEqual(rappelSauvegarde(etatAvec(5, il(RAPPEL_JOURS)), now), { jours: RAPPEL_JOURS });
+  assert.deepEqual(rappelSauvegarde(etatAvec(5, "pas une date"), now), { jours: null });
+});
+
+function faux() {
+  const m = new Map();
+  return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+}
+
+test("données illisibles : mises de côté avant de repartir de zéro, jamais écrasées ensuite", () => {
+  const ls = faux();
+  ls.setItem(CLE_LOCALE, "{abîmé");
+  const store = new Store({ local: stockageLocal(ls) });
+  assert.equal(store.profil.onboarding_fait, false);
+  const copie = JSON.parse(ls.getItem(PREFIXE_COPIE + "illisible"));
+  assert.equal(copie.etat.brut, "{abîmé");
+  assert.ok(store.copie("illisible")?.etat, "proposée dans les copies de sécurité");
+  store.majProfil({ prenom: "A" });
+  ls.setItem(CLE_LOCALE, "{encore abîmé");
+  new Store({ local: stockageLocal(ls) });
+  assert.equal(JSON.parse(ls.getItem(PREFIXE_COPIE + "illisible")).etat.brut, "{abîmé", "la première copie est gardée");
+});
+
+test("écriture refusée : l'app est prévenue", () => {
+  let appels = 0;
+  const ls = { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); } };
+  const store = new Store({ local: stockageLocal(ls), surEchecEcriture: () => appels++ });
+  store.majProfil({ prenom: "B" });
+  assert.equal(appels, 1);
+});

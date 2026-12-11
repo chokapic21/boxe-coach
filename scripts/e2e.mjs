@@ -22,6 +22,7 @@ await page.goto(url);
 await page.waitForSelector(".bienvenue");
 await shot("01-bienvenue");
 verifier(await page.locator(".option.active", { hasText: "Fausse garde" }).count() === 1, "fausse garde par défaut");
+verifier(await page.locator(".bienvenue ~ .mensurations, #vue .mensurations").count() === 0, "premier lancement : pas de taille ni de poids demandés");
 // Club hier et dans 2 jours : aujourd'hui n'est jamais un jour de club, hier doit être noté.
 const NOMS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 const nomDe = (decalage) => { const d = new Date(); d.setDate(d.getDate() + decalage); return NOMS[(d.getDay() + 6) % 7]; };
@@ -38,6 +39,11 @@ await page.waitForTimeout(150);
 verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 0, "« pas de club finalement » retire le rappel");
 verifier(await page.locator(".conseil").count() <= 1, "un seul conseil à la fois");
 await shot("02b-accueil-simple");
+await page.click('#onglets [data-route="suivi"]');
+await page.waitForSelector(".bilan");
+verifier(await page.locator(".coach-prog, .famille, .test-mois").count() === 0, "Progrès d'un débutant : aucune carte vide");
+verifier(await page.locator("#vue > section.bloc").count() <= 3, "Progrès d'un débutant : 3 cartes au plus");
+await shot("02c-progres-debutant");
 
 verifier(await page.locator("#onglets button").count() === 3, "trois onglets : Aujourd'hui, Apprendre, Progrès");
 await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="programme"]');
