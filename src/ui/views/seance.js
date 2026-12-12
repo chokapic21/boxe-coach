@@ -70,7 +70,8 @@ function rendreBloc(ctx, l, b) {
   const echelle = Object.fromEntries(prog.echelle_difficulte.map((e) => [e.note, e]));
   const d = b.def;
   const ch = chronoPourBloc(d);
-  const pe = b.exercice_id ? progressionExercice(ctx.store.logs, b.exercice_id) : null;
+  // Échauffement, retour au calme, test : on ne cherche pas à « monter d'un cran ».
+  const pe = b.exercice_id && !["echauffement", "retour_calme", "test"].includes(d.type) ? progressionExercice(ctx.store.logs, b.exercice_id) : null;
   const techs = (d.technique_ids ?? []).map((id) => ctx.technique(id)).filter(Boolean);
   const ex = d.exercice_id ? prog.exercicesParId[d.exercice_id] : null;
   return html`<article class="exo etape ${b.note != null ? "note" : ""}" id="bloc-${b.index}">

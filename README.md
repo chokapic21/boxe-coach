@@ -111,4 +111,5 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Fatigue notée 7/10 ou plus avant la séance : boutons « Faire la séance C (mobilité) à la place » et « Décaler à demain » (douleur : « Arrêter pour aujourd'hui »).
 - Commencer une séance d'une semaine plus loin (onglet Les 8 semaines) demande de passer dans cette semaine ; sinon elle ne comptait nulle part.
 - Se placer dans une semaine (programme ou profil) demande confirmation, et les séances déjà faites dans cette semaine passent dans l'historique : revenir en semaine 1 après une pause ne la montre plus aussitôt « terminée » (`seancesAArchiver`).
+- Plus de conseil « monter d'un cran » sur l'échauffement, le retour au calme et les tests.
 - Tests : `tests/vraie-vie.test.mjs`.
