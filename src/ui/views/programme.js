@@ -46,6 +46,7 @@ function calendrier(ctx) {
         })}
       </div>
       <p class="legende"><span><i class="m fait">A</i> faite</span><span><i class="m prevu">A</i> prévue</span><span><i class="m club"></i> club</span><span><i class="m pro"></i> exercice pro</span></p>
+      <p class="legende">A = technique · B = physique et cardio · C = footing et mobilité</p>
       <p class="discret petit">Ce mois-ci : ${r.seances} séance${r.seances > 1 ? "s" : ""}, ${r.club} cours de club, ${r.jours} jour${r.jours > 1 ? "s" : ""} actif${r.jours > 1 ? "s" : ""}.</p>
     </section>
     ${j ? detailJour(ctx, j, sem) : ""}`;

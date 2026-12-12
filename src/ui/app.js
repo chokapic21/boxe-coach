@@ -12,6 +12,7 @@ import { rendreTechnique } from "../domain/garde.js";
 import { reserveAppels } from "../domain/annonces.js";
 import { combosDuClub, allegementDuJour } from "../domain/carnet.js";
 import { carnet, noteClub } from "./views/carnet.js";
+import { tuto } from "./views/tuto.js";
 import { prosListe, proFiche } from "./views/pros.js";
 import { html, deleguer } from "./dom.js";
 import { icone } from "./commun.js";
@@ -23,10 +24,10 @@ import { techniques, ficheTechnique } from "./views/techniques.js";
 import { suivi, testMois } from "./views/suivi.js";
 import { profil, bienvenue } from "./views/profil.js";
 
-const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe, "test-mois": testMois };
+const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe, "test-mois": testMois, tuto };
 // Trois espaces (choix du 11 déc.) : Aujourd'hui (séance, chrono, programme), Apprendre (techniques, pros), Progrès (suivi, carnet du club).
 const ONGLETS = [["accueil", "Aujourd'hui", "gant"], ["techniques", "Apprendre", "techniques"], ["suivi", "Progrès", "suivi"]];
-const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi" };
+const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi", tuto: "accueil" };
 
 // Écriture refusée par le téléphone : on le dit une fois par lancement, sans bloquer l'app.
 let echecSignale = false;
@@ -119,7 +120,10 @@ function rendre({ garderDefilement = false } = {}) {
   }
   vue.monter?.(ctx, r.param);
   const onglet = r.nom === "fiche" || r.nom === "pro" ? "techniques" : ONGLET_DE[r.nom] ?? r.nom;
-  document.getElementById("onglets").hidden = r.nom === "bienvenue";
+  // Pendant une séance (et à l'accueil du premier lancement), pas d'onglets : l'écran ne montre que l'exercice.
+  const sansOnglets = ["bienvenue", "seance", "tuto"].includes(r.nom);
+  document.getElementById("onglets").hidden = sansOnglets;
+  document.body.classList.toggle("sans-onglets", sansOnglets);
   document.querySelectorAll("#onglets button").forEach((b) => b.setAttribute("aria-current", b.dataset.route === onglet ? "page" : "false"));
   if (garderDefilement) scrollTo(0, y);
 }

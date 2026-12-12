@@ -89,8 +89,8 @@ function rendreBloc(ctx, l, b) {
     })}</div>` : ""}
     ${ch ? html`<button class="btn principal large" data-action="chrono-bloc" data-i="${b.index}">⏱ Lancer le chrono</button>` : ""}
     <div class="noter">
-      <p>C'était dur ? <span class="discret">(cible ${b.cible}/10)</span>${b.note ? html` <b>${b.note}/10 · ${echelle[b.note].libelle}</b>` : ""}</p>
-      ${noteur({ action: "note", valeur: b.note, attrs: `data-i="${b.index}"` })}
+      <p>C'était dur ? <span class="discret">Vise environ ${b.cible}/10</span>${b.note ? html` <b>${b.note}/10 · ${echelle[b.note].libelle}</b>` : ""}</p>
+      ${noteur({ action: "note", valeur: b.note, attrs: `data-i="${b.index}"`, echelle: true })}
       ${pe ? html`<p class="progression ${pe.sens}">${pe.texte}</p>` : ""}
     </div>
   </article>`;

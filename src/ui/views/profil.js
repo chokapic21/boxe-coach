@@ -175,7 +175,8 @@ export const profil = {
           ${copies.map((c) => html`<button class="btn lien" data-action="telecharger-copie" data-nom="${c.nom}">${LIB_COPIE[c.nom] ?? c.nom} (${new Date(c.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) : enregistrer</button>`)}
         </details>` : ""}
       </section>
-      <p class="discret petit marge">Boxe Coach · version 5.7 · ${ctx.brut.avertissement}</p>`;
+      <button class="btn secondaire large" data-action="aller" data-route="tuto">Comment ça marche</button>
+      <p class="discret petit marge">Boxe Coach · version 5.8 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
@@ -232,7 +233,7 @@ export const bienvenue = {
   },
   actions: {
     ...actionsReglages,
-    "fin-bienvenue"(el, e, ctx) { ctx.store.majProfil({ onboarding_fait: true, semaine_debut: ctx.store.profil.semaine_debut ?? null, debut: ctx.store.profil.debut ?? dateISO() }); ctx.aller("accueil"); },
+    "fin-bienvenue"(el, e, ctx) { ctx.store.majProfil({ onboarding_fait: true, semaine_debut: ctx.store.profil.semaine_debut ?? null, debut: ctx.store.profil.debut ?? dateISO() }); ctx.aller(ctx.store.profil.tuto_vu ? "accueil" : "tuto"); },
   },
 };
 

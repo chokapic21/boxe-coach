@@ -61,13 +61,14 @@ function progres(ctx) {
   const aTests = Object.keys(tests).length > 0;
   const montrerTestMois = Boolean(tm.dernier) || st.total > 0;
 
-  const mesures = [
-    actif ? html`<section class="tuiles trois">
+  // En haut, 3 chiffres ; le détail est rangé dans 2 rubriques repliées (l'écran faisait 4 écrans de long).
+  const tuiles = actif ? html`<section class="tuiles trois">
         <div class="tuile"><b>${st.total}</b><span>${st.total > 1 ? "séances" : "séance"}</span></div>
         <div class="tuile"><b>${sa.club.cours}</b><span>${sa.club.cours > 1 ? "cours de club" : "cours de club"}</span></div>
         <div class="tuile"><b>${sa.serie}</b><span>${sa.serie > 1 ? "semaines" : "semaine"} d'affilée</span></div>
-      </section>
-      <section class="bloc">
+      </section>` : "";
+  const mesures = [
+    actif ? html`<section class="bloc">
         <h3>Entraînements par semaine</h3>
         <p class="legende"><span><i class="m carre seance"></i> séances</span><span><i class="m carre club"></i> club</span></p>
         <div class="volume" role="img" aria-label="Séances et cours de club des 8 dernières semaines">${sa.semaines.map((w, i) => html`
@@ -82,7 +83,7 @@ function progres(ctx) {
         ${poids.length >= 2 ? courbe([{ valeurs: poids.map((x) => x.valeur), classe: "mesure" }], etiq(poids), { min: Math.floor(Math.min(...poids.map((x) => x.valeur)) - 2), max: Math.ceil(Math.max(...poids.map((x) => x.valeur)) + 2), titre: "Poids", graduations: [] }) : pasAssez(1, "pesée")}
         <button class="btn lien" data-action="ouvrir-mensurations">Mettre à jour mes mensurations</button>
       </section>` : "",
-    montrerTestMois ? html`<section class="bloc test-mois"><h3>Test du mois</h3>
+    montrerTestMois && !tm.du ? html`<section class="bloc test-mois"><h3>Test du mois</h3>
         ${tm.du ? html`<p>${tm.dernier ? `Ton dernier test date de ${tm.jours} jours.` : "Aucun test chiffré pour l'instant."} Un test toutes les 4 semaines montre tes vrais progrès (facultatif, 15 min).</p>
           <button class="btn principal" data-action="aller" data-route="test-mois">Faire le test</button>`
         : html`<p class="discret">Dernier test le ${dateCourte(tm.dernier)}. Prochain à partir du ${dateCourte(tm.prochain)}.</p>`}
@@ -124,20 +125,27 @@ function progres(ctx) {
     !Object.keys(niv).length ? html`<li><button class="btn lien" data-action="aller" data-route="techniques">Noter ta maîtrise dans les fiches</button><small class="discret">« À découvrir », « En cours », « Maîtrisé »</small></li>` : "",
   ].filter(Boolean);
 
+  // Test du mois à faire : seule carte « action » laissée visible, sous le bilan.
+  const testDu = montrerTestMois && tm.du ? html`<section class="bloc test-mois"><h3>Test du mois</h3>
+        <p>${tm.dernier ? `Ton dernier test date de ${tm.jours} jours.` : "Aucun test chiffré pour l'instant."} Un test toutes les 4 semaines montre tes vrais progrès (facultatif, 15 min).</p>
+        <button class="btn principal" data-action="aller" data-route="test-mois">Faire le test</button></section>` : "";
+
   return html`
     ${blocCoach(ctx)}
+    ${tuiles}
     ${blocBilan(ctx)}
+    ${testDu}
     ${!actif ? html`<section class="bloc"><h3>Ton tableau de bord</h3>
       <p class="discret">Il se remplit au fil de tes séances et de tes cours de club : courbes de difficulté et de fatigue, volume par semaine, tests. Commence par ta première séance.</p>
       <button class="btn secondaire" data-action="aller" data-route="accueil">Voir la séance du jour</button></section>` : ""}
-    ${mesures.length ? html`<section class="famille mesures">
-      <p class="famille-titre"><b>Tes mesures</b><span>ce que l'app a compté</span></p>
+    ${mesures.length ? html`<details class="replie famille mesures">
+      <summary><span>Tes mesures<small>entraînements par semaine, tests${poids.length ? ", poids" : ""}</small></span></summary>
       ${mesures}
-    </section>` : ""}
-    ${ressentis.length ? html`<section class="famille ressenti">
-      <p class="famille-titre"><b>Ton ressenti</b><span>ce que tu as noté, sur 10</span></p>
+    </details>` : ""}
+    ${ressentis.length ? html`<details class="replie famille ressenti">
+      <summary><span>Ton ressenti<small>difficulté, fatigue, club, techniques</small></span></summary>
       ${ressentis}
-    </section>` : ""}
+    </details>` : ""}
     ${aFaire.length ? html`<section class="bloc a-completer"><h3>À compléter</h3><ul class="liste-simple">${aFaire}</ul></section>` : ""}
     ${sa.repartition.length ? html`<details class="replie"><summary>Où va ton temps</summary>
       <ul class="repartition">${sa.repartition.map((r) => html`<li><span>${TYPES_BLOC[r.type] ?? r.type}</span><span class="jauge"><i style="width:${r.part}%"></i></span><span class="discret">${r.minutes} min</span></li>`)}</ul>

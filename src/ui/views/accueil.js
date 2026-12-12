@@ -1,6 +1,6 @@
 // Accueil volontairement épuré : UNE action principale, la semaine en un coup d'œil, UN conseil.
 import { html } from "../dom.js";
-import { enTete, icone, dateLongue } from "../commun.js";
+import { enTete, icone, dateLongue, COURT_SEANCE, LEGENDE_SEANCES } from "../commun.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
 import { conseils, planDuJour } from "../../domain/coach.js";
 import { etatTestDuMois } from "../../domain/mesures.js";
@@ -84,8 +84,8 @@ export const accueil = {
       const footing = rattrapage && codeJour === "C" && !es.C ? sem.seances.find((s) => s.code === "C") : null;
       const active = prevue || rattrapage;
       carte = html`<section class="carte-jour ${active ? "" : "calme"}">
-        <p class="etiquette">${prevue ? "Aujourd'hui" : rattrapage ? (ecoulee ? `À rattraper (semaine ${p.semaine})` : "À rattraper cette semaine") : "Jour de repos prévu"}</p>
-        <h2>Séance ${seance.code} : ${seance.titre}</h2>
+        <p class="etiquette">${prevue ? "Aujourd'hui" : rattrapage ? (ecoulee ? `À rattraper (semaine ${p.semaine})` : "À rattraper cette semaine") : "Jour de repos prévu"} · séance ${seance.code}</p>
+        <h2>${seance.titre}</h2>
         ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? alleger(seance, allege).duree_estimee_min : seance.duree_estimee_min} min environ</p>
         <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
         ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale</button>` : ""}
@@ -121,8 +121,9 @@ export const accueil = {
           const d = ajouterJours(lundi, i), iso = dateISO(d), code = prog.semaine_type.codes[j];
           const fait = (faitesParDate[iso] ?? []).length > 0;
           return html`<div class="jour ${iso === isoAuj ? "auj" : ""} ${code ? "c-" + code : ""} ${fait ? "fait" : ""}">
-            <span class="j">${j.slice(0, 3)}</span><span class="n">${d.getDate()}</span><span class="code">${fait ? "✓" : code ? (code === "club" ? "Club" : code) : "·"}</span></div>`;
+            <span class="j">${j.slice(0, 3)}</span><span class="n">${d.getDate()}</span><span class="code">${fait ? "✓" : code ? (code === "club" ? "Club" : COURT_SEANCE[code] ?? code) : "·"}</span></div>`;
         })}</div>
+        <p class="legende-semaine">${LEGENDE_SEANCES}</p>
       </section>
       <nav class="liste-raccourcis" aria-label="Outils">
         <button data-action="aller" data-route="chrono"><span class="ico-carre">${icone("chrono")}</span><span><b>Chrono libre</b><small>Rounds et récupération</small></span><span class="chev" aria-hidden="true">›</span></button>

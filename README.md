@@ -113,3 +113,14 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Se placer dans une semaine (programme ou profil) demande confirmation, et les séances déjà faites dans cette semaine passent dans l'historique : revenir en semaine 1 après une pause ne la montre plus aussitôt « terminée » (`seancesAArchiver`).
 - Plus de conseil « monter d'un cran » sur l'échauffement, le retour au calme et les tests.
 - Tests : `tests/vraie-vie.test.mjs`.
+
+## Version 5.8 (12 déc.) : plus facile à comprendre
+- Séances en mots : la semaine affiche Tech / Phys / Footing (avec une ligne d'explication), l'accueil met le nom de la séance en titre, le calendrier explique A, B, C.
+- Note sur 10 : « Vise environ X/10 » et une échelle en couleur (facile, ça travaille, dur, à la limite) sous les chiffres (séance, exercices des pros, carnet du club).
+- « Comment ça marche » : 3 écrans après les réglages du premier lancement (`src/ui/views/tuto.js`, route `#tuto`), à revoir depuis le profil.
+- Pendant une séance, plus de barre d'onglets : Précédent / Suivant sont en bas de l'écran.
+- Progrès : 3 chiffres et le bilan en haut, le détail rangé dans « Tes mesures » et « Ton ressenti » (repliés). Le test du mois reste visible quand il est à faire.
+- Calendrier : l'exercice des pros a sa propre couleur (bleu). Accueil : plus de lignes décoratives derrière le bouton.
+- Fiche technique : points clés juste sous la vidéo, puis l'animation, l'exécution pas à pas repliée.
+- Polices Oswald et DM Sans intégrées (`src/fonts/`, licence OFL) : plus rien n'est demandé à Google, rendu identique hors ligne. Les titres d'exercice utilisaient une police absente (Barlow Condensed) : ils passent en Oswald.
+- Tests automatiques sur GitHub (`.github/workflows/tests.yml`) : tests unitaires et construction à chaque PR.

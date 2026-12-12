@@ -103,7 +103,7 @@ export const proFiche = {
         ${e.niveaux.length > 1 ? html`<p class="etiquette-reglage">Niveau pratiqué</p>
           <div class="segments">${e.niveaux.map((_, k) => html`<button class="${f.niveau === k + 1 ? "active" : ""}" aria-pressed="${f.niveau === k + 1}" data-action="pro-niveau" data-n="${k + 1}">Niveau ${k + 1}</button>`)}</div>` : ""}
         <p class="etiquette-reglage">Difficulté ressentie${f.note ? html` : <b>${f.note}/10</b>` : ""}</p>
-        ${noteur({ action: "pro-note", valeur: f.note })}
+        ${noteur({ action: "pro-note", valeur: f.note, echelle: true })}
         <label class="champ"><span>Notes (facultatif)</span><textarea rows="2" data-action="pro-notes">${f.notes}</textarea></label>
         <button class="btn principal large" data-action="pro-enregistrer">Enregistrer</button>
       </section>
