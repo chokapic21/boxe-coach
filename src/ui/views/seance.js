@@ -1,6 +1,6 @@
 import { html } from "../dom.js";
 import { nomBloc, noteur, TYPES_BLOC } from "../commun.js";
-import { conseilFatigue, progressionExercice } from "../../domain/coach.js";
+import { conseilFatigue, progressionExercice, motDuCoach } from "../../domain/coach.js";
 import { chronoPourBloc } from "../../domain/chrono.js";
 import { dateISO } from "../../domain/jours.js";
 import { ChronoUI } from "../chrono-ui.js";
@@ -20,6 +20,31 @@ function majBloc(ctx, i, patch) {
 }
 
 let chrono = null;
+// Séance qu'on vient de terminer : son bilan s'affiche une fois, avant de revenir à l'accueil.
+const vueSeance = { bilan: null };
+
+/** Le mot du coach en fin de séance, en phrases simples. */
+function rendreBilan(ctx, l) {
+  const m = motDuCoach(l, ctx.store.logs);
+  const nom = (id) => ctx.prog().exercicesParId[id]?.nom ?? id;
+  const phrase = (x) => ({
+    "sans-note": "Tu n'as noté aucun exercice. La prochaine fois, note-les : c'est avec ces notes que le coach adapte la suite.",
+    "trop-dur": "Plus dur que prévu. Si la prochaine séance l'est aussi, le coach te proposera d'alléger.",
+    "trop-facile": "Plus facile que prévu. Si ça se confirme à la prochaine séance, le coach te proposera d'en ajouter.",
+    juste: "Pile dans la difficulté visée : c'est le bon niveau, continue comme ça.",
+    monter: `${nom(x.exercice_id)} : deux fois à l'aise. La prochaine fois, tu peux ajouter un round ou 2 répétitions.`,
+    descendre: `${nom(x.exercice_id)} : noté 9 ou 10. La prochaine fois, enlève un round ou quelques répétitions.`,
+    critere: "Objectif de la semaine réussi.",
+    douleur: "Tu as signalé une douleur : ménage la zone, et consulte si elle dure plus de quelques jours.",
+  })[x.type];
+  return html`<section class="bloc etape fin-seance bilan-seance">
+    <p class="etiquette">Séance ${l.code} terminée</p>
+    <h2>${m.ton === "alerte" ? "Bien tenu" : "Beau travail"}</h2>
+    <p class="surtitre">Le mot du coach</p>
+    ${m.lignes.map((x) => html`<p class="mot mot-${x.type}">${phrase(x)}</p>`)}
+    <button class="btn principal large" data-action="fin-bilan">Retour à l'accueil</button>
+  </section>`;
+}
 
 /** Séance C (mobilité, footing) de la même semaine que la séance en cours. */
 const seanceC = (ctx, l) => ctx.prog().semaines[l.semaine - 1]?.seances.find((s) => s.code === "C") ?? null;
@@ -117,6 +142,8 @@ function rendreFin(ctx, l) {
 export const seance = {
   rendre(ctx) {
     const l = logEnCours(ctx);
+    const fini = !l && vueSeance.bilan ? ctx.store.logs[vueSeance.bilan] : null;
+    if (fini) return rendreBilan(ctx, fini);
     if (!l) return html`<section class="vide"><h2>Pas de séance en cours</h2><p>Choisis une séance dans le programme.</p><button class="btn principal" data-action="aller" data-route="programme">Voir le programme</button></section>`;
     const total = l.blocs.length + 2; // avant + blocs + fin
     const etape = Math.min(Math.max(l.etape ?? 0, 0), total - 1);
@@ -185,6 +212,7 @@ export const seance = {
       chrono = new ChronoUI(calque, { config: chronoPourBloc(b.def), son: ctx.store.profil.son, titre: nomBloc(b.def, ctx), surFermer: fermer,
         vocal: shadow ? ctx.vocal(b.def.technique_ids ?? []) : null });
     },
+    "fin-bilan"(el, e, ctx) { vueSeance.bilan = null; ctx.aller("accueil"); },
     "remplacer-par-c"(el, e, ctx) {
       const l = logEnCours(ctx), c = seanceC(ctx, l);
       retirerEnCours(ctx);
@@ -205,8 +233,9 @@ export const seance = {
       }
       ctx.store.enregistrerLog({ ...l, termine: true, date: dateDeFin(l), fini: Date.now() });
       ctx.store.majProfil({ seance_en_cours: null });
-      ctx.toast("Séance enregistrée. Beau travail.");
-      ctx.aller("accueil");
+      vueSeance.bilan = l.id;
+      ctx.rafraichir();
+      scrollTo(0, 0);
     },
     async abandonner(el, e, ctx) {
       const ok = await ctx.dialogue({ titre: "Abandonner la séance ?", texte: "Elle sera retirée, avec les notes déjà saisies.", ok: "Abandonner", danger: true });
@@ -226,6 +255,7 @@ export async function commencerSeance(ctx, seanceId, { allege = null } = {}) {
   const se0 = sem.seances.find((x) => x.id === seanceId);
   const se = allege ? alleger(se0, allege) : se0;
   const cours = logEnCours(ctx);
+  vueSeance.bilan = null;
   if (cours && cours.seance_id === seanceId) return ctx.aller("seance");
   // Séance d'une semaine plus loin que la semaine en cours : sans changer de semaine, elle ne compterait
   // nulle part et l'accueil continuerait de proposer l'ancienne semaine. On le dit et on y place l'utilisateur.

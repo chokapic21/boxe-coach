@@ -109,6 +109,21 @@ export function dateDeFin(log, maintenant = new Date()) {
   return `${maintenant.getFullYear()}-${p(maintenant.getMonth() + 1)}-${p(maintenant.getDate())}`;
 }
 
+/**
+ * Séance faite sans ouvrir l'app (téléphone oublié…) : enregistrée en une fois, avec une seule note
+ * répartie sur les exercices (hors retour au calme) pour que le coach et la semaine en tiennent compte.
+ */
+export function seanceSansApp({ seance, semaine, cycle = 1, date, note, maintenant = Date.now() }) {
+  const l = nouvelleSeance({ seance, semaine, cycle, date, maintenant });
+  // La note globale dit « plus dur ou plus facile que d'habitude » : on garde cet écart sur chaque exercice
+  // (un échauffement visé à 2/10 ne doit pas se retrouver noté 6/10, le coach croirait la séance trop dure).
+  const notes = l.blocs.filter((b) => b.type !== "retour_calme");
+  const moyenne = notes.length ? notes.reduce((s, b) => s + (b.cible ?? note), 0) / notes.length : note;
+  const ecart = note - moyenne;
+  return { ...l, termine: true, fini: maintenant, sans_app: true,
+    blocs: l.blocs.map((b) => (b.type === "retour_calme" ? b : { ...b, note: Math.min(10, Math.max(1, Math.round((b.cible ?? note) + ecart))), fait: true })) };
+}
+
 /** Nouvelle entrée du carnet du club. */
 export function nouvelleEntreeClub({ date, maintenant = Date.now() }) {
   return { id: nouvelId(maintenant).replace(/^s/, "c"), date, intensite: null, duree_min: 90, travaux: [], combos: [], notes: "", cree: maintenant, maj: maintenant };

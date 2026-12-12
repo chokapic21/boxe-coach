@@ -12,7 +12,7 @@ import { brut } from "../dom.js";
 
 const ecartTexte = (e) => (e == null ? "" : e >= 2 ? "bien plus dur que prévu" : e >= 1 ? "un peu plus dur que prévu" : e <= -2 ? "bien plus facile que prévu" : e <= -1 ? "un peu plus facile que prévu" : "conforme à la cible");
 
-const vue = { onglet: "progres", filtre: null, periode: "semaine" };
+const vue = { onglet: "progres", filtre: null, periode: "semaine", edition: null };
 const LIB_TRAVAUX = Object.fromEntries(TRAVAUX.map((t) => [t.id, t.nom.toLowerCase()]));
 const TENDANCE = {
   "plus-facile": "Tes dernières séances te paraissent plus faciles qu'avant : tu progresses.",
@@ -153,15 +153,34 @@ function progres(ctx) {
     </details>` : ""}`;
 }
 
+/** Correction d'une séance passée (5.9) : notes, durée réelle, critère, commentaire. Enregistré à chaque changement. */
+function editionSeance(l, ctx) {
+  return html`<div class="edition-seance">
+    <ul class="histo-blocs">${l.blocs.map((b) => html`<li><span>${b.def ? nomBloc(b.def, ctx) : TYPES_BLOC[b.type]}</span>
+      <select data-action="histo-note" data-id="${l.id}" data-i="${b.index}" aria-label="Note de ${b.def ? nomBloc(b.def, ctx) : TYPES_BLOC[b.type]}">
+        <option value="" ${b.note == null ? "selected" : ""}>–</option>${Array.from({ length: 10 }, (_, k) => k + 1).map((n) => html`<option value="${n}" ${b.note === n ? "selected" : ""}>${n}/10</option>`)}
+      </select></li>`)}</ul>
+    <label class="champ"><span>Durée réelle (min)</span><input type="number" inputmode="numeric" min="1" max="240" data-action="histo-duree" data-id="${l.id}" value="${l.duree_reelle_min ?? ""}" placeholder="${l.duree_min ?? ""}"></label>
+    ${l.code !== "C" ? html`<label class="interrupteur"><input type="checkbox" data-action="histo-critere" data-id="${l.id}" ${l.critere_valide ? "checked" : ""}><span>Objectif de la semaine réussi</span></label>` : ""}
+    <label class="champ"><span>Note pour toi</span><textarea rows="2" data-action="histo-commentaire" data-id="${l.id}">${l.commentaire ?? ""}</textarea></label>
+    <button class="btn principal" data-action="histo-fin-edition">C'est corrigé</button>
+  </div>`;
+}
+
 function ligneSeance(l, ctx) {
   const m = noteMoyenne(l), e = ecartSeance(l);
+  if (vue.edition === l.id) return html`<details class="histo" open>
+    <summary><span class="date">${dateCourte(l.date)}</span><span class="txt"><b>Séance ${l.code} · correction</b><small>${l.titre}</small></span></summary>
+    ${editionSeance(l, ctx)}</details>`;
   return html`<details class="histo">
     <summary><span class="date">${dateCourte(l.date)}</span><span class="txt"><b>S${l.semaine}${(l.cycle ?? 1) > 1 ? ` (cycle ${l.cycle})` : ""} · Séance ${l.code}</b><small>${l.titre}${m != null ? ` · ${m.toFixed(1)}/10, ${ecartTexte(e)}` : ""}</small></span></summary>
     ${l.fatigue_avant ? html`<p class="discret">Fatigue avant : ${l.fatigue_avant}/10${l.douleur ? " · douleur signalée" : ""}</p>` : ""}
     <ul class="histo-blocs">${l.blocs.map((b) => html`<li><span>${b.def ? nomBloc(b.def, ctx) : TYPES_BLOC[b.type]}</span><span class="${b.note != null && b.note - b.cible >= 2 ? "dur" : ""}">${b.note != null ? `${b.note}/10` : "–"} <small class="discret">cible ${b.cible}</small></span></li>`)}</ul>
     ${l.commentaire ? html`<p class="citation">${l.commentaire}</p>` : ""}
     ${l.critere_valide ? html`<p class="ok">Critère de la semaine validé</p>` : ""}
-    <button class="btn lien danger" data-action="supprimer" data-id="${l.id}">Supprimer cette séance</button>
+    ${l.sans_app ? html`<p class="discret petit">Enregistrée sans l'app, avec une seule note.</p>` : ""}
+    <div class="rangee"><button class="btn secondaire" data-action="histo-modifier" data-id="${l.id}">Corriger</button>
+    <button class="btn lien danger" data-action="supprimer" data-id="${l.id}">Supprimer</button></div>
   </details>`;
 }
 
@@ -259,6 +278,15 @@ export const suivi = {
       if (m) ctx.store.enregistrerMesure({ ...m, supprime: true });
       ctx.rafraichir();
     },
+    "histo-modifier"(el, e, ctx) { vue.edition = el.dataset.id; ctx.rafraichir(); },
+    "histo-fin-edition"(el, e, ctx) { vue.edition = null; ctx.toast("Séance corrigée."); ctx.rafraichir(); },
+    "histo-note"(el, e, ctx) {
+      const l = ctx.store.logs[el.dataset.id], i = Number(el.dataset.i), n = el.value === "" ? null : Number(el.value);
+      ctx.store.enregistrerLog({ ...l, blocs: l.blocs.map((b) => (b.index === i ? { ...b, note: n, fait: n != null || b.fait } : b)) });
+    },
+    "histo-duree"(el, e, ctx) { const l = ctx.store.logs[el.dataset.id], v = Number(el.value); ctx.store.enregistrerLog({ ...l, duree_reelle_min: el.value !== "" && v >= 1 && v <= 240 ? Math.round(v) : null }); },
+    "histo-critere"(el, e, ctx) { const l = ctx.store.logs[el.dataset.id]; ctx.store.enregistrerLog({ ...l, critere_valide: el.checked }); },
+    "histo-commentaire"(el, e, ctx) { const l = ctx.store.logs[el.dataset.id]; ctx.store.enregistrerLog({ ...l, commentaire: el.value }); },
     async supprimer(el, e, ctx) {
       const ok = await ctx.dialogue({ titre: "Supprimer cette séance ?", texte: "Elle disparaîtra de l'historique et des statistiques.", ok: "Supprimer", danger: true });
       if (!ok) return;

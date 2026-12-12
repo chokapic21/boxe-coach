@@ -417,3 +417,12 @@ details.replie>summary small{display:block;font-weight:400;font-size:13px;color:
 details.famille>summary{font-family:"Oswald",sans-serif;text-transform:uppercase;font-size:18px;letter-spacing:.02em}
 details.famille>summary small{font-family:var(--texte);text-transform:none;letter-spacing:0}
 details.replie>summary::-webkit-details-marker{display:none}
+/* 5.9 : prochaine séance, séance faite sans l'app, mot du coach */
+.prochaine{margin:12px 0 0;font-weight:600;color:var(--ink)}
+.sans-app{margin-top:12px;padding-top:12px;border-top:1px solid var(--trait);position:relative;z-index:1}
+.bilan-seance .mot{font-size:17px;line-height:1.5;margin:10px 0;padding-left:12px;border-left:3px solid var(--rouge)}
+.mot-trop-dur,.mot-douleur,.mot-descendre{border-color:var(--alerte)}
+.mot-monter,.mot-critere,.mot-trop-facile{border-color:var(--vert)}
+.edition-seance select{font:inherit;font-size:16px;background:var(--s2);color:var(--ink);border:1px solid var(--trait);border-radius:6px;padding:6px 8px;min-height:40px}
+.edition-seance .champ{margin-top:12px}
+.histo .rangee{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}

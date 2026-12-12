@@ -1,8 +1,9 @@
 // Accueil volontairement épuré : UNE action principale, la semaine en un coup d'œil, UN conseil.
 import { html } from "../dom.js";
-import { enTete, icone, dateLongue, COURT_SEANCE, LEGENDE_SEANCES } from "../commun.js";
+import { enTete, icone, dateLongue, COURT_SEANCE, LEGENDE_SEANCES, noteur } from "../commun.js";
+import { seanceSansApp } from "../../domain/etat.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
-import { conseils, planDuJour } from "../../domain/coach.js";
+import { conseils, planDuJour, prochaineSeance } from "../../domain/coach.js";
 import { etatTestDuMois } from "../../domain/mesures.js";
 import { allegementDuJour, alleger } from "../../domain/carnet.js";
 import { rappelSauvegarde } from "../../domain/sauvegarde.js";
@@ -11,11 +12,24 @@ import { propositions, suiteDuProgramme } from "../../domain/progression.js";
 import { clubANoter, entreesDuJour } from "../../domain/carnet.js";
 import { ouvrirNote } from "./carnet.js";
 
+// Panneau « Je l'ai faite sans l'app » ouvert sur la carte du jour (id de la séance du programme).
+const vueAccueil = { sansApp: null };
+
 const NOMS_JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const dateLisibleCourte = (iso) => { const [a, m, j] = iso.split("-").map(Number); const d = new Date(a, m - 1, j); return `${NOMS_JOURS[d.getDay()]} ${j}/${m}`; };
 
 // Les rappels de club passent en dernier : ils revenaient 4 jours sur 7 et cachaient le reste.
 const PRIORITE = ["douleur", "trop-dur", "sauvegarde", "trop-facile", "trop-facile-sans-critere", "sparring", "progression", "test-mois", "veille-club", "jour-club"];
+
+/** Noter d'un coup une séance faite sans l'app : une seule note, comparée à la moyenne visée. */
+function panneauSansApp(seance) {
+  const blocs = seance.blocs.filter((b) => b.type !== "retour_calme");
+  const vise = Math.round(blocs.reduce((s, b) => s + (b.difficulte_cible ?? 5), 0) / Math.max(1, blocs.length));
+  return html`<div class="sans-app">
+    <p><b>Globalement, c'était dur ?</b> <span class="discret">Vise environ ${vise}/10</span></p>
+    ${noteur({ action: "sans-app-note", valeur: null, attrs: `data-seance="${seance.id}"`, libelle: "Difficulté de la séance", echelle: true })}
+    <button class="btn lien" data-action="sans-app-annuler">Annuler</button></div>`;
+}
 
 /** Le conseil le plus important du moment (un seul). */
 export function conseilPrincipal(liste) {
@@ -52,7 +66,15 @@ export const accueil = {
         <button class="btn lien" data-action="semaine-suivante">Passer quand même à ${libSuite}</button>`
       : html`<button class="btn principal large" data-action="semaine-suivante">Commencer ${libSuite}</button>
         <button class="btn lien" data-action="refaire-semaine">Refaire la semaine ${p.semaine}</button>`;
-    const texteCycle = `Cycle ${suite.cycle} : les semaines 5 à 8 reviennent avec ${suite.cycle > 2 ? "encore " : ""}un round, un tour ou une série de plus par exercice.`;
+    const texteCycle = suite.cycle === 2
+      ? "Cycle 2 : les semaines 5 à 8 reviennent, avec un round, un tour ou une série de plus sur un exercice sur deux. La montée reste douce."
+      : `Cycle ${suite.cycle} : les semaines 5 à 8 reviennent, avec un cran de plus sur ${suite.cycle === 3 ? "tous les exercices" : "un exercice sur deux"} par rapport au cycle d'avant.`;
+
+    // Prochaine séance, pour les jours sans séance à faire : on sait toujours ce qui vient.
+    const pro = prochaineSeance({ codes: prog.semaine_type.codes, logs: store.logs, semaine: p.semaine, aujourdhui: auj });
+    const proSe = pro && !pro.nouvelleSemaine ? sem.seances.find((x) => x.code === pro.code) : null;
+    const quand = pro ? (pro.date.getTime() - new Date(auj.getFullYear(), auj.getMonth(), auj.getDate()).getTime() < 1.5 * 86400000 ? "demain" : NOMS_JOURS[pro.date.getDay()]) : "";
+    const texteProchaine = pro ? `Prochaine séance : ${quand} · ${COURT_SEANCE[pro.code]}${proSe ? ` (${proSe.duree_estimee_min} min)` : ""}${pro.rattrapage ? ", à rattraper" : pro.nouvelleSemaine ? `, semaine ${suite.semaine}` : ""}` : "";
 
     // Une seule carte principale, par ordre de priorité.
     let carte;
@@ -92,14 +114,16 @@ export const accueil = {
         <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
         ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale</button>` : ""}
         ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt le footing prévu (séance C)</button>` : ""}
-        ${ecoulee ? html`<button class="btn lien" data-action="semaine-suivante">Laisser tomber et passer à ${libSuite}</button>` : ""}</section>`;
+        ${ecoulee ? html`<button class="btn lien" data-action="semaine-suivante">Laisser tomber et passer à ${libSuite}</button>` : ""}
+        ${vueAccueil.sansApp === seance.id ? panneauSansApp(seance) : html`<button class="btn lien" data-action="sans-app" data-seance="${seance.id}">Je l'ai déjà faite sans l'app</button>`}</section>`;
     } else {
       // Cours du jour déjà noté : on le dit, plutôt que « Profite du club » après coup.
       const clubNote = codeJour === "club" && entreesDuJour(store.carnet, isoAuj).some((e) => !e.absent);
       const titre = dejaFaite ? "Séance faite. Bravo." : clubNote ? "Cours noté. Bravo." : codeJour === "club" ? "Entraînement au club" : "Repos";
       carte = html`<section class="carte-jour calme">
         <p class="etiquette">Aujourd'hui</p><h2>${titre}</h2>
-        <p class="discret">${codeJour === "club" && !clubNote ? "Profite du club." : "La récupération fait partie de l'entraînement."}</p></section>`;
+        <p class="discret">${codeJour === "club" && !clubNote ? "Profite du club." : "La récupération fait partie de l'entraînement."}</p>
+        ${texteProchaine ? html`<p class="prochaine">${texteProchaine}</p>` : ""}</section>`;
     }
 
     // Un seul conseil : le plus important.
@@ -143,6 +167,17 @@ export const accueil = {
       ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}${conseil.route ? html` <button class="btn lien" data-action="aller" data-route="${conseil.route}">Voir</button>` : ""}${conseil.action ? html` <button class="btn lien" data-action="${conseil.action}">${conseil.bouton}</button>` : ""}</p>` : ""}`;
   },
   actions: {
+    "sans-app"(el, e, ctx) { vueAccueil.sansApp = el.dataset.seance; ctx.rafraichir(); },
+    "sans-app-annuler"(el, e, ctx) { vueAccueil.sansApp = null; ctx.rafraichir(); },
+    "sans-app-note"(el, e, ctx) {
+      const prog = ctx.prog(), p = ctx.store.profil;
+      const sem = prog.semaines.find((s) => s.seances.some((x) => x.id === el.dataset.seance));
+      const seance = sem.seances.find((x) => x.id === el.dataset.seance);
+      ctx.store.enregistrerLog(seanceSansApp({ seance, semaine: sem.numero, cycle: p.cycle ?? 1, date: dateISO(), note: Number(el.dataset.n) }));
+      vueAccueil.sansApp = null;
+      ctx.toast(`Séance ${seance.code} enregistrée. Bravo.`);
+      ctx.rafraichir();
+    },
     async sauvegarder(el, e, ctx) { if (await sauvegarderFichier(ctx)) ctx.rafraichir(); },
     "noter-club"(el, e, ctx) { ouvrirNote(ctx, { date: el.dataset.date }); },
     "ignorer-club"(el, e, ctx) {

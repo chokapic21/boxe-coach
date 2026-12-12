@@ -122,6 +122,9 @@ export const PREMIERE_SEMAINE_CYCLE = 5;
 export const RENFORT_MAX = 2;
 export const renfortDuCycle = (cycle = 1) => Math.max(0, Math.min(RENFORT_MAX, (cycle ?? 1) - 1));
 
+/** Crans ajoutés au bloc ajustable de rang k (0, 1, 2…) d'une séance, selon le cycle. */
+export const renfortBloc = (cycle = 1, k = 0) => Math.min(RENFORT_MAX, Math.floor(((cycle ?? 1) - 1 + (k % 2 === 1 ? 1 : 0)) / 2));
+
 /** Ce qui suit la semaine en cours : la semaine suivante, ou après la 8, la semaine 5 du cycle suivant. */
 export function suiteDuProgramme({ semaine, cycle = 1 }) {
   return semaine < 8 ? { semaine: semaine + 1, cycle: cycle ?? 1, nouveauCycle: false } : { semaine: PREMIERE_SEMAINE_CYCLE, cycle: (cycle ?? 1) + 1, nouveauCycle: true };
@@ -129,11 +132,14 @@ export function suiteDuProgramme({ semaine, cycle = 1 }) {
 
 /** Programme renforcé pour le cycle : semaines 5 à 8 seulement. Les blocs gardent la trace du renfort. */
 export function programmeDuCycle(prog, cycle = 1) {
-  const n = renfortDuCycle(cycle);
-  if (!n) return prog;
+  if (!renfortDuCycle(cycle)) return prog;
   const renforcer = (se) => {
-    let change = false;
+    let change = false, rang = 0;
     const blocs = se.blocs.map((b) => {
+      // Montée progressive (5.9) : au cycle 2, un exercice sur deux prend un cran de plus (la séance Phys
+      // passait d'un coup de 49 à 61 min ; le 1er exercice, souvent le circuit, attend le cycle 3) ; au cycle 3, tous ont un cran ; au-delà, on alterne vers 2 crans.
+      if (!estAjustable(b)) return b;
+      const n = renfortBloc(cycle, rang++);
       const nb = ajusterBloc(b, n);
       if (nb === b) return b;
       change = true;

@@ -175,3 +175,15 @@ test("reprise après 10 jours sans séance : la séance est allégée", () => {
   assert.match(r.texte, /Reprise après 14 jours/);
   assert.equal(allegementDuJour({ carnet: {}, profil: {}, logs: {}, aujourdhui: new Date(2027, 0, 8) }), null, "première séance : normale");
 });
+
+test("cycle 2 progressif : un exercice sur deux prend un cran, tous au cycle 3", async () => {
+  const { renfortBloc } = await import("../src/domain/progression.js");
+  assert.deepEqual([0, 1, 2, 3].map((k) => renfortBloc(2, k)), [0, 1, 0, 1]);
+  assert.deepEqual([0, 1, 2, 3].map((k) => renfortBloc(3, k)), [1, 1, 1, 1]);
+  assert.deepEqual([0, 1].map((k) => renfortBloc(9, k)), [2, 2], "jamais plus de 2 crans");
+  const prog = programmePourProfil(programme, etatVide().profil);
+  const b5 = (p) => p.semaines[4].seances.find((x) => x.code === "B").duree_estimee_min;
+  const avant = b5(prog), c2 = b5(programmeDuCycle(prog, 2)), c3 = b5(programmeDuCycle(prog, 3));
+  assert.ok(c2 > avant && c3 > c2, `durées ${avant} → ${c2} → ${c3}`);
+  assert.ok(c2 - avant <= (c3 - avant) * 0.75, "le cycle 2 monte moins d'un coup que le cycle 3");
+});

@@ -60,6 +60,8 @@ test("progression par exercice : monter après deux ≤ 6, redescendre à 9-10",
   assert.equal(progressionExercice(parId(log("A", [[5, 6]]), log("A", [[5, 9]])), "shadow").sens, "descendre");
   assert.equal(progressionExercice(parId(log("A", [[5, 7]]), log("A", [[5, 6]])), "shadow").sens, "garder");
   assert.equal(progressionExercice({}, "shadow"), null);
+  // Deux blocs de shadow dans la même séance ne font pas « deux fois ».
+  assert.equal(progressionExercice(parId(log("A", [[5, 5], [5, 4]])), "shadow").sens, "garder");
 });
 
 test("état de la semaine et séances supprimées ou non terminées ignorées", () => {

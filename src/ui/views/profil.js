@@ -5,6 +5,7 @@ import { placerEnSemaine, texteChangementSemaine } from "./seance.js";
 import { VERSION_ETAT } from "../../domain/etat.js";
 import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouvellePesee, dernierPoids, ecartAllonge, SOURCE_CATEGORIES } from "../../domain/mesures.js";
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
+import { calendrierIcs } from "../../domain/rappels.js";
 
 const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration", illisible: "Données illisibles mises de côté" };
 
@@ -21,6 +22,30 @@ async function proposerFichier(f, ctx) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   ctx.toast("Fichier de sauvegarde enregistré.");
   return true;
+}
+
+/**
+ * Rappels : l'iPhone ne laisse pas une app web programmer ses propres notifications sans serveur.
+ * Le Calendrier le fait très bien : on lui donne les séances de la semaine type, avec une alerte.
+ */
+function blocRappels(ctx) {
+  const p = ctx.store.profil;
+  return html`<section class="bloc rappels"><h3>Rappels</h3>
+    <p class="discret">Ajoute tes séances au Calendrier de l'iPhone : il te prévient à l'heure choisie, chaque semaine, même app fermée.</p>
+    <label class="champ"><span>Heure de la séance</span><input type="time" data-action="rappel-heure" value="${p.rappel_heure ?? "18:00"}"></label>
+    <label class="interrupteur"><input type="checkbox" data-action="rappel-club" ${p.rappel_club !== false ? "checked" : ""}><span>Rappel à 21 h 30 les jours de club pour noter le cours</span></label>
+    <button class="btn secondaire large" data-action="rappels-calendrier">Ajouter au Calendrier</button>
+    <p class="discret petit">Si tu changes tes jours de club, supprime l'ancien rendez-vous dans le Calendrier et ajoute le nouveau.</p>
+  </section>`;
+}
+
+/** Ouvre le fichier .ics : sur iPhone, Safari propose « Ajouter au calendrier » ; ailleurs, il est téléchargé. */
+function ouvrirIcs(texte) {
+  const url = URL.createObjectURL(new Blob([texte], { type: "text/calendar;charset=utf-8" }));
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const a = Object.assign(document.createElement("a"), { href: url, ...(iphone ? {} : { download: "boxe-coach-rappels.ics" }) });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 /** Enregistre un fichier de sauvegarde de l'état actuel et retient la date (pour le rappel mensuel). */
@@ -147,10 +172,11 @@ export const profil = {
         <label class="champ"><span>Semaine du programme</span>
           <select data-action="semaine">${Array.from({ length: 8 }, (_, i) => html`<option value="${i + 1}" ${p.semaine === i + 1 ? "selected" : ""}>Semaine ${i + 1} : ${ctx.brut.semaines[i].titre}</option>`)}</select></label>
         ${(p.cycle ?? 1) > 1 ? html`<label class="champ"><span>Cycle</span>
-          <select data-action="cycle">${[1, 2, 3].map((c) => html`<option value="${c}" ${(p.cycle ?? 1) === c ? "selected" : ""}>${c === 1 ? "Cycle 1 : programme de base" : `Cycle ${c} : semaines 5 à 8 renforcées (+${c - 1})`}</option>`)}</select></label>` : ""}
+          <select data-action="cycle">${[1, 2, 3].map((c) => html`<option value="${c}" ${(p.cycle ?? 1) === c ? "selected" : ""}>${c === 1 ? "Cycle 1 : programme de base" : `Cycle ${c} : semaines 5 à 8 renforcées (${c === 2 ? "un exercice sur deux" : "tous les exercices"})`}</option>`)}</select></label>` : ""}
       </section>
       ${formulaireReglages(ctx)}
       <details class="replie" id="replie-mensurations"><summary>Tes mensurations (facultatif)</summary>${blocMensurations(ctx)}</details>
+      ${blocRappels(ctx)}
       ${installation()}
       <section class="bloc sauvegarde">
         <h3>Sauvegarde</h3>
@@ -176,10 +202,18 @@ export const profil = {
         </details>` : ""}
       </section>
       <button class="btn secondaire large" data-action="aller" data-route="tuto">Comment ça marche</button>
-      <p class="discret petit marge">Boxe Coach · version 5.8 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.9 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
+    "rappel-heure"(el, e, ctx) { if (/^\d\d:\d\d$/.test(el.value)) ctx.store.majProfil({ rappel_heure: el.value }); },
+    "rappel-club"(el, e, ctx) { ctx.store.majProfil({ rappel_club: el.checked }); },
+    "rappels-calendrier"(el, e, ctx) {
+      const p = ctx.store.profil;
+      ouvrirIcs(calendrierIcs({ codes: ctx.prog().semaine_type.codes, heure: p.rappel_heure ?? "18:00", club: p.rappel_club !== false, url: location.href.split("#")[0] }));
+      ctx.store.majProfil({ rappels_ajoutes: dateISO() });
+      ctx.toast("Rappels prêts : valide l'ajout dans le Calendrier.");
+    },
     prenom(el, e, ctx) { ctx.store.majProfil({ prenom: el.value.trim().slice(0, 30) }); },
     cycle(el, e, ctx) { ctx.store.majProfil({ cycle: Number(el.value) }); ctx.toast(`Cycle ${el.value} sélectionné.`); },
     async semaine(el, e, ctx) {
