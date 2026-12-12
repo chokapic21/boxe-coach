@@ -2,6 +2,7 @@ import { html } from "../dom.js";
 import { nomBloc, noteur, TYPES_BLOC } from "../commun.js";
 import { conseilFatigue, progressionExercice, motDuCoach } from "../../domain/coach.js";
 import { chronoPourBloc } from "../../domain/chrono.js";
+import { estAjustable } from "../../domain/progression.js";
 import { dateISO } from "../../domain/jours.js";
 import { ChronoUI } from "../chrono-ui.js";
 import { nouvelleSeance, dateDeFin } from "../../domain/etat.js";
@@ -95,8 +96,8 @@ function rendreBloc(ctx, l, b) {
   const echelle = Object.fromEntries(prog.echelle_difficulte.map((e) => [e.note, e]));
   const d = b.def;
   const ch = chronoPourBloc(d);
-  // Échauffement, retour au calme, test : on ne cherche pas à « monter d'un cran ».
-  const pe = b.exercice_id && !["echauffement", "retour_calme", "test"].includes(d.type) ? progressionExercice(ctx.store.logs, b.exercice_id) : null;
+  // Seulement les exercices réglables en rounds, tours ou séries (pas l'échauffement, le footing en minutes, les tests).
+  const pe = b.exercice_id && estAjustable(d) ? progressionExercice(ctx.store.logs, b.exercice_id) : null;
   const techs = (d.technique_ids ?? []).map((id) => ctx.technique(id)).filter(Boolean);
   const ex = d.exercice_id ? prog.exercicesParId[d.exercice_id] : null;
   return html`<article class="exo etape ${b.note != null ? "note" : ""}" id="bloc-${b.index}">
@@ -144,7 +145,7 @@ export const seance = {
     const l = logEnCours(ctx);
     const fini = !l && vueSeance.bilan ? ctx.store.logs[vueSeance.bilan] : null;
     if (fini) return rendreBilan(ctx, fini);
-    if (!l) return html`<section class="vide"><h2>Pas de séance en cours</h2><p>Choisis une séance dans le programme.</p><button class="btn principal" data-action="aller" data-route="programme">Voir le programme</button></section>`;
+    if (!l) return html`<section class="vide"><h2>Pas de séance en cours</h2><p>La séance du jour t'attend sur l'accueil.</p><button class="btn principal" data-action="aller" data-route="accueil">Revenir à l'accueil</button></section>`;
     const total = l.blocs.length + 2; // avant + blocs + fin
     const etape = Math.min(Math.max(l.etape ?? 0, 0), total - 1);
     const corps = etape === 0 ? rendreAvant(ctx, l) : etape === total - 1 ? rendreFin(ctx, l) : rendreBloc(ctx, l, l.blocs[etape - 1]);

@@ -5,7 +5,7 @@ import { prochaineSeance, motDuCoach, etatSemaine } from "../src/domain/coach.js
 import { seanceSansApp } from "../src/domain/etat.js";
 
 const codes = { mardi: "club", mercredi: "C", jeudi: "club", vendredi: "A", dimanche: "B" };
-const log = (id, code, date, notes = [], o = {}) => ({ id, code, semaine: 1, date, termine: true, cree: Date.parse(date), blocs: notes.map((n, i) => ({ index: i, type: "technique", exercice_id: "shadow", cible: 4, note: n })), ...o });
+const log = (id, code, date, notes = [], o = {}) => ({ id, code, semaine: 1, date, termine: true, cree: Date.parse(date), blocs: notes.map((n, i) => ({ index: i, type: "technique", exercice_id: "shadow", cible: 4, note: n, def: { type: "technique", format: "2 rounds de 2 min, repos 1 min" } })), ...o });
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 test("prochaine séance : le prochain jour prévu de la semaine", () => {
@@ -66,4 +66,10 @@ test("rappels : un événement par séance et par jour de club, chaque semaine, 
   assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
   assert.ok(!/[^\r]\n/.test(ics), "lignes terminées par CRLF");
   assert.match(calendrierIcs({ codes, club: false }), /^(?![\s\S]*club)/, "sans rappel de club si décoché");
+});
+
+test("mot du coach : pas de « round de plus » sur un footing en minutes", () => {
+  const f = (id, date) => ({ id, code: "C", semaine: 1, date, termine: true, cree: Date.parse(date), blocs: [{ index: 0, type: "cardio", exercice_id: "footing", cible: 4, note: 3, def: { type: "cardio", format: "20 min" } }] });
+  const a = f("a", "2026-12-16"), b = f("b", "2026-12-23");
+  assert.ok(!motDuCoach(b, { a, b }).lignes.some((x) => x.type === "monter"));
 });

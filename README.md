@@ -125,3 +125,12 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Polices Oswald et DM Sans intégrées (`src/fonts/`, licence OFL) : plus rien n'est demandé à Google, rendu identique hors ligne. Les titres d'exercice utilisaient une police absente (Barlow Condensed) : ils passent en Oswald.
 - Tests automatiques sur GitHub (`.github/workflows/tests.yml`) : tests unitaires et construction à chaque PR.
 - Analyse après les 10 améliorations : « Décaler à demain » ne repropose plus la séance le jour même (`profil.reportee_le`) ; cours du jour déjà noté → « Cours noté. Bravo. » ; flèche native des sections repliées masquée sur iPhone. Simulation de 10 semaines pilotée dans l'interface : programme de 8 semaines fini en 8 semaines, passage au cycle 2, aucune erreur. Accessibilité (axe-core) : 0 problème sur tous les écrans, iPhone SE et iPhone 13.
+
+## Version 5.9 (12 déc.) : idées 11 à 15 et rappels
+- « Je l'ai déjà faite sans l'app » sur la carte du jour : une seule note, répartie sur les exercices en gardant l'écart à la cible (`seanceSansApp`), séance marquée « sans l'app ».
+- « Prochaine séance : dimanche · Phys (46 min) » sur les cartes repos, club et séance faite (`prochaineSeance`).
+- Le mot du coach après « Terminer » (`motDuCoach`) : difficulté par rapport à la cible, un exercice qui peut monter ou doit redescendre, objectif réussi, douleur.
+- Historique : « Corriger » une séance passée (notes, durée réelle, objectif, commentaire).
+- Cycle 2 progressif (`renfortBloc`) : un exercice sur deux prend un cran (le 1er, souvent le circuit, attend le cycle 3) ; cycle 3 : tous. Séance Phys semaine 5 : 49 → 52 min au cycle 2 (au lieu de 61), 61 au cycle 3.
+- « Deux fois à l'aise » = deux séances (avant : deux blocs de la même séance suffisaient) ; conseil seulement sur les exercices réglables en rounds, tours ou séries.
+- Rappels (Profil) : un fichier Calendrier (`src/domain/rappels.js`, .ics) avec chaque séance de la semaine type à l'heure choisie et une alerte, plus un rappel le soir des jours de club. Une app web sur iPhone ne peut pas programmer seule ses notifications : il faudrait un serveur d'envoi (Web Push).

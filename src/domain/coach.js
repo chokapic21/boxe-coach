@@ -2,6 +2,7 @@
 // (regles_adaptation dans programme.json) et la règle de progression issue de
 // l'analyse des pros : monter après deux séances à ≤ 6/10, redescendre à 9-10.
 import { JOURS, indexJour, nomJour, lireDate, lundiDe, dateISO } from "./jours.js";
+import { estAjustable } from "./progression.js";
 
 const TYPES_IGNORES = new Set(["retour_calme"]);
 
@@ -211,7 +212,8 @@ export function motDuCoach(log, logs = {}) {
   // Un exercice qui bouge : le premier qui peut monter ou doit redescendre (hors échauffement, retour au calme, tests).
   const vus = new Set();
   for (const b of notes) {
-    if (!b.exercice_id || ["echauffement", "test"].includes(b.type) || vus.has(b.exercice_id)) continue;
+    // Seulement les exercices qu'on peut monter d'un cran (rounds, tours, séries) : pas « un round de plus » sur un footing de 20 min.
+    if (!b.exercice_id || !estAjustable(b.def ?? b) || vus.has(b.exercice_id)) continue;
     vus.add(b.exercice_id);
     const pe = progressionExercice(logs, b.exercice_id);
     if (pe && (pe.sens === "monter" || pe.sens === "descendre")) { lignes.push({ type: pe.sens, exercice_id: b.exercice_id }); break; }
