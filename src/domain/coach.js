@@ -141,6 +141,15 @@ export function planDuJour({ codes = {}, logs = {}, semaine = 1, aujourdhui = ne
   return p ? { type: "seance", ...p, es, ecoulee } : { type: "rien", dejaFaite, es, ecoulee };
 }
 
+/**
+ * Séances à mettre de côté quand on se place (ou se replace) dans la semaine n du programme :
+ * celles déjà faites dans cette semaine. Sans ça, revenir en semaine 1 après une pause la montrerait
+ * aussitôt « terminée ». Elles restent dans l'historique (semaine_archivee).
+ */
+export function seancesAArchiver(logs, numero) {
+  return seancesTerminees(logs).filter((l) => l.semaine === numero && !l.semaine_archivee);
+}
+
 export function etatSemaine(logs, numero) {
   const faites = seancesTerminees(logs).filter((l) => l.semaine === numero && !l.semaine_archivee);
   const codes = new Set(faites.map((l) => l.code));

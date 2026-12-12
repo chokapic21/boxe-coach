@@ -4,7 +4,8 @@ import { conseilFatigue, progressionExercice } from "../../domain/coach.js";
 import { chronoPourBloc } from "../../domain/chrono.js";
 import { dateISO } from "../../domain/jours.js";
 import { ChronoUI } from "../chrono-ui.js";
-import { nouvelleSeance } from "../../domain/etat.js";
+import { nouvelleSeance, dateDeFin } from "../../domain/etat.js";
+import { seancesAArchiver } from "../../domain/coach.js";
 import { alleger } from "../../domain/carnet.js";
 
 const logEnCours = (ctx) => {
@@ -20,6 +21,32 @@ function majBloc(ctx, i, patch) {
 
 let chrono = null;
 
+/** Séance C (mobilité, footing) de la même semaine que la séance en cours. */
+const seanceC = (ctx, l) => ctx.prog().semaines[l.semaine - 1]?.seances.find((s) => s.code === "C") ?? null;
+
+/** Retire la séance commencée (rien d'important n'a encore été saisi : on est avant le premier exercice). */
+function retirerEnCours(ctx) {
+  ctx.store.supprimerLog(ctx.store.profil.seance_en_cours);
+  ctx.store.majProfil({ seance_en_cours: null });
+}
+
+/**
+ * Se placer dans la semaine n du programme. Les séances déjà faites de cette semaine passent dans l'historique
+ * pour que la semaine reparte de zéro (sinon revenir en semaine 1 la montrerait aussitôt « terminée »).
+ */
+export function placerEnSemaine(ctx, n) {
+  const p = ctx.store.profil;
+  if (n === p.semaine) return;
+  for (const l of seancesAArchiver(ctx.store.logs, n)) ctx.store.enregistrerLog({ ...l, semaine_archivee: true });
+  ctx.store.majProfil({ semaine: n, semaine_debut: dateISO(), semaine_allegee: null });
+}
+
+/** Texte de confirmation pour se placer en semaine n (null si rien à demander). */
+export function texteChangementSemaine(ctx, n) {
+  const deja = seancesAArchiver(ctx.store.logs, n).length;
+  return `Tu es en semaine ${ctx.store.profil.semaine}. L'accueil te proposera les séances de la semaine ${n}.${deja ? ` Tes ${deja > 1 ? `${deja} séances déjà faites` : "séance déjà faite"} dans cette semaine restent dans l'historique, et la semaine repart de zéro.` : ""}`;
+}
+
 function rendreAvant(ctx, l) {
   const cf = conseilFatigue(l.fatigue_avant, l.douleur);
   return html`
@@ -29,7 +56,11 @@ function rendreAvant(ctx, l) {
       <p class="discret">1 = en pleine forme, 10 = épuisé.</p>
       ${noteur({ action: "fatigue", valeur: l.fatigue_avant, libelle: "Fatigue avant la séance" })}
       <label class="interrupteur"><input type="checkbox" data-action="douleur" ${l.douleur ? "checked" : ""}><span>J'ai une douleur (poignet, épaule, genou…)</span></label>
-      ${cf ? html`<p class="conseil ${cf.niveau}">${cf.texte}</p>` : ""}
+      ${cf ? html`<p class="conseil ${cf.niveau}">${cf.texte}</p>
+        <div class="choix-fatigue">
+          ${cf.niveau === "alerte" && l.code !== "C" && seanceC(ctx, l) ? html`<button class="btn secondaire large" data-action="remplacer-par-c">Faire la séance C (mobilité) à la place</button>` : ""}
+          <button class="btn secondaire large" data-action="decaler">${cf.niveau === "stop" ? "Arrêter pour aujourd'hui" : "Décaler à demain"}</button>
+        </div>` : ""}
       <p class="discret">${l.blocs.length} exercices, environ ${Math.round(l.blocs.reduce((s, b) => s + (b.def.duree_min ?? 0), 0))} min.</p>
     </section>`;
 }
@@ -153,6 +184,16 @@ export const seance = {
       chrono = new ChronoUI(calque, { config: chronoPourBloc(b.def), son: ctx.store.profil.son, titre: nomBloc(b.def, ctx), surFermer: fermer,
         vocal: shadow ? ctx.vocal(b.def.technique_ids ?? []) : null });
     },
+    "remplacer-par-c"(el, e, ctx) {
+      const l = logEnCours(ctx), c = seanceC(ctx, l);
+      retirerEnCours(ctx);
+      commencerSeance(ctx, c.id);
+    },
+    decaler(el, e, ctx) {
+      retirerEnCours(ctx);
+      ctx.toast("Pas de séance aujourd'hui. Elle t'attendra à l'accueil.");
+      ctx.aller("accueil");
+    },
     async terminer(el, e, ctx) {
       const l = logEnCours(ctx);
       const manquants = l.blocs.filter((b) => b.note == null && b.type !== "retour_calme").length;
@@ -160,7 +201,7 @@ export const seance = {
         const ok = await ctx.dialogue({ titre: "Terminer quand même ?", texte: `${manquants} exercice${manquants > 1 ? "s ne sont pas notés" : " n'est pas noté"}. Le coach s'appuie sur ces notes pour adapter la suite.`, ok: "Terminer" });
         if (!ok) return;
       }
-      ctx.store.enregistrerLog({ ...l, termine: true, date: dateISO(), fini: Date.now() });
+      ctx.store.enregistrerLog({ ...l, termine: true, date: dateDeFin(l), fini: Date.now() });
       ctx.store.majProfil({ seance_en_cours: null });
       ctx.toast("Séance enregistrée. Beau travail.");
       ctx.aller("accueil");
@@ -184,6 +225,13 @@ export async function commencerSeance(ctx, seanceId, { allege = null } = {}) {
   const se = allege ? alleger(se0, allege) : se0;
   const cours = logEnCours(ctx);
   if (cours && cours.seance_id === seanceId) return ctx.aller("seance");
+  // Séance d'une semaine plus loin que la semaine en cours : sans changer de semaine, elle ne compterait
+  // nulle part et l'accueil continuerait de proposer l'ancienne semaine. On le dit et on y place l'utilisateur.
+  if (sem.numero > store.profil.semaine) {
+    const ok = await ctx.dialogue({ titre: `Passer en semaine ${sem.numero} ?`, texte: `Cette séance fait partie de la semaine ${sem.numero}. ${texteChangementSemaine(ctx, sem.numero)}`, ok: `Passer en semaine ${sem.numero}` });
+    if (!ok) return;
+    placerEnSemaine(ctx, sem.numero);
+  }
   if (cours) {
     const ok = await ctx.dialogue({ titre: "Une séance est déjà en cours", texte: `La séance ${cours.code} n'est pas terminée. La remplacer par la séance ${se.code} ?`, ok: "Remplacer", danger: true });
     if (!ok) return ctx.aller("seance");

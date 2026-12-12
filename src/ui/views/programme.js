@@ -3,6 +3,7 @@ import { enTeteRetour, nomBloc, TYPES_BLOC } from "../commun.js";
 import { etatSemaine, seanceDuJour, semaineEcoulee } from "../../domain/coach.js";
 import { calendrierMois, resumeMois } from "../../domain/calendrier.js";
 import { dateCourte } from "../commun.js";
+import { placerEnSemaine, texteChangementSemaine } from "./seance.js";
 import { dateISO, JOURS, nomJour } from "../../domain/jours.js";
 
 // État d'affichage (non enregistré) : onglet, mois affiché, jour sélectionné.
@@ -104,8 +105,10 @@ export const programme = {
     "onglet-prog"(el, e, ctx) { vue.onglet = el.dataset.o; ctx.rafraichir(); },
     mois(el, e, ctx) { vue.decalage += Number(el.dataset.d); vue.jour = null; ctx.rafraichir(); },
     "jour-cal"(el, e, ctx) { vue.jour = el.dataset.iso; ctx.rafraichir(); },
-    "choisir-semaine"(el, e, ctx) {
-      ctx.store.majProfil({ semaine: Number(el.dataset.n) });
+    async "choisir-semaine"(el, e, ctx) {
+      const n = Number(el.dataset.n);
+      if (!(await ctx.dialogue({ titre: `Te placer en semaine ${n} ?`, texte: texteChangementSemaine(ctx, n), ok: `Semaine ${n}` }))) return;
+      placerEnSemaine(ctx, n);
       ctx.toast(`Tu es maintenant en semaine ${el.dataset.n}.`);
       ctx.rafraichir();
     },

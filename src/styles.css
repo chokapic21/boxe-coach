@@ -393,3 +393,4 @@ details.replie[open]>summary::after{content:"－"}
 
 /* Bandeau « nouvelle version » (au-dessus des onglets) */
 .bandeau-maj { position: fixed; left: 12px; right: 12px; bottom: calc(76px + var(--sb)); z-index: 60; min-height: 44px; padding: 10px 14px; border: 1px solid var(--rouge); border-radius: 6px; background: var(--s2); color: var(--ink); font: 600 15px/1.3 var(--texte); text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.choix-fatigue .btn.large{margin:8px 0}

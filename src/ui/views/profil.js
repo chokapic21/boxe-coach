@@ -1,6 +1,7 @@
 import { html } from "../dom.js";
 import { enTete } from "../commun.js";
 import { JOURS, dateISO } from "../../domain/jours.js";
+import { placerEnSemaine, texteChangementSemaine } from "./seance.js";
 import { VERSION_ETAT } from "../../domain/etat.js";
 import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouvellePesee, dernierPoids, ecartAllonge, SOURCE_CATEGORIES } from "../../domain/mesures.js";
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
@@ -174,13 +175,20 @@ export const profil = {
           ${copies.map((c) => html`<button class="btn lien" data-action="telecharger-copie" data-nom="${c.nom}">${LIB_COPIE[c.nom] ?? c.nom} (${new Date(c.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) : enregistrer</button>`)}
         </details>` : ""}
       </section>
-      <p class="discret petit marge">Boxe Coach · version 5.6 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.7 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
     prenom(el, e, ctx) { ctx.store.majProfil({ prenom: el.value.trim().slice(0, 30) }); },
     cycle(el, e, ctx) { ctx.store.majProfil({ cycle: Number(el.value) }); ctx.toast(`Cycle ${el.value} sélectionné.`); },
-    semaine(el, e, ctx) { ctx.store.majProfil({ semaine: Number(el.value) }); ctx.toast(`Semaine ${el.value} sélectionnée.`); },
+    async semaine(el, e, ctx) {
+      const n = Number(el.value);
+      if (n === ctx.store.profil.semaine) return;
+      if (!(await ctx.dialogue({ titre: `Te placer en semaine ${n} ?`, texte: texteChangementSemaine(ctx, n), ok: `Semaine ${n}` }))) { el.value = String(ctx.store.profil.semaine); return; }
+      placerEnSemaine(ctx, n);
+      ctx.toast(`Semaine ${n} sélectionnée.`);
+      ctx.rafraichir();
+    },
     async exporter(el, e, ctx) {
       const texte = JSON.stringify(ctx.store.etat);
       try { await navigator.clipboard.writeText(texte); ctx.store.majProfil({ derniere_sauvegarde: new Date().toISOString() }); ctx.toast("Sauvegarde copiée. Colle-la dans tes notes pour la garder."); }

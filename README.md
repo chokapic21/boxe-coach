@@ -105,3 +105,10 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Progrès → « Coach de progression » : chaque proposition montre les notes qui la justifient et le changement exact (« 3 × 30 s → 2 × 30 s »). Appliquer, Pas maintenant (reproposé après 14 jours), Revenir au programme. L'accueil le signale quand aucun conseil plus important n'est affiché.
 - Ajustements dans `profil.ajustements` (clé type:exercice), appliqués au programme après l'adaptation au matériel. Sans ajustement, le programme est strictement identique. Le chrono suit les rounds ajustés, et le programme et la séance affichent « ajusté ±N ».
 - Techniques à revoir : celles des semaines passées notées « À découvrir » ou « En cours » peuvent être mises en révision (3 au plus). Le coach vocal les annonce alors pendant le shadow.
+
+## Version 5.7 (12 déc.) : cas de la vraie vie
+- Une séance commencée le soir et finie après minuit compte pour le jour où elle a commencé (`dateDeFin`, moins de 6 h).
+- Fatigue notée 7/10 ou plus avant la séance : boutons « Faire la séance C (mobilité) à la place » et « Décaler à demain » (douleur : « Arrêter pour aujourd'hui »).
+- Commencer une séance d'une semaine plus loin (onglet Les 8 semaines) demande de passer dans cette semaine ; sinon elle ne comptait nulle part.
+- Se placer dans une semaine (programme ou profil) demande confirmation, et les séances déjà faites dans cette semaine passent dans l'historique : revenir en semaine 1 après une pause ne la montre plus aussitôt « terminée » (`seancesAArchiver`).
+- Tests : `tests/vraie-vie.test.mjs`.

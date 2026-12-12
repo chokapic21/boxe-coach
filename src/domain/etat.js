@@ -96,6 +96,19 @@ export function nouvelleSeance({ seance, semaine, cycle = 1, date, maintenant = 
   };
 }
 
+/**
+ * Date à retenir quand on termine une séance. Une séance commencée le soir et finie après minuit
+ * compte pour le jour où elle a commencé (moins de 6 h entre le début et la fin) ; une séance reprise
+ * un autre jour compte pour le jour où elle est finie.
+ */
+export const DUREE_MAX_SEANCE_MS = 6 * 3600 * 1000;
+export function dateDeFin(log, maintenant = new Date()) {
+  const debut = log?.cree;
+  if (log?.date && Number.isFinite(debut) && maintenant.getTime() - debut >= 0 && maintenant.getTime() - debut < DUREE_MAX_SEANCE_MS) return log.date;
+  const p = (n) => String(n).padStart(2, "0");
+  return `${maintenant.getFullYear()}-${p(maintenant.getMonth() + 1)}-${p(maintenant.getDate())}`;
+}
+
 /** Nouvelle entrée du carnet du club. */
 export function nouvelleEntreeClub({ date, maintenant = Date.now() }) {
   return { id: nouvelId(maintenant).replace(/^s/, "c"), date, intensite: null, duree_min: 90, travaux: [], combos: [], notes: "", cree: maintenant, maj: maintenant };
