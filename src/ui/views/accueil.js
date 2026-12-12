@@ -82,9 +82,11 @@ export const accueil = {
       // Séance de boxe dont le jour est passé : on la rattrape d'abord, le footing reste possible un jour de footing.
       const rattrapage = proposition.statut === "rattrapage";
       const footing = rattrapage && codeJour === "C" && !es.C ? sem.seances.find((s) => s.code === "C") : null;
-      const active = prevue || rattrapage;
+      // Séance décalée aujourd'hui (fatigue, douleur) : on ne la repropose pas comme l'action du jour.
+      const reportee = p.reportee_le === isoAuj;
+      const active = (prevue || rattrapage) && !reportee;
       carte = html`<section class="carte-jour ${active ? "" : "calme"}">
-        <p class="etiquette">${prevue ? "Aujourd'hui" : rattrapage ? (ecoulee ? `À rattraper (semaine ${p.semaine})` : "À rattraper cette semaine") : "Jour de repos prévu"} · séance ${seance.code}</p>
+        <p class="etiquette">${reportee ? "Décalée à demain, repose-toi" : prevue ? "Aujourd'hui" : rattrapage ? (ecoulee ? `À rattraper (semaine ${p.semaine})` : "À rattraper cette semaine") : "Jour de repos prévu"} · séance ${seance.code}</p>
         <h2>${seance.titre}</h2>
         ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? alleger(seance, allege).duree_estimee_min : seance.duree_estimee_min} min environ</p>
         <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
@@ -92,10 +94,12 @@ export const accueil = {
         ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt le footing prévu (séance C)</button>` : ""}
         ${ecoulee ? html`<button class="btn lien" data-action="semaine-suivante">Laisser tomber et passer à ${libSuite}</button>` : ""}</section>`;
     } else {
-      const titre = dejaFaite ? "Séance faite. Bravo." : codeJour === "club" ? "Entraînement au club" : "Repos";
+      // Cours du jour déjà noté : on le dit, plutôt que « Profite du club » après coup.
+      const clubNote = codeJour === "club" && entreesDuJour(store.carnet, isoAuj).some((e) => !e.absent);
+      const titre = dejaFaite ? "Séance faite. Bravo." : clubNote ? "Cours noté. Bravo." : codeJour === "club" ? "Entraînement au club" : "Repos";
       carte = html`<section class="carte-jour calme">
         <p class="etiquette">Aujourd'hui</p><h2>${titre}</h2>
-        <p class="discret">${codeJour === "club" ? "Profite du club." : "La récupération fait partie de l'entraînement."}</p></section>`;
+        <p class="discret">${codeJour === "club" && !clubNote ? "Profite du club." : "La récupération fait partie de l'entraînement."}</p></section>`;
     }
 
     // Un seul conseil : le plus important.

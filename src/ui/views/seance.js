@@ -192,6 +192,7 @@ export const seance = {
     },
     decaler(el, e, ctx) {
       retirerEnCours(ctx);
+      ctx.store.majProfil({ reportee_le: dateISO() });
       ctx.toast("Pas de séance aujourd'hui. Elle t'attendra à l'accueil.");
       ctx.aller("accueil");
     },

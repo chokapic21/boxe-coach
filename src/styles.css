@@ -416,3 +416,4 @@ body.sans-onglets .nav-etapes{bottom:0;padding-bottom:calc(var(--sb) + 12px)}
 details.replie>summary small{display:block;font-weight:400;font-size:13px;color:var(--doux);margin-top:2px}
 details.famille>summary{font-family:"Oswald",sans-serif;text-transform:uppercase;font-size:18px;letter-spacing:.02em}
 details.famille>summary small{font-family:var(--texte);text-transform:none;letter-spacing:0}
+details.replie>summary::-webkit-details-marker{display:none}

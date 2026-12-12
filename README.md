@@ -124,3 +124,4 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Fiche technique : points clés juste sous la vidéo, puis l'animation, l'exécution pas à pas repliée.
 - Polices Oswald et DM Sans intégrées (`src/fonts/`, licence OFL) : plus rien n'est demandé à Google, rendu identique hors ligne. Les titres d'exercice utilisaient une police absente (Barlow Condensed) : ils passent en Oswald.
 - Tests automatiques sur GitHub (`.github/workflows/tests.yml`) : tests unitaires et construction à chaque PR.
+- Analyse après les 10 améliorations : « Décaler à demain » ne repropose plus la séance le jour même (`profil.reportee_le`) ; cours du jour déjà noté → « Cours noté. Bravo. » ; flèche native des sections repliées masquée sur iPhone. Simulation de 10 semaines pilotée dans l'interface : programme de 8 semaines fini en 8 semaines, passage au cycle 2, aucune erreur. Accessibilité (axe-core) : 0 problème sur tous les écrans, iPhone SE et iPhone 13.
