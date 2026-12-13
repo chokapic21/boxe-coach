@@ -436,3 +436,14 @@ details.replie>summary::-webkit-details-marker{display:none}
 .bandeau-combat{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin:0 0 12px;padding:12px 14px;border-radius:6px;background:var(--s2);border:1px solid var(--trait);border-left:3px solid var(--rouge);color:var(--ink);font:inherit;cursor:pointer}
 .bandeau-combat b{font-family:var(--titre);text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--rouge);font-size:14px}
 .bandeau-combat span{font-size:14px;color:var(--doux)}
+/* Bilan après le combat : échelles de 0 à 10 */
+.bilan-combat{padding-top:12px}.bilan-combat h1{font-size:32px;margin:6px 0 8px}
+.question-combat{border:0;margin:18px 0 0;padding:0}.question-combat legend{font-weight:600;font-size:16px;padding:0;margin-bottom:2px}
+.noteur.onze{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.noteur.onze .pastille-note{height:46px;font-size:17px}
+.pastille-note.choisie.or{background:var(--rouge);color:var(--sur-or)}
+.bornes{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--doux);margin:6px 0 0}.bornes span:last-child{text-align:right}
+.choix-liste{display:grid;gap:8px;margin-top:6px}
+.bilan-combat .btn.principal{margin-top:22px}
+.combats-ligne{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;margin:6px 0}.combats-ligne b{font-weight:600}
+.ecart.mieux{color:var(--vert)}.ecart.moins{color:var(--jaune)}

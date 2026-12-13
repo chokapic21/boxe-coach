@@ -171,3 +171,13 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Style « Ligne du temps » (n° 18 parmi 20 maquettes, choix de l'utilisateur) : la prochaine séance, les étapes du camp à venir (début du camp, spécifique, affûtage), puis le combat ; complétée par les séances suivantes. Sans combat : les 5 prochaines séances.
 - Le widget montre aussi « Semaine 3/8 » (envoyée par l'app) et les séances faites cette semaine sur celles prévues.
 - 240 tests, e2e 156 vérifications.
+
+## Version 5.14 (13 déc.) : bilan après le combat
+
+- Le lendemain du combat (et jusqu'à 14 jours après), l'app s'ouvre directement sur « Bilan du combat » (au lancement et au retour dans l'app, une fois par jour). Le jour J, un bouton « Combat fini ? Faire le bilan » sur l'accueil.
+- 7 questions notées de 0 à 10, toutes facultatives, avec le sens de 0 et de 10 écrit dessous : fatigue pendant le combat, stress avant, stress pendant, « tu as boxé comme à l'entraînement ? », coups reçus, douleurs aujourd'hui, contentement. Plus le résultat, l'arrêt éventuel par l'arbitre (non / arrêt / KO) et une note libre.
+- « Plus tard » : redemandé le lendemain (rappel sur le bandeau de l'accueil). « Ne pas faire ce bilan » : plus jamais pour ce combat.
+- `src/domain/bilan-combat.js` (testé, `tests/bilan-combat.test.mjs`) : rangé dans la collection `mesures` (type `bilan-combat`), donc sauvegarde, fusion et historique sans migration. Conseils de reprise : repos imposé par la FFBoxe après un arrêt (10 jours) ou un KO (28 jours, avis médical) avec la date du prochain combat possible ; signes qui doivent faire consulter (coups reçus ≥ 7 ou KO) ; douleur ≥ 7 ; fatigue ≥ 7 → objectif « Tenir les rounds » en un toucher ; stress ≥ 7 → en parler à l'entraîneur ; technique ≤ 4 → bibliothèque.
+- Semaine de reprise (J+1 à J+7) : séances avec environ 40 % de volume en moins, sans format du combat ni simulation (choix de l'app).
+- Progrès : « Ton combat » (réponses, « mieux / moins bien qu'avant » à partir du 2e combat, conseils repliés) ; historique : « Bilan du combat ».
+- 247 tests, e2e 166 vérifications.

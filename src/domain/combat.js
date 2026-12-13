@@ -53,7 +53,7 @@ const PHASES = {
   affutage2: { nom: "Affûtage, dernière semaine", reduction: 0.6 },
   veille: { nom: "Veille du combat" },
   jour: { nom: "Jour du combat" },
-  apres: { nom: "Après le combat" },
+  apres: { nom: "Reprise après le combat", reduction: 0.4 },
 };
 
 /**
@@ -135,8 +135,13 @@ export function seanceVeille(se) {
 
 /** Une séance adaptée à la phase (null = inchangée). */
 export function seancePourCombat(se, phase, { technique_ids = [] } = {}) {
-  if (!phase || ["avant", "apres", "jour"].includes(phase.id)) return se;
+  if (!phase || ["avant", "jour"].includes(phase.id)) return se;
   if (phase.id === "veille") return seanceVeille(se);
+  // Reprise (J+1 à J+7) : la même réduction de volume que l'affûtage, sans format du combat ni simulation (choix de l'app).
+  if (phase.id === "apres") {
+    const blocs = se.blocs.filter((b) => b.type !== "test").map((b) => reduireVolume(b, phase.reduction));
+    return { ...se, blocs, duree_estimee_min: pyRound(blocs.reduce((s, b) => s + (b.duree_min ?? 0), 0)), combat: "apres" };
+  }
   const format = phase.format;
   let blocs = se.blocs.filter((b) => !(phase.reduction && b.type === "test")).map((b) => auFormatCombat(b, format));
   // Spécifique : un cran plus intense sur la boxe (jamais au-dessus de 8/10).
@@ -153,7 +158,7 @@ export function seancePourCombat(se, phase, { technique_ids = [] } = {}) {
 /** Programme avec la semaine en cours adaptée au combat. Sans combat (ou hors camp) : identique. */
 export function programmeCombat(prog, combat, semaine, aujourdhui = new Date()) {
   const phase = phaseCombat(combat, aujourdhui);
-  if (!phase || ["avant", "apres", "jour"].includes(phase.id)) return prog;
+  if (!phase || ["avant", "jour"].includes(phase.id)) return prog;
   return {
     ...prog,
     semaines: prog.semaines.map((s) => (s.numero !== semaine ? s : { ...s, seances: s.seances.map((se) => seancePourCombat(se, phase, { technique_ids: s.combinaisons_ids ?? [] })) })),
@@ -176,7 +181,7 @@ export function messageCombat(phase, { clubAujourdhui = false } = {}) {
     case "affutage2": return { titre: `${quand} · J-${j} · affûtage`, texte: "Environ 60 % de volume en moins, même intensité. Dors bien, rien de nouveau cette semaine." };
     case "veille": return { titre: "Demain, c'est le combat", texte: clubAujourdhui ? "Pas de sparring ni de cours dur aujourd'hui : dis-le à ton entraîneur. Seulement une activation légère." : "Seulement une activation légère de 15 min. Pas d'effort dur, pas de nouveauté." };
     case "jour": return { titre: "Jour du combat", texte: "Pas de séance aujourd'hui. Échauffe-toi avec ton entraîneur, comme à l'entraînement. Bonne chance." };
-    case "apres": return { titre: "Combat passé", texte: "Reprends en douceur. Après un arrêt de l'arbitre ou un KO, la FFBoxe impose un repos (Règle 10) : respecte-le et l'avis du médecin." };
+    case "apres": return { titre: `Reprise · J+${-j}`, texte: "Semaine de reprise : environ 40 % de volume en moins. Après un arrêt de l'arbitre ou un KO, la FFBoxe impose un repos (règle 10) : respecte-le, et l'avis du médecin." };
     default: return null;
   }
 }

@@ -12,6 +12,30 @@ import { brut } from "../dom.js";
 import { contenuImageMois, nomFichierImage } from "../../domain/image-bilan.js";
 import { dessinerImageMois, partagerImage } from "../image-bilan.js";
 import { OBJECTIFS } from "../../domain/objectif.js";
+import { QUESTIONS_COMBAT, RESULTATS, ARRETS, bilansCombat, comparerBilans } from "../../domain/bilan-combat.js";
+import { FORMATS_COMBAT } from "../../domain/combat.js";
+import { listeConseils, bilanCombat } from "./bilan-combat.js";
+
+/** Réponses d'un bilan de combat, avec l'écart au combat d'avant quand il existe. */
+function reponsesCombat(b, avant = null) {
+  const ec = comparerBilans(avant, b);
+  const lignes = QUESTIONS_COMBAT.filter((q) => b.reponses?.[q.id] != null);
+  return html`<div class="combats-ligne">${lignes.map((q) => html`<span>${q.nom}</span><b>${b.reponses[q.id]}/10${ec[q.id] ? html` <small class="ecart ${ec[q.id] > 0 ? "mieux" : "moins"}">${ec[q.id] > 0 ? "mieux" : "moins bien"} qu'avant</small>` : ""}</b>`)}</div>
+    ${!lignes.length ? html`<p class="discret">Aucune note.</p>` : ""}`;
+}
+const sousTitreCombat = (b) => [RESULTATS[b.resultat], FORMATS_COMBAT[b.format]?.nom, b.arret && b.arret !== "non" ? "arrêté avant la limite" : null].filter(Boolean).join(" · ");
+
+/** Progrès : le dernier combat (s'il y en a un), comparé au précédent. */
+function blocCombats(ctx) {
+  const tous = bilansCombat(ctx.store.mesures);
+  if (!tous.length) return "";
+  const b = tous.at(-1), avant = tous.at(-2) ?? null;
+  return html`<section class="bloc combats"><h3>${tous.length > 1 ? `Tes combats (${tous.length})` : "Ton combat"}</h3>
+    <p class="discret">${dateCourte(b.date)}${sousTitreCombat(b) ? ` · ${sousTitreCombat(b)}` : ""}</p>
+    ${reponsesCombat(b, avant)}
+    ${b.notes ? html`<p class="citation">${b.notes}</p>` : ""}
+    <details class="replie"><summary>Conseils de reprise</summary>${listeConseils(b)}</details></section>`;
+}
 
 const ecartTexte = (e) => (e == null ? "" : e >= 2 ? "bien plus dur que prévu" : e >= 1 ? "un peu plus dur que prévu" : e <= -2 ? "bien plus facile que prévu" : e <= -1 ? "un peu plus facile que prévu" : "conforme à la cible");
 
@@ -138,6 +162,7 @@ function progres(ctx) {
     ${tuiles}
     ${blocBilan(ctx)}
     ${testDu}
+    ${blocCombats(ctx)}
     ${!actif ? html`<section class="bloc"><h3>Ton tableau de bord</h3>
       <p class="discret">Il se remplit au fil de tes séances et de tes cours de club : courbes de difficulté et de fatigue, volume par semaine, tests. Commence par ta première séance.</p>
       <button class="btn secondaire" data-action="aller" data-route="accueil">Voir la séance du jour</button></section>` : ""}
@@ -207,6 +232,15 @@ function lignePro(p, ctx) {
 }
 
 function ligneMesure(m, ctx) {
+  if (m.type === "bilan-combat") {
+    const tous = bilansCombat(ctx.store.mesures), i = tous.findIndex((x) => x.id === m.id);
+    return html`<details class="histo">
+      <summary><span class="date">${dateCourte(m.date)}</span><span class="txt"><b>Bilan du combat</b><small>${sousTitreCombat(m) || "notes de 0 à 10"}</small></span></summary>
+      ${reponsesCombat(m, i > 0 ? tous[i - 1] : null)}
+      ${m.notes ? html`<p class="citation">${m.notes}</p>` : ""}
+      <button class="btn lien danger" data-action="supprimer-mesure" data-id="${m.id}">Supprimer ce bilan</button>
+    </details>`;
+  }
   if (m.type === "poids") return html`<div class="histo"><p class="ligne-simple"><span class="date">${dateCourte(m.date)}</span><span class="txt"><b>Pesée</b><small>${m.poids_kg} kg</small></span></p></div>`;
   const prog = ctx.prog();
   const r = Object.entries(m.resultats ?? {}).filter(([, v]) => typeof v === "number");
@@ -294,12 +328,14 @@ export const suivi = {
       } finally { el.disabled = false; }
     },
     async "supprimer-mesure"(el, e, ctx) {
-      const ok = await ctx.dialogue({ titre: "Supprimer ce test ?", texte: "Ses résultats disparaîtront des courbes.", ok: "Supprimer", danger: true });
-      if (!ok) return;
       const m = ctx.store.mesures[el.dataset.id];
+      const combat = m?.type === "bilan-combat";
+      const ok = await ctx.dialogue({ titre: combat ? "Supprimer ce bilan ?" : "Supprimer ce test ?", texte: combat ? "Ses réponses disparaîtront de Progrès." : "Ses résultats disparaîtront des courbes.", ok: "Supprimer", danger: true });
+      if (!ok) return;
       if (m) ctx.store.enregistrerMesure({ ...m, supprime: true });
       ctx.rafraichir();
     },
+    "bilan-conseil": (el, e, ctx) => bilanCombat.actions["bilan-conseil"](el, e, ctx),
     "histo-modifier"(el, e, ctx) { vue.edition = el.dataset.id; ctx.rafraichir(); },
     "histo-fin-edition"(el, e, ctx) { vue.edition = null; ctx.toast("Séance corrigée."); ctx.rafraichir(); },
     "histo-note"(el, e, ctx) {

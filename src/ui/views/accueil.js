@@ -6,6 +6,7 @@ import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jou
 import { conseils, planDuJour, prochaineSeance } from "../../domain/coach.js";
 import { conseilObjectif } from "../../domain/objectif.js";
 import { phaseCombat, messageCombat } from "../../domain/combat.js";
+import { bilanPossible } from "../../domain/bilan-combat.js";
 import { etatTestDuMois } from "../../domain/mesures.js";
 import { allegementDuJour, alleger } from "../../domain/carnet.js";
 import { rappelSauvegarde } from "../../domain/sauvegarde.js";
@@ -81,13 +82,15 @@ export const accueil = {
     // Préparation combat : où on en est (jours restants, phase).
     const phase = phaseCombat(p.combat, auj);
     const mc = messageCombat(phase, { clubAujourdhui: codeJour === "club" });
+    const bilanAFaire = bilanPossible({ profil: p, mesures: store.mesures, aujourdhui: auj });
 
     // Une seule carte principale, par ordre de priorité.
     let carte;
     if (phase?.id === "jour" && !enCours) {
       carte = html`<section class="carte-jour calme">
         <p class="etiquette">Aujourd'hui</p><h2>${mc.titre}</h2>
-        <p class="discret">${mc.texte}</p></section>`;
+        <p class="discret">${mc.texte}</p>
+        ${bilanAFaire ? html`<button class="btn secondaire large" data-action="aller" data-route="bilan-combat">Combat fini ? Faire le bilan</button>` : ""}</section>`;
     } else if (enCours) {
       carte = html`<section class="carte-jour">
         <p class="etiquette">Séance en cours</p>
@@ -159,7 +162,9 @@ export const accueil = {
     return html`
       ${enTete(p.prenom ? `Salut ${p.prenom}` : "Ton coach", dateLongue(auj), html`<button class="btn-icone" data-action="aller" data-route="profil" aria-label="Profil">${icone("profil")}</button>`)}
       ${carte}
-      ${mc && phase.id !== "jour" ? html`<button class="bandeau-combat" data-action="voir-combat"><b>${mc.titre}</b><span>${mc.texte}</span></button>` : ""}
+      ${mc && phase.id !== "jour" ? (phase.id === "apres" && bilanAFaire
+        ? html`<button class="bandeau-combat" data-action="aller" data-route="bilan-combat"><b>${mc.titre}</b><span>Bilan du combat pas encore fait : touche ici, 1 minute.</span></button>`
+        : html`<button class="bandeau-combat" data-action="voir-combat"><b>${mc.titre}</b><span>${mc.texte}</span></button>`) : ""}
       <section class="bloc">
         <button class="titre-bloc lien-bloc" data-action="aller" data-route="programme"><h3>Semaine ${p.semaine}/8${cycle > 1 ? ` · cycle ${cycle}` : ""}</h3><span class="discret">${sem.titre} ›</span></button>
         <div class="semaine">${JOURS.map((j, i) => {

@@ -17,6 +17,8 @@ import { reserveAppels } from "../domain/annonces.js";
 import { combosDuClub, allegementDuJour } from "../domain/carnet.js";
 import { carnet, noteClub } from "./views/carnet.js";
 import { tuto } from "./views/tuto.js";
+import { bilanCombat } from "./views/bilan-combat.js";
+import { bilanAOuvrir } from "../domain/bilan-combat.js";
 import { prosListe, proFiche } from "./views/pros.js";
 import { html, deleguer } from "./dom.js";
 import { icone } from "./commun.js";
@@ -28,10 +30,10 @@ import { techniques, ficheTechnique } from "./views/techniques.js";
 import { suivi, testMois } from "./views/suivi.js";
 import { profil, bienvenue } from "./views/profil.js";
 
-const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe, "test-mois": testMois, tuto };
+const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe, "test-mois": testMois, tuto, "bilan-combat": bilanCombat };
 // Trois espaces (choix du 11 déc.) : Aujourd'hui (séance, chrono, programme), Apprendre (techniques, pros), Progrès (suivi, carnet du club).
 const ONGLETS = [["accueil", "Aujourd'hui", "gant"], ["techniques", "Apprendre", "techniques"], ["suivi", "Progrès", "suivi"]];
-const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi", tuto: "accueil" };
+const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi", tuto: "accueil", "bilan-combat": "suivi" };
 
 // Écriture refusée par le téléphone : on le dit une fois par lancement, sans bloquer l'app.
 let echecSignale = false;
@@ -127,7 +129,7 @@ function rendre({ garderDefilement = false } = {}) {
   vue.monter?.(ctx, r.param);
   const onglet = r.nom === "fiche" || r.nom === "pro" ? "techniques" : ONGLET_DE[r.nom] ?? r.nom;
   // Pendant une séance (et à l'accueil du premier lancement), pas d'onglets : l'écran ne montre que l'exercice.
-  const sansOnglets = ["bienvenue", "seance", "tuto"].includes(r.nom);
+  const sansOnglets = ["bienvenue", "seance", "tuto", "bilan-combat"].includes(r.nom);
   document.getElementById("onglets").hidden = sansOnglets;
   document.body.classList.toggle("sans-onglets", sansOnglets);
   document.querySelectorAll("#onglets button").forEach((b) => b.setAttribute("aria-current", b.dataset.route === onglet ? "page" : "false"));
@@ -160,6 +162,18 @@ function demarrer() {
     if (el && champ(el) && el.type !== "checkbox" && el.type !== "file" && el.type !== "date" && el.tagName !== "SELECT") appeler(el, e);
   });
   addEventListener("hashchange", () => { rendre(); scrollTo(0, 0); });
+  // Bilan du combat : s'ouvre tout seul à l'ouverture de l'app (et au retour dans l'app), une fois par jour.
+  let bilanPropose = null;
+  const proposerBilan = () => {
+    const auj = dateISO();
+    if (bilanPropose === auj || !store.profil.onboarding_fait || !bilanAOuvrir({ profil: store.profil, mesures: store.mesures })) return false;
+    if (["seance", "chrono", "bilan-combat"].includes(routeCourante().nom)) return false;
+    bilanPropose = auj;
+    history.replaceState(null, "", "#bilan-combat");
+    return true;
+  };
+  proposerBilan();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && proposerBilan()) rendre(); });
   // Les vidéos ont besoin d'Internet : on met à jour la fiche ouverte quand la connexion change.
   const surReseau = () => { if (routeCourante().nom === "fiche") rendre({ garderDefilement: true }); };
   addEventListener("online", surReseau);

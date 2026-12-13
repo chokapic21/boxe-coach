@@ -64,7 +64,7 @@ test("combat : sans combat ou hors camp, le programme est identique", () => {
   assert.equal(programmeCombat(prog, null, 3, AUJ), prog);
   assert.equal(programmeCombat(prog, combat(90), 3, AUJ), prog);
   assert.equal(programmeCombat(prog, combat(0), 3, AUJ), prog);
-  assert.equal(programmeCombat(prog, combat(-3), 3, AUJ), prog);
+  assert.equal(programmeCombat(prog, combat(-8), 3, AUJ), prog);
 });
 
 test("combat : seule la semaine en cours change", () => {
@@ -182,6 +182,17 @@ test("combat : messages de l'accueil", () => {
   assert.match(messageCombat(phaseCombat(combat(40), AUJ)).titre, /J-40 · construction/);
   assert.match(messageCombat(phaseCombat(combat(90), AUJ)).texte, /8 semaines avant/);
   assert.match(messageCombat(phaseCombat(combat(1), AUJ), { clubAujourdhui: true }).texte, /sparring/);
-  assert.match(messageCombat(phaseCombat(combat(-2), AUJ)).texte, /Règle 10/);
+  assert.match(messageCombat(phaseCombat(combat(-2), AUJ)).texte, /règle 10/);
+  assert.match(messageCombat(phaseCombat(combat(-2), AUJ)).titre, /J\+2/);
   for (const n of [90, 40, 20, 10, 4, 1, 0, -2]) assert.ok(messageCombat(phaseCombat(combat(n), AUJ)).texte.length > 10);
+});
+
+test("combat : semaine de reprise (J+1 à J+7), volume réduit, pas de simulation ni de format du combat", () => {
+  const p = programmeCombat(prog, combat(-2), 6, AUJ);
+  for (const code of ["A", "B"]) {
+    const se = seance(p, 6, code), se0 = seance(prog, 6, code);
+    assert.equal(se.combat, "apres");
+    assert.ok(!se.blocs.some((b) => b.simulation || b.format_combat || b.type === "test"));
+    assert.ok(total(se) < total(se0));
+  }
 });
