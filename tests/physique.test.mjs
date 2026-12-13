@@ -62,3 +62,14 @@ test("séance express : 15 minutes au plus, échauffement, cœur de séance, ret
     assert.ok(!x.blocs.some((b) => b.type === "test"));
   }
 });
+
+test("course cohérente avec le programme : semaine 4 allégée, semaine 8 (tests) sans surcharge", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { programmePourProfil } = await import("../src/domain/programme.js");
+  const { enrichirPhysique: enrichir } = await import("../src/domain/physique.js");
+  const brut = JSON.parse(readFileSync(new URL("../src/data/programme.json", import.meta.url)));
+  const prog = enrichir(programmePourProfil(brut, { garde: "fausse-garde", jours_club: [], jours_disponibles: ["lundi", "mercredi", "vendredi"], materiel: [] }));
+  const c = (n) => prog.semaines[n - 1].seances.find((s) => s.code === "C");
+  assert.ok(c(4).duree_estimee_min < c(3).duree_estimee_min, "semaine allégée plus courte");
+  assert.ok(c(8).duree_estimee_min <= c(7).duree_estimee_min, "semaine des tests pas plus lourde");
+});

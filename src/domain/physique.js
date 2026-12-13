@@ -30,11 +30,13 @@ const PLAN_C = {
   1: [["footing-boxeur", "cardio", "15 min", 15, 4]],
   2: [["footing-boxeur", "cardio", "20 min", 20, 4]],
   3: [["footing-boxeur", "cardio", "20 min", 20, 4], ["accelerations", "cardio", "4 × 10 s, repos 50 s", 4, 6]],
-  4: [["footing-boxeur", "cardio", "20 min", 20, 4], ["accelerations", "cardio", "5 × 10 s, repos 50 s", 5, 6]],
+  // Semaine 4 = semaine allégée du programme : la course s'allège aussi.
+  4: [["footing-boxeur", "cardio", "15 min", 15, 4], ["accelerations", "cardio", "3 × 10 s, repos 50 s", 3, 6]],
   5: [["footing-boxeur", "cardio", "10 min", 10, 4], ["course-rounds", "cardio", "3 × 3 min, repos 1 min 30 s", 13, 7]],
   6: [["footing-boxeur", "cardio", "10 min", 10, 4], ["course-rounds", "cardio", "4 × 3 min, repos 1 min 30 s", 18, 7]],
   7: [["footing-boxeur", "cardio", "10 min", 10, 4], ["sprints-boxeur", "cardio", "4 × 20 s, repos 2 min", 9, 8]],
-  8: [["footing-boxeur", "cardio", "10 min", 10, 4], ["sprints-boxeur", "cardio", "5 × 20 s, repos 2 min", 11, 8]],
+  // Semaine 8 = semaine des tests : on garde les sprints de la semaine 7, sans en ajouter.
+  8: [["footing-boxeur", "cardio", "10 min", 10, 4], ["sprints-boxeur", "cardio", "4 × 20 s, repos 2 min", 9, 8]],
 };
 
 const FICHES = { "gammes-course": ["course-du-boxeur"], "footing-boxeur": ["course-du-boxeur"], accelerations: ["sprints-du-boxeur"], "course-rounds": ["course-du-boxeur"], "sprints-boxeur": ["sprints-du-boxeur"], "mobilite-boxeur": ["mobilite-du-boxeur"], "mobilite-echauffement": ["mobilite-du-boxeur"] };
