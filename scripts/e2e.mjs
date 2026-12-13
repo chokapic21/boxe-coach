@@ -281,6 +281,12 @@ verifier((await page.locator(".resume + p").innerText()).includes("orthodoxe"), 
 await page.goto(url + "#profil");
 await page.waitForSelector(".choix-garde");
 await shot("12-profil");
+// Widget iPhone (5.12) : le script copié contient la semaine type, sans les notes.
+await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+await page.click('[data-action="widget-copier"]');
+await page.waitForTimeout(200);
+const scriptWidget = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.getElementById("texte-widget").value));
+verifier(/const DONNEES = \{"v":1,"plan":\{/.test(scriptWidget) && scriptWidget.includes('"club"') && !scriptWidget.includes('"logs"'), "widget : script copié avec la semaine type, sans les notes");
 
 // ---------- V2 : carnet du club et coach vocal ----------
 await page.goto(url + "#club");

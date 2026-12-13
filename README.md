@@ -155,3 +155,10 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Accueil : bandeau « Combat samedi 2/1 · J-20 · spécifique » (touché → réglage dans le Profil). Programme : badges « prépa combat » et « affûtage ». Séance : « format du combat », « affûtage », « un cran plus intense ».
 - Choix de l'app, pas des sources : camp de 8 semaines (longueur du programme), simulation en shadow (le sparring reste au club), veille très légère. La simulation et l'activation ne comptent pas pour le coach de progression.
 - 230 tests, e2e 154 vérifications.
+
+## Version 5.12 (13 déc.) : widget iPhone avec Scriptable
+
+- Une app web n'a pas de widget sur iOS. Profil → « Widget iPhone » → « Copier le script du widget » : un script pour l'app gratuite **Scriptable**, à coller dans un nouveau script puis à choisir dans un widget Scriptable (étapes dans l'app).
+- Le script (`src/widget/widget-scriptable.txt`, chargé comme texte par esbuild) contient seulement la semaine type (jours A/B/C et club) et le combat (`src/domain/widget.js`). Il calcule chaque jour la prochaine séance prévue (le lendemain après 21 h) et le compte à rebours avec la phase (mêmes seuils que `combat.js`) ; veille du combat = « Activation », jour J = « Combat ». Il ne sait pas si une séance est faite et ne voit pas les notes.
+- Tailles : petit, moyen (compte à rebours + 3 prochains jours), grand, et écran verrouillé.
+- `tests/widget.test.mjs` exécute le vrai script avec une imitation de l'API Scriptable (toutes les tailles, phases identiques à l'app sur 60 jours). 235 tests, e2e 155 vérifications.
