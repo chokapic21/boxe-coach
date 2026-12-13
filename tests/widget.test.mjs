@@ -23,12 +23,13 @@ function scriptable({ runsInWidget = true, widgetFamily = "small", maintenant = 
     constructor() { this.enfants = []; }
     addText(t) { const o = { t, font: null, textColor: null }; textes.push(o); this.enfants.push(o); return o; }
     addStack() { const p = new Pile(); this.enfants.push(p); return p; }
-    addSpacer() {} layoutHorizontally() {} layoutVertically() {} setPadding() {}
+    addSpacer() {} layoutHorizontally() {} layoutVertically() {} setPadding() {} centerAlignContent() {}
   }
   class ListWidget extends Pile { presentMedium() { journal.presente = "medium"; return Promise.resolve(); } }
   const ctx = {
     Date: FausseDate, ListWidget,
     Color: class { constructor(h) { this.hex = h; } },
+    Size: class { constructor(w, h) { this.w = w; this.h = h; } },
     Font: Object.assign(class { constructor(n, s) { this.nom = n; this.taille = s; } }, { boldSystemFont: (s) => ({ s }), mediumSystemFont: (s) => ({ s }) }),
     config: { runsInWidget, widgetFamily },
     args: { queryParameters: parametres },
@@ -132,7 +133,7 @@ test("widget : le script complet tourne dans toutes les tailles", async () => {
   assert.ok(vide.textes.some((t) => t.t.includes("Profil > Widget iPhone")));
   // Sans combat, petit widget : la séance en gros.
   const sans = await lancer(scriptWidget(MODELE, donneesWidget({ codes })), { widgetFamily: "small" });
-  assert.deepEqual(sans.textes.map((t) => t.t), ["BOXE COACH", "DEMAIN", "Club", "Cours au club"]);
+  assert.deepEqual(sans.textes.map((t) => t.t), ["À VENIR", "Dem.", "Club", "16/12", "Footing", "17/12", "Club", "18/12", "Tech", "20/12", "Phys"]);
 });
 
 const FICHIER = "/docs/boxe-coach-widget.json";
@@ -181,4 +182,23 @@ test("widget : le lien de l'app enregistre les données, et le widget prend les 
   const j3 = await lancer(ancien, { runsInWidget: false, fichiers: { [FICHIER]: "{abîmé" }, parametres: { donnees: "pas du json" } });
   assert.equal(j3.alertes.length, 0);
   assert.equal(j3.presente, "medium");
+});
+
+test("widget : ligne du temps (style 18) avec et sans combat", () => {
+  // Combat le 30 janv. : prochaine séance, puis début du camp (5/12 passé), spécifique 2/1, affûtage 16/1, combat.
+  let f = contenu(donneesWidget({ codes, combat: { date: "2027-01-30" } }), LUNDI).frise;
+  assert.deepEqual(f.map((x) => x.quand), ["Dem.", "16/12", "2/1", "16/1", "30/1"]);
+  assert.deepEqual(f.map((x) => x.titre), ["Club", "Footing", "Spécifique", "Affûtage", "Combat"]);
+  // Combat dans 4 jours : plus d'étape, on complète avec les séances (activation la veille), puis le combat.
+  f = contenu(donneesWidget({ codes, combat: { date: "2026-12-19" } }), LUNDI).frise;
+  assert.deepEqual(f.map((x) => x.titre), ["Club", "Footing", "Club", "Activation", "Combat"]);
+  assert.equal(f.at(-1).quand, "19/12");
+  // Sans combat : les 5 prochaines séances.
+  f = contenu(donneesWidget({ codes }), LUNDI).frise;
+  assert.deepEqual(f.map((x) => x.titre), ["Club", "Footing", "Club", "Tech", "Phys"]);
+  assert.equal(f[0].genre, "prochaine");
+  // Jour du combat : le combat seul en tête (pas de séance ce jour-là).
+  f = contenu(donneesWidget({ codes, combat: { date: "2026-12-14" } }), LUNDI).frise;
+  assert.equal(f.at(-1).titre, "Combat");
+  assert.equal(f.at(-1).quand, "Auj.");
 });

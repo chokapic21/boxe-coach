@@ -7,7 +7,7 @@
 const DONNEES = /*DONNEES*/null;
 const FICHIER = "boxe-coach-widget.json";
 
-const COULEURS = { fond: "#0d0b08", carte: "#17140f", or: "#d6ad4c", texte: "#f6efe1", doux: "#a89d88", vert: "#8fbf7a" };
+const COULEURS = { fond: "#0d0b08", carte: "#17140f", or: "#d6ad4c", texte: "#f6efe1", doux: "#a89d88", vert: "#8fbf7a", rouge: "#e0574f", trait: "#352d1f", point: "#4a3f2c" };
 const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 const NOMS = {
   A: { titre: "Tech", detail: "Technique" },
@@ -62,18 +62,50 @@ function dejaFait(p, d, donnees) {
 }
 
 const quand = (i, d) => (i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : majuscule(dateCourte(d)));
+const court = (i, d) => (i === 0 ? "Auj." : i === 1 ? "Dem." : `${d.getDate()}/${d.getMonth() + 1}`);
+const TAILLE_FRISE = 5;
+// Étapes de la préparation (jours avant le combat), mêmes seuils que l'app.
+const JALONS = [[56, "Début du camp"], [28, "Spécifique"], [14, "Affûtage"]];
+
+/**
+ * La ligne du temps (style 18) : la prochaine séance, puis les étapes du camp à venir, puis le combat.
+ * Sans assez d'étapes (ou sans combat), on complète avec les séances suivantes, dans l'ordre des dates.
+ */
+function frise(seances, donnees, maintenant) {
+  if (!seances.length && !donnees.combat) return [];
+  const point = (s) => ({ date: s.date, quand: s.court, titre: s.titre, genre: "seance" });
+  const premier = seances[0] ? [{ ...point(seances[0]), genre: "prochaine" }] : [];
+  let combat = null;
+  const autres = [];
+  if (donnees.combat && joursAvant(donnees.combat.date, maintenant) >= 0) {
+    const jour = lire(donnees.combat.date);
+    const i = joursAvant(donnees.combat.date, maintenant);
+    combat = { date: donnees.combat.date, quand: court(i, jour), titre: "Combat", genre: "combat" };
+    for (const [n, titre] of JALONS) {
+      const d = ajouter(jour, -n), k = joursAvant(iso(d), maintenant);
+      if (k > 0 && (!premier[0] || iso(d) > premier[0].date)) autres.push({ date: iso(d), quand: court(k, d), titre, genre: "jalon" });
+    }
+  }
+  const place = TAILLE_FRISE - premier.length - (combat ? 1 : 0);
+  const suite = seances.slice(1).filter((s) => s.code !== "combat" && (!combat || s.date < combat.date)).map(point);
+  const milieu = autres.slice(0, place);
+  for (const s of suite) if (milieu.length < place) milieu.push(s);
+  milieu.sort((a, b) => a.date.localeCompare(b.date));
+  return [...premier, ...milieu, ...(combat ? [combat] : [])];
+}
 
 /** Tout ce que le widget affiche, calculé à partir des données copiées depuis l'app. */
 function contenu(donnees, maintenant = new Date()) {
   if (!donnees || !donnees.plan) return { vide: true };
   const debut = maintenant.getHours() >= HEURE_BASCULE ? 1 : 0;
-  const aVenir = [];
-  for (let i = debut; i < debut + 14 && aVenir.length < 3; i++) {
+  const seances = [];
+  for (let i = debut; i < debut + 21 && seances.length < TAILLE_FRISE; i++) {
     const d = ajouter(maintenant, i);
     const p = prevu(d, donnees);
     if (p && dejaFait(p, d, donnees)) continue;
-    if (p) aVenir.push({ ...p, quand: quand(i, d), date: iso(d) });
+    if (p) seances.push({ ...p, quand: quand(i, d), court: court(i, d), date: iso(d) });
   }
+  const aVenir = seances.slice(0, 3);
   let combat = null;
   if (donnees.combat) {
     const j = joursAvant(donnees.combat.date, maintenant);
@@ -82,7 +114,7 @@ function contenu(donnees, maintenant = new Date()) {
         phase: phase(j), format: donnees.combat.format === "3x3" ? "3 × 3 min" : "3 × 2 min" };
     }
   }
-  return { vide: false, prochaine: aVenir[0] ?? null, aVenir, combat };
+  return { vide: false, prochaine: aVenir[0] ?? null, aVenir, combat, frise: frise(seances, donnees, maintenant) };
 }
 
 /** Prochaine mise à jour : à l'heure de bascule si elle n'est pas passée, sinon à minuit. */
@@ -133,33 +165,48 @@ function texte(parent, t, taille, { gras = false, coul = COULEURS.texte, condens
   return w;
 }
 
-function blocCombat(parent, c, grand) {
-  texte(parent, "COMBAT", 11, { gras: true, coul: COULEURS.or });
-  texte(parent, c.gros, grand ? 44 : 34, { condense: true, coul: COULEURS.or });
-  texte(parent, c.date, 12, { coul: COULEURS.texte });
-  texte(parent, c.phase, 11, { coul: COULEURS.doux });
+const COULEUR_POINT = { prochaine: COULEURS.or, combat: COULEURS.rouge, jalon: COULEURS.point, seance: COULEURS.point };
+
+/** La ligne du temps : un point par étape, reliés par un trait. */
+function dessinerFrise(parent, items, { taille = 12, largeurDate = 40 } = {}) {
+  items.forEach((it, k) => {
+    if (k > 0) {
+      const trait = parent.addStack();
+      trait.layoutHorizontally();
+      trait.addSpacer(3.5);
+      const barre = trait.addStack();
+      barre.size = new Size(2, Math.round(taille * 0.55));
+      barre.backgroundColor = couleur(COULEURS.trait);
+    }
+    const ligne = parent.addStack();
+    ligne.layoutHorizontally();
+    ligne.centerAlignContent();
+    const p = ligne.addStack();
+    p.size = new Size(9, 9);
+    p.cornerRadius = 4.5;
+    p.backgroundColor = couleur(COULEUR_POINT[it.genre]);
+    ligne.addSpacer(6);
+    const cDate = ligne.addStack();
+    cDate.size = new Size(largeurDate, 0);
+    texte(cDate, it.quand, taille - 2, { coul: COULEURS.doux });
+    texte(ligne, it.titre, taille, { gras: true, coul: it.genre === "seance" || it.genre === "jalon" ? COULEURS.texte : it.genre === "combat" ? COULEURS.rouge : COULEURS.or });
+  });
 }
 
-function blocSeance(parent, s, grand) {
-  texte(parent, s.quand.toUpperCase(), 11, { gras: true, coul: COULEURS.doux });
-  texte(parent, s.titre, grand ? 30 : 22, { condense: true, coul: s.code === "club" ? COULEURS.texte : COULEURS.or });
-  texte(parent, s.detail, 12, { coul: COULEURS.doux });
+function entete(parent, gauche, droite) {
+  const l = parent.addStack();
+  l.layoutHorizontally();
+  texte(l, gauche, 10, { gras: true, coul: COULEURS.or });
+  l.addSpacer();
+  if (droite) texte(l, droite, 12, { condense: true, coul: COULEURS.or });
 }
 
 function petit(w, c) {
-  if (c.combat) {
-    blocCombat(w, c.combat, false);
-    w.addSpacer();
-    if (c.prochaine) texte(w, `${c.prochaine.quand} : ${c.prochaine.titre}`, 12, { gras: true });
-  } else if (c.prochaine) {
-    texte(w, "BOXE COACH", 11, { gras: true, coul: COULEURS.or });
-    w.addSpacer();
-    blocSeance(w, c.prochaine, true);
-  } else {
-    texte(w, "BOXE COACH", 11, { gras: true, coul: COULEURS.or });
-    w.addSpacer();
-    texte(w, "Repos", 26, { condense: true });
-  }
+  if (!c.frise.length) { entete(w, "BOXE COACH"); w.addSpacer(); texte(w, "Repos", 26, { condense: true }); return; }
+  entete(w, c.combat ? "JUSQU'AU COMBAT" : "À VENIR", c.combat ? c.combat.gros : null);
+  w.addSpacer(6);
+  dessinerFrise(w, c.frise, { taille: 12, largeurDate: 38 });
+  w.addSpacer();
 }
 
 function moyen(w, c) {
@@ -167,21 +214,27 @@ function moyen(w, c) {
   ligne.layoutHorizontally();
   const gauche = ligne.addStack();
   gauche.layoutVertically();
-  if (c.combat) blocCombat(gauche, c.combat, true);
-  else if (c.prochaine) blocSeance(gauche, c.prochaine, true);
-  else texte(gauche, "Repos", 30, { condense: true });
+  if (c.combat) {
+    texte(gauche, "JUSQU'AU COMBAT", 10, { gras: true, coul: COULEURS.or });
+    texte(gauche, c.combat.gros, 44, { condense: true, coul: COULEURS.or });
+    texte(gauche, c.combat.date, 12, { gras: true });
+    gauche.addSpacer();
+    texte(gauche, `${c.combat.phase} · ${c.combat.format}`, 11, { coul: COULEURS.doux });
+  } else if (c.prochaine) {
+    texte(gauche, c.prochaine.quand.toUpperCase(), 10, { gras: true, coul: COULEURS.or });
+    texte(gauche, c.prochaine.titre, 36, { condense: true, coul: c.prochaine.code === "club" ? COULEURS.texte : COULEURS.or });
+    texte(gauche, c.prochaine.detail, 12, { coul: COULEURS.doux });
+    gauche.addSpacer();
+  } else {
+    texte(gauche, "Repos", 30, { condense: true });
+  }
   ligne.addSpacer();
   const droite = ligne.addStack();
   droite.layoutVertically();
-  texte(droite, "À VENIR", 11, { gras: true, coul: COULEURS.or });
-  droite.addSpacer(6);
-  const liste = c.combat ? c.aVenir : c.aVenir.slice(1);
-  if (!liste.length) texte(droite, "Repos", 13, { coul: COULEURS.doux });
-  for (const s of liste) {
-    texte(droite, s.quand, 11, { coul: COULEURS.doux });
-    texte(droite, s.titre, 15, { gras: true });
-    droite.addSpacer(4);
-  }
+  droite.size = new Size(170, 0);
+  const items = c.combat ? c.frise : c.frise.slice(1);
+  if (!items.length) texte(droite, "Rien de prévu", 13, { coul: COULEURS.doux });
+  dessinerFrise(droite, items, { taille: 14, largeurDate: 46 });
 }
 
 function ecranVerrouille(w, c, famille) {

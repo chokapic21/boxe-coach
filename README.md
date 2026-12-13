@@ -168,4 +168,5 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Une fois le script copié, Profil → « Mettre à jour le widget » (et un lien à la fin de chaque séance) ouvre `scriptable:///run/Boxe?donnees=…`. Le script les enregistre dans un fichier local de Scriptable (`boxe-coach-widget.json`) et affiche « Widget à jour ». Le widget prend les données les plus récentes (champ `maj`) entre le script et ce fichier.
 - Nouvelles données envoyées : les jours des 14 derniers jours où une séance (A, B, C) ou un cours de club a été noté (ou « pas de club finalement »), sans aucune note. Une séance ou un cours fait laisse place au suivant sur le widget.
 - Il faut recopier le script une fois (celui de la 5.12 ne sait pas recevoir les données). Pas de vraie synchronisation automatique : l'app web ne peut ni partager ses données ni tourner en arrière-plan sur iOS.
-- 238 tests, e2e 156 vérifications.
+- Style « Ligne du temps » (n° 18 parmi 20 maquettes, choix de l'utilisateur) : la prochaine séance, les étapes du camp à venir (début du camp, spécifique, affûtage), puis le combat ; complétée par les séances suivantes. Sans combat : les 5 prochaines séances.
+- 239 tests, e2e 156 vérifications.
