@@ -130,7 +130,7 @@ function rendreFin(ctx, l) {
     ${sem && l.code !== "C" ? html`<label class="interrupteur"><input type="checkbox" data-action="critere" ${l.critere_valide ? "checked" : ""}><span>Objectif de la semaine réussi : ${sem.critere_validation}</span></label>` : ""}
     <div class="deux-champs">
       <label class="champ"><span>Durée réelle <small class="discret">(facultatif)</small></span><span class="avec-unite"><input type="number" inputmode="numeric" min="1" max="240" data-action="duree-reelle" value="${l.duree_reelle_min ?? ""}" placeholder="${l.duree_min ?? ""}"><small>min</small></span></label>
-      <label class="champ"><span>Rounds faits <small class="discret">(facultatif)</small></span><span class="avec-unite"><input type="number" inputmode="numeric" min="0" max="60" data-action="rounds-faits" value="${l.rounds_faits ?? ""}"><small>rounds</small></span></label>
+      ${l.code !== "C" && !l.mobilite_seule ? html`<label class="champ"><span>Rounds faits <small class="discret">(facultatif)</small></span><span class="avec-unite"><input type="number" inputmode="numeric" min="0" max="60" data-action="rounds-faits" value="${l.rounds_faits ?? ""}"><small>rounds</small></span></label>` : ""}
     </div>
     <p class="discret petit">Ce que tu as vraiment fait : le tableau de bord le compte comme une mesure, à part de la durée prévue.</p>
     <label class="champ"><span>Une note pour toi ? (facultatif)</span><textarea rows="3" data-action="commentaire">${l.commentaire}</textarea></label>

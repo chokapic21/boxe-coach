@@ -98,7 +98,7 @@ export const accueil = {
       carte = html`<section class="carte-jour">
         <p class="etiquette">Semaine ${p.semaine} terminée</p>
         <h2>${tropDur ? `Semaine ${p.semaine} : ${sem.titre}` : suite.nouveauCycle ? `${cycle === 1 ? "Programme de 8 semaines terminé. Bravo." : `Cycle ${cycle} terminé. Bravo.`}` : `Semaine ${suite.semaine} : ${prog.semaines[p.semaine].titre}`}</h2>
-        <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : suite.nouveauCycle ? texteCycle : sem.critere_validation}</p>
+        <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : suite.nouveauCycle ? texteCycle : `Avant de passer, vérifie le critère de la semaine ${p.semaine} : ${sem.critere_validation.charAt(0).toLowerCase()}${sem.critere_validation.slice(1)}`}</p>
         ${boutonsSuite()}</section>`;
     } else if (seance && !dejaFaite) {
       const prevue = proposition.statut === "prevue";
@@ -166,7 +166,7 @@ export const accueil = {
       </nav>
       ${es.complete && plan.type !== "passer" ? html`<section class="bloc carte-suite">
         <h3>Semaine ${p.semaine} terminée</h3>
-        <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : suite.nouveauCycle ? texteCycle : sem.critere_validation}</p>
+        <p class="discret">${tropDur ? "Tes deux dernières séances étaient nettement trop dures : refaire la semaine est plus sûr." : suite.nouveauCycle ? texteCycle : `Avant de passer, vérifie le critère de la semaine ${p.semaine} : ${sem.critere_validation.charAt(0).toLowerCase()}${sem.critere_validation.slice(1)}`}</p>
         <div class="rangee">${tropDur
           ? html`<button class="btn principal" data-action="refaire-semaine" data-alleger="1">Refaire en plus léger</button><button class="btn secondaire" data-action="semaine-suivante">${suite.nouveauCycle ? `Cycle ${suite.cycle}` : `Semaine ${suite.semaine}`}</button>`
           : html`<button class="btn principal" data-action="semaine-suivante">${suite.nouveauCycle ? `Cycle ${suite.cycle}` : `Semaine ${suite.semaine}`}</button><button class="btn secondaire" data-action="refaire-semaine">Refaire</button>`}</div>

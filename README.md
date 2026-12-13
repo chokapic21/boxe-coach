@@ -134,3 +134,12 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Cycle 2 progressif (`renfortBloc`) : un exercice sur deux prend un cran (le 1er, souvent le circuit, attend le cycle 3) ; cycle 3 : tous. Séance Phys semaine 5 : 49 → 52 min au cycle 2 (au lieu de 61), 61 au cycle 3.
 - « Deux fois à l'aise » = deux séances (avant : deux blocs de la même séance suffisaient) ; conseil seulement sur les exercices réglables en rounds, tours ou séries.
 - Rappels (Profil) : un fichier Calendrier (`src/domain/rappels.js`, .ics) avec chaque séance de la semaine type à l'heure choisie et une alerte, plus un rappel le soir des jours de club. Une app web sur iPhone ne peut pas programmer seule ses notifications : il faudrait un serveur d'envoi (Web Push).
+
+## Version 5.10 (13 déc.) : cardio et mobilité du boxeur, idées 16 à 19
+
+- Séance C refaite « Course et mobilité » (`src/domain/physique.js`) : gammes de course, footing, puis accélérations (S3-S4), course par rounds de 3 min (S5-S6) et sprints courts (S7-S8), mobilité du boxeur en retour au calme. Échauffement de mobilité du boxeur dans A et B. Fatigue ≥ 7 : « Seulement la mobilité (10 min) ». 3 fiches sourcées Boxing Science / Boxing News (`src/data/fiches-physique.json`).
+- Idée 16 : séance express 15 min pour A et B (`seanceExpress`), dans « Autres choix » de l'accueil.
+- Idée 17 : image du bilan du mois, 1080 × 1350 (`src/domain/image-bilan.js` pour le contenu, `src/ui/image-bilan.js` pour le dessin), bouton dans Progrès → Bilan → Mois.
+- Idée 18 : objectif personnel dans le Profil (`src/domain/objectif.js`). Il ne change pas le programme, seulement le conseil mis en avant (critère technique, séance course) ; le premier combat renvoie vers l'entraîneur et le certificat médical FFBoxe.
+- Idée 19 : fiche tactique « Fausse garde face à un droitier » (Boxing News / Lee Wylie, ExpertBoxing).
+- Analyse : accueil « semaine terminée » précise que le critère affiché est celui de la semaine finie ; pas de champ « rounds » pour la course et la mobilité. 216 tests, e2e 147 vérifications, axe 0 problème, simulation 10 semaines sans erreur.
