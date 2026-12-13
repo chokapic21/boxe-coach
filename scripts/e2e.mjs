@@ -286,7 +286,9 @@ await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).cat
 await page.click('[data-action="widget-copier"]');
 await page.waitForTimeout(200);
 const scriptWidget = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.getElementById("texte-widget").value));
-verifier(/const DONNEES = \{"v":1,"plan":\{/.test(scriptWidget) && scriptWidget.includes('"club"') && !scriptWidget.includes('"logs"'), "widget : script copié avec la semaine type, sans les notes");
+verifier(/const DONNEES = \{"v":1,"maj":"[^"]+","plan":\{/.test(scriptWidget) && scriptWidget.includes('"club"') && !scriptWidget.includes('"logs"'), "widget : script copié avec la semaine type, sans les notes");
+await page.waitForSelector('[data-action="widget-maj"]');
+verifier(await page.locator('[data-action="widget-maj"]').count() === 1, "widget : bouton « Mettre à jour le widget » après la copie");
 
 // ---------- V2 : carnet du club et coach vocal ----------
 await page.goto(url + "#club");

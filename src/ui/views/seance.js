@@ -6,6 +6,7 @@ import { estAjustable } from "../../domain/progression.js";
 import { seanceMobiliteSeule, seanceExpress } from "../../domain/physique.js";
 import { dateISO } from "../../domain/jours.js";
 import { ChronoUI } from "../chrono-ui.js";
+import { mettreAJourWidget } from "../widget.js";
 import { nouvelleSeance, dateDeFin } from "../../domain/etat.js";
 import { seancesAArchiver } from "../../domain/coach.js";
 import { alleger } from "../../domain/carnet.js";
@@ -45,6 +46,7 @@ function rendreBilan(ctx, l) {
     <p class="surtitre">Le mot du coach</p>
     ${m.lignes.map((x) => html`<p class="mot mot-${x.type}">${phrase(x)}</p>`)}
     <button class="btn principal large" data-action="fin-bilan">Retour à l'accueil</button>
+    ${ctx.store.profil.widget_installe ? html`<button class="btn lien" data-action="widget-maj">Mettre à jour le widget</button>` : ""}
   </section>`;
 }
 
@@ -212,6 +214,7 @@ export const seance = {
       chrono = new ChronoUI(calque, { config: chronoPourBloc(b.def), son: ctx.store.profil.son, titre: nomBloc(b.def, ctx), surFermer: fermer,
         vocal: shadow ? ctx.vocal(b.def.technique_ids ?? []) : null });
     },
+    "widget-maj"(el, e, ctx) { mettreAJourWidget(ctx); },
     "fin-bilan"(el, e, ctx) { vueSeance.bilan = null; ctx.aller("accueil"); },
     "remplacer-par-c"(el, e, ctx) {
       const l = logEnCours(ctx);

@@ -6,8 +6,7 @@ import { VERSION_ETAT } from "../../domain/etat.js";
 import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouvellePesee, dernierPoids, ecartAllonge, SOURCE_CATEGORIES } from "../../domain/mesures.js";
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
 import { calendrierIcs } from "../../domain/rappels.js";
-import { donneesWidget, scriptWidget } from "../../domain/widget.js";
-import MODELE_WIDGET from "../../widget/widget-scriptable.txt";
+import { mettreAJourWidget, scriptPourWidget } from "../widget.js";
 import { OBJECTIFS, lireObjectif } from "../../domain/objectif.js";
 import { FORMATS_COMBAT, SOURCES_COMBAT, lireCombat, phaseCombat, messageCombat } from "../../domain/combat.js";
 
@@ -79,9 +78,11 @@ function blocRappels(ctx) {
  * Widget iPhone : une app web n'en a pas sur iOS. L'app gratuite Scriptable sert d'intermédiaire :
  * on copie un script qui contient la semaine type et le combat (pas les notes ni l'historique).
  */
-function blocWidget() {
+function blocWidget(p) {
   return html`<section class="bloc widget" id="widget"><h3>Widget iPhone</h3>
     <p class="discret">Ta prochaine séance et le compte à rebours de ton combat sur l'écran d'accueil, avec l'app gratuite <b>Scriptable</b>.</p>
+    ${p.widget_installe ? html`<button class="btn principal large" data-action="widget-maj">Mettre à jour le widget</button>
+    <p class="discret petit">Un toucher : Scriptable s'ouvre et le widget reçoit tes séances faites, tes jours de club et ton combat. Reviens ensuite avec le lien en haut à gauche.</p>` : ""}
     <button class="btn secondaire large" data-action="widget-copier">Copier le script du widget</button>
     <textarea id="texte-widget" rows="4" readonly hidden></textarea>
     <details class="replie"><summary>Installer le widget (2 minutes)</summary>
@@ -93,8 +94,8 @@ function blocWidget() {
         <li>Sur l'écran d'accueil, appuie longuement sur un espace vide, touche <b>Modifier</b> puis <b>Ajouter un widget</b>, cherche <b>Scriptable</b>, choisis une taille et touche <b>Ajouter le widget</b>.</li>
         <li>Appuie longuement sur le nouveau widget, touche <b>Modifier le widget</b>, et à « Script » choisis <b>Boxe</b>.</li>
       </ol>
-      <p class="discret petit">Le widget montre ce qui est <b>prévu</b> : il ne sait pas si ta séance est déjà faite, et il ne voit ni tes notes ni ton historique. Après 21 h, il passe au lendemain.</p>
-      <p class="discret petit">Si tu changes tes jours de club ou la date du combat : recopie le script, ouvre « Boxe » dans Scriptable, sélectionne tout le texte et colle par-dessus.</p>
+      <p class="discret petit">Ensuite, après une séance ou si tu changes tes jours de club ou ton combat, touche <b>Mettre à jour le widget</b> (ici ou à la fin d'une séance). Le script doit bien s'appeler <b>Boxe</b>.</p>
+      <p class="discret petit">Le widget ne voit ni tes notes ni ton historique : seulement ton planning, ton combat et les jours où une séance ou un cours a été fait. Après 21 h, il passe au lendemain.</p>
     </details></section>`;
 }
 
@@ -238,7 +239,7 @@ export const profil = {
       ${formulaireReglages(ctx)}
       <details class="replie" id="replie-mensurations"><summary>Tes mensurations (facultatif)</summary>${blocMensurations(ctx)}</details>
       ${blocRappels(ctx)}
-      ${blocWidget()}
+      ${blocWidget(p)}
       ${installation()}
       <section class="bloc sauvegarde">
         <h3>Sauvegarde</h3>
@@ -264,7 +265,7 @@ export const profil = {
         </details>` : ""}
       </section>
       <button class="btn secondaire large" data-action="aller" data-route="tuto">Comment ça marche</button>
-      <p class="discret petit marge">Boxe Coach · version 5.12 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.13 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
@@ -303,14 +304,16 @@ export const profil = {
       ctx.rafraichir();
     },
     async "widget-copier"(el, e, ctx) {
-      const texte = scriptWidget(MODELE_WIDGET, donneesWidget({ codes: ctx.prog().semaine_type.codes, combat: ctx.store.profil.combat }));
-      try { await navigator.clipboard.writeText(texte); ctx.toast("Script copié. Colle-le dans Scriptable."); }
+      const texte = scriptPourWidget(ctx);
+      ctx.store.majProfil({ widget_installe: true });
+      try { await navigator.clipboard.writeText(texte); ctx.toast("Script copié. Colle-le dans Scriptable."); ctx.rafraichir(); }
       catch {
         const t = document.getElementById("texte-widget");
         t.hidden = false; t.value = texte; t.select();
         ctx.toast("Copie automatique refusée : sélectionne le texte et copie-le.");
       }
     },
+    "widget-maj"(el, e, ctx) { mettreAJourWidget(ctx); },
     async exporter(el, e, ctx) {
       const texte = JSON.stringify(ctx.store.etat);
       try { await navigator.clipboard.writeText(texte); ctx.store.majProfil({ derniere_sauvegarde: new Date().toISOString() }); ctx.toast("Sauvegarde copiée. Colle-la dans tes notes pour la garder."); }

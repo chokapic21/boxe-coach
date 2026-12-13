@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { donneesWidget, scriptWidget, MARQUE_DONNEES } from "../src/domain/widget.js";
+import { donneesWidget as donneesBrutes, scriptWidget, lienMiseAJour, MARQUE_DONNEES } from "../src/domain/widget.js";
 import { planifier } from "../src/domain/programme.js";
 import { phaseCombat } from "../src/domain/combat.js";
 import { ajouterJours, dateISO } from "../src/domain/jours.js";
@@ -12,10 +12,11 @@ const MODELE = readFileSync(new URL("../src/widget/widget-scriptable.txt", impor
 const { codes } = planifier(["mardi", "jeudi"]); // club mar/jeu → C mer, A ven, B dim
 const LUNDI = new Date(2026, 11, 14, 10, 0); // lundi 14 déc. 2026, 10 h
 const le = (n, h = 10) => new Date(2026, 11, 14 + n, h, 0);
+const donneesWidget = (o) => donneesBrutes({ maintenant: LUNDI, ...o });
 
 /** Imitation minimale de Scriptable : enregistre ce qui est dessiné. */
-function scriptable({ runsInWidget = true, widgetFamily = "small", maintenant = LUNDI } = {}) {
-  const textes = [], journal = { textes };
+function scriptable({ runsInWidget = true, widgetFamily = "small", maintenant = LUNDI, fichiers = {}, parametres = {} } = {}) {
+  const textes = [], journal = { textes, fichiers, alertes: [] };
   const RealDate = Date;
   class FausseDate extends RealDate { constructor(...a) { super(...(a.length ? a : [maintenant.getTime()])); } static now() { return maintenant.getTime(); } }
   class Pile {
@@ -30,6 +31,10 @@ function scriptable({ runsInWidget = true, widgetFamily = "small", maintenant = 
     Color: class { constructor(h) { this.hex = h; } },
     Font: Object.assign(class { constructor(n, s) { this.nom = n; this.taille = s; } }, { boldSystemFont: (s) => ({ s }), mediumSystemFont: (s) => ({ s }) }),
     config: { runsInWidget, widgetFamily },
+    args: { queryParameters: parametres },
+    FileManager: { local: () => ({ documentsDirectory: () => "/docs", joinPath: (a, b) => `${a}/${b}`,
+      fileExists: (c) => c in fichiers, readString: (c) => fichiers[c], writeString: (c, t) => { fichiers[c] = t; } }) },
+    Alert: class { constructor() { journal.alertes.push(this); } addAction() {} present() { return Promise.resolve(0); } },
     Script: { setWidget(w) { journal.widget = w; }, complete() { journal.fini = true; } },
     console,
   };
@@ -54,7 +59,7 @@ function contenu(donnees, maintenant) {
 
 test("widget : seules la semaine type et la date du combat sont confiées au script", () => {
   const d = donneesWidget({ codes, combat: { date: "2027-02-13", format: "3x3" } });
-  assert.deepEqual(d, { v: 1, plan: { mardi: "club", mercredi: "C", jeudi: "club", vendredi: "A", dimanche: "B" }, combat: { date: "2027-02-13", format: "3x3" } });
+  assert.deepEqual(d, { v: 1, maj: LUNDI.toISOString(), plan: { mardi: "club", mercredi: "C", jeudi: "club", vendredi: "A", dimanche: "B" }, combat: { date: "2027-02-13", format: "3x3" }, faits: {} });
   assert.equal(donneesWidget({ codes, combat: { date: "n'importe" } }).combat, null);
   const s = scriptWidget(MODELE, d);
   assert.ok(!s.includes(MARQUE_DONNEES));
@@ -128,4 +133,52 @@ test("widget : le script complet tourne dans toutes les tailles", async () => {
   // Sans combat, petit widget : la séance en gros.
   const sans = await lancer(scriptWidget(MODELE, donneesWidget({ codes })), { widgetFamily: "small" });
   assert.deepEqual(sans.textes.map((t) => t.t), ["BOXE COACH", "DEMAIN", "Club", "Cours au club"]);
+});
+
+const FICHIER = "/docs/boxe-coach-widget.json";
+const log = (date, code, o = {}) => ({ id: date + code, date, code, termine: true, blocs: [{ note: 7 }], ...o });
+
+test("widget : séances faites et cours notés, sans les notes, sur 14 jours", () => {
+  const logs = { a: log("2026-12-13", "B"), b: log("2026-12-11", "A", { supprime: true }), c: log("2026-12-12", "C", { termine: false }), d: log("2026-11-20", "A") };
+  const carnet = { x: { date: "2026-12-10", intensite: 8, notes: "dur" }, y: { date: "2026-12-08", supprime: true, absent: true }, z: { date: "2026-12-03", supprime: true } };
+  const d = donneesWidget({ codes, logs, carnet });
+  assert.deepEqual(d.faits, { "2026-12-13": ["B"], "2026-12-10": ["club"], "2026-12-08": ["club"] });
+  assert.ok(!JSON.stringify(d).includes("dur") && !JSON.stringify(d).includes("note"));
+  const lien = lienMiseAJour(d);
+  assert.ok(lien.startsWith("scriptable:///run/Boxe?donnees="));
+  assert.deepEqual(JSON.parse(decodeURIComponent(lien.split("donnees=")[1])), d);
+});
+
+test("widget : une séance ou un cours déjà fait laisse place au suivant", () => {
+  // Vendredi : Tech faite → la prochaine est Phys dimanche.
+  let c = contenu(donneesWidget({ codes, logs: { a: log("2026-12-18", "A") }, maintenant: le(4) }), le(4));
+  assert.equal(c.prochaine.titre, "Phys");
+  // Une autre séance faite ce jour-là compte aussi (B faite à la place de A).
+  c = contenu(donneesWidget({ codes, logs: { a: log("2026-12-18", "B") }, maintenant: le(4) }), le(4));
+  assert.equal(c.prochaine.titre, "Phys");
+  // Mardi : cours noté → mercredi Footing.
+  c = contenu(donneesWidget({ codes, carnet: { x: { date: "2026-12-15" } }, maintenant: le(1) }), le(1));
+  assert.equal(c.prochaine.titre, "Footing");
+});
+
+test("widget : le lien de l'app enregistre les données, et le widget prend les plus récentes", async () => {
+  const ancien = scriptWidget(MODELE, donneesWidget({ codes }));
+  const fichiers = {};
+  const nouvelles = donneesWidget({ codes: { ...codes, mardi: null }, logs: { a: log("2026-12-14", "A") }, maintenant: le(0, 12) });
+  const parametres = { donnees: decodeURIComponent(lienMiseAJour(nouvelles).split("donnees=")[1]) };
+  const j = await lancer(ancien, { runsInWidget: false, fichiers, parametres });
+  assert.equal(j.alertes[0].title, "Widget à jour");
+  assert.deepEqual(JSON.parse(fichiers[FICHIER]), nouvelles);
+  assert.equal(j.widget, undefined);
+  // Le widget lit le fichier : mardi n'est plus un jour de club → mercredi Footing.
+  const w = await lancer(ancien, { fichiers, maintenant: le(0, 13) });
+  assert.ok(w.textes.some((t) => t.t === "Footing"));
+  // Un script recopié plus tard (plus récent) passe devant le fichier.
+  const recopie = scriptWidget(MODELE, donneesWidget({ codes, maintenant: le(1) }));
+  const w2 = await lancer(recopie, { fichiers, maintenant: le(1) });
+  assert.ok(w2.textes.some((t) => t.t === "Club"));
+  // Paramètre illisible ou fichier abîmé : ignorés, pas d'erreur.
+  const j3 = await lancer(ancien, { runsInWidget: false, fichiers: { [FICHIER]: "{abîmé" }, parametres: { donnees: "pas du json" } });
+  assert.equal(j3.alertes.length, 0);
+  assert.equal(j3.presente, "medium");
 });

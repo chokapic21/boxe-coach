@@ -1,10 +1,11 @@
 // Boxe Coach : widget pour l'écran d'accueil (app gratuite Scriptable).
 // Ce script a été copié depuis Boxe Coach (Profil > Widget iPhone). Il contient ton planning de la
 // semaine type et la date de ton combat, rien d'autre : ni tes notes ni ton historique.
-// Si tu changes tes jours de club ou ton combat, recopie le script depuis l'app et remplace celui-ci.
-// Le widget affiche ce qui est PRÉVU : il ne sait pas si tu as déjà fait ta séance.
+// Pour le tenir à jour (séances faites, jours de club, combat) : bouton « Mettre à jour le widget » dans
+// l'app. Il ouvre Scriptable, qui garde les nouvelles données dans un fichier. Ce script doit s'appeler « Boxe ».
 
 const DONNEES = /*DONNEES*/null;
+const FICHIER = "boxe-coach-widget.json";
 
 const COULEURS = { fond: "#0d0b08", carte: "#17140f", or: "#d6ad4c", texte: "#f6efe1", doux: "#a89d88", vert: "#8fbf7a" };
 const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
@@ -54,6 +55,12 @@ function prevu(d, donnees) {
   return NOMS[code] ? { code, ...NOMS[code] } : null;
 }
 
+/** La séance (ou le cours de club) prévue ce jour-là a-t-elle été notée dans l'app ? */
+function dejaFait(p, d, donnees) {
+  const faits = (donnees.faits && donnees.faits[iso(d)]) || [];
+  return p.code === "club" ? faits.includes("club") : faits.some((c) => c !== "club");
+}
+
 const quand = (i, d) => (i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : majuscule(dateCourte(d)));
 
 /** Tout ce que le widget affiche, calculé à partir des données copiées depuis l'app. */
@@ -64,6 +71,7 @@ function contenu(donnees, maintenant = new Date()) {
   for (let i = debut; i < debut + 14 && aVenir.length < 3; i++) {
     const d = ajouter(maintenant, i);
     const p = prevu(d, donnees);
+    if (p && dejaFait(p, d, donnees)) continue;
     if (p) aVenir.push({ ...p, quand: quand(i, d), date: iso(d) });
   }
   let combat = null;
@@ -81,6 +89,36 @@ function contenu(donnees, maintenant = new Date()) {
 function prochaineMiseAJour(maintenant = new Date()) {
   const bascule = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate(), HEURE_BASCULE, 0, 1);
   return maintenant < bascule ? bascule : new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + 1, 0, 0, 30);
+}
+
+// ---------- Données : celles du script, ou celles envoyées plus tard par l'app ----------
+
+/** Données valides ? (planning présent, date de mise à jour) */
+function valides(d) {
+  return !!d && typeof d === "object" && d.v === 1 && !!d.plan && typeof d.plan === "object" && typeof d.maj === "string";
+}
+
+/** Les plus récentes entre celles du script et celles du fichier. */
+function choisir(duScript, duFichier) {
+  if (!valides(duFichier)) return duScript;
+  if (!valides(duScript)) return duFichier;
+  return duFichier.maj > duScript.maj ? duFichier : duScript;
+}
+
+function chemin(fm) { return fm.joinPath(fm.documentsDirectory(), FICHIER); }
+
+function lireFichier() {
+  try {
+    const fm = FileManager.local(), c = chemin(fm);
+    return fm.fileExists(c) ? JSON.parse(fm.readString(c)) : null;
+  } catch (e) { return null; }
+}
+
+/** Données reçues de l'app par le lien scriptable:///run/Boxe?donnees=… (null si absentes ou illisibles). */
+function recues() {
+  const brut = typeof args !== "undefined" && args.queryParameters ? args.queryParameters.donnees : null;
+  if (!brut) return null;
+  try { const d = JSON.parse(brut); return valides(d) ? d : null; } catch (e) { return null; }
 }
 
 // ---------- Dessin ----------
@@ -176,7 +214,19 @@ function creerWidget(c, famille) {
 }
 
 async function principal() {
-  const c = contenu(DONNEES, new Date());
+  const nouvelles = recues();
+  if (nouvelles) {
+    const fm = FileManager.local();
+    fm.writeString(chemin(fm), JSON.stringify(nouvelles));
+    const a = new Alert();
+    a.title = "Widget à jour";
+    a.message = "Le widget affichera tes nouvelles données dans quelques minutes. Reviens dans Boxe Coach avec le lien en haut à gauche.";
+    a.addAction("OK");
+    await a.present();
+    Script.complete();
+    return;
+  }
+  const c = contenu(choisir(DONNEES, lireFichier()), new Date());
   if (config.runsInWidget) {
     Script.setWidget(creerWidget(c, config.widgetFamily));
   } else {
