@@ -8,7 +8,7 @@ import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sau
 import { calendrierIcs } from "../../domain/rappels.js";
 import { mettreAJourWidget, scriptPourWidget } from "../widget.js";
 import { OBJECTIFS, lireObjectif } from "../../domain/objectif.js";
-import { FORMATS_COMBAT, SOURCES_COMBAT, lireCombat, phaseCombat, messageCombat } from "../../domain/combat.js";
+import { FORMATS_COMBAT, SOURCES_COMBAT, lireCombat, phaseCombat, messageCombat, joursAvant } from "../../domain/combat.js";
 
 const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration", illisible: "Données illisibles mises de côté" };
 
@@ -40,8 +40,9 @@ function blocObjectif(p) {
 function blocCombat(p) {
   const c = lireCombat(p.combat);
   const mc = messageCombat(phaseCombat(c));
+  const passe = c && joursAvant(c.date) < 0;
   return html`<section class="bloc combat" id="combat"><h3>Préparer un combat</h3>
-    <p class="discret">${c ? "Tes séances s'adaptent aux jours qui restent." : "Mets la date de ton combat : tes séances s'adaptent aux jours qui restent."}</p>
+    <p class="discret">${passe ? "Ce combat est passé. Mets la date du prochain : une nouvelle préparation commence." : c ? "Tes séances s'adaptent aux jours qui restent." : "Mets la date de ton combat : tes séances s'adaptent aux jours qui restent."}</p>
     <label class="champ"><span>Date du combat</span><input type="date" data-action="combat-date" min="${dateISO()}" value="${c?.date ?? ""}"></label>
     ${c ? html`<label class="champ"><span>Format des rounds</span><select data-action="combat-format">
         ${Object.entries(FORMATS_COMBAT).map(([id, f]) => html`<option value="${id}" ${c.format === id ? "selected" : ""}>${f.nom} (${f.detail})</option>`)}</select></label>
@@ -265,7 +266,7 @@ export const profil = {
         </details>` : ""}
       </section>
       <button class="btn secondaire large" data-action="aller" data-route="tuto">Comment ça marche</button>
-      <p class="discret petit marge">Boxe Coach · version 5.14 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.15 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,

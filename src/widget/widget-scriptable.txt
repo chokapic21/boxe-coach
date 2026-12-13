@@ -50,6 +50,8 @@ function prevu(d, donnees) {
     const code = donnees.plan[nomJour(d)];
     if (j === 1 && ["A", "B", "C"].includes(code)) return { code, titre: "Activation", detail: "13 min, tout léger" };
     if (j === 1 && code === "club") return { code, titre: "Club", detail: "Léger, pas de sparring" };
+    // Les 2 jours après le combat : récupération, comme dans l'app (5.15).
+    if ((j === -1 || j === -2) && ["A", "B", "C"].includes(code)) return null;
   }
   const code = donnees.plan[nomJour(d)];
   return NOMS[code] ? { code, ...NOMS[code] } : null;

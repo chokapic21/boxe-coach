@@ -626,6 +626,7 @@ verifier((await etatCombat()).objectif === "endurance", "bilan du combat : le co
 await page.click('[data-action="bilan-fin"]'); await page.waitForSelector(".carte-jour");
 await page.reload(); await page.waitForSelector(".carte-jour");
 verifier(!page.url().endsWith("#bilan-combat"), "bilan du combat : ne s'ouvre plus une fois fait");
+verifier((await page.textContent(".carte-jour h2")).includes("Récupération") || (await page.locator('.carte-jour [data-action="noter-club"]').count()) > 0, "lendemain de combat : pas de séance proposée, récupération");
 await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog.courante");
 verifier((await page.locator(".semaine-prog.courante .badge", { hasText: "prépa combat" }).count()) >= 2, "combat : semaine de reprise allégée");
 await page.goto(url + "#suivi"); await page.click('[data-action="onglet-suivi"][data-o="progres"]'); await page.waitForSelector(".combats");

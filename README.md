@@ -181,3 +181,11 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Semaine de reprise (J+1 à J+7) : séances avec environ 40 % de volume en moins, sans format du combat ni simulation (choix de l'app).
 - Progrès : « Ton combat » (réponses, « mieux / moins bien qu'avant » à partir du 2e combat, conseils repliés) ; historique : « Bilan du combat ».
 - 247 tests, e2e 166 vérifications.
+
+## Version 5.15 (13 déc.) : analyse complète après la 5.14
+
+- Simulation jour par jour dans l'interface (horloge simulée) d'un camp complet : combat à J-60 un vendredi puis un dimanche, club mar/jeu, toutes les séances faites. Phases, affûtage, veille (activation), jour J, bilan automatique et semaine de reprise vérifiés ; aucune erreur JavaScript.
+- Corrigé : le lendemain d'un combat, l'accueil proposait de « rattraper » la séance manquée (33 min). Les 2 jours après le combat sont maintenant des jours de récupération (pas de séance proposée, bouton du bilan), la reprise légère commence à J+3. Le widget (script Scriptable, à recopier) fait de même.
+- Profil : un combat passé le dit (« mets la date du prochain »).
+- Accessibilité (axe-core, WCAG A/AA) : 0 problème sur accueil, profil, programme, bilan et récupération.
+- 248 tests, e2e 167 vérifications.

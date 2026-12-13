@@ -86,7 +86,14 @@ export const accueil = {
 
     // Une seule carte principale, par ordre de priorité.
     let carte;
-    if (phase?.id === "jour" && !enCours) {
+    // Les 2 jours après le combat : récupération, pas de séance proposée (choix prudent de l'app).
+    const recupCombat = phase?.id === "apres" && phase.jours >= -2 && !enCours && !aNoter;
+    if (recupCombat) {
+      carte = html`<section class="carte-jour calme">
+        <p class="etiquette">Lendemain de combat · J+${-phase.jours}</p><h2>Récupération</h2>
+        <p class="discret">Pas de séance aujourd'hui${phase.jours === -1 ? " ni demain" : ""} : marche, mobilité, sommeil, et bien manger. La reprise légère commence ${phase.jours === -1 ? "après-demain" : "demain"}.</p>
+        ${bilanAFaire ? html`<button class="btn secondaire large" data-action="aller" data-route="bilan-combat">Faire le bilan du combat</button>` : ""}</section>`;
+    } else if (phase?.id === "jour" && !enCours) {
       carte = html`<section class="carte-jour calme">
         <p class="etiquette">Aujourd'hui</p><h2>${mc.titre}</h2>
         <p class="discret">${mc.texte}</p>

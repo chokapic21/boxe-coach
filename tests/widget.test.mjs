@@ -211,3 +211,11 @@ test("widget : semaine du programme et séances faites cette semaine", () => {
   const b = contenu(d, le(2)).bilan;
   assert.deepEqual([b.faites, b.prevues, b.semaine], [1, 3, "Semaine 3/8"]);
 });
+
+test("widget : les 2 jours après le combat, pas de séance (comme l'app)", () => {
+  // Combat le vendredi 18 déc. : samedi J+1 rien, dimanche J+2 (Phys prévue) sauté → club mardi.
+  const c = contenu(donneesWidget({ codes, combat: { date: "2026-12-18", format: "3x2" } }), le(5));
+  assert.notEqual(c.prochaine?.code, "B");
+  assert.equal(c.prochaine.code, "club");
+  assert.equal(c.prochaine.quand, "Mar. 22/12");
+});
