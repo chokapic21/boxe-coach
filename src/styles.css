@@ -431,3 +431,4 @@ details.replie>summary::-webkit-details-marker{display:none}
 .options-jour>summary::-webkit-details-marker{display:none}
 .options-jour>summary::after{content:" ▾";margin-left:4px}.options-jour[open]>summary::after{content:" ▴"}
 .options-jour .btn.lien{display:block;text-align:left;padding:10px 0}
+.objectif a{color:var(--rouge)}

@@ -46,3 +46,14 @@ test("vidéos des nouvelles fiches", () => {
   assert.ok(videosDe(videos, "shadow-boxing").length);
   assert.ok(videosDe(videos, "contre-attaque").length);
 });
+
+test("fiche garde inverse : s'adapte à la garde (fausse garde ↔ orthodoxe)", () => {
+  const tech = lire("techniques.json");
+  const f = v5.fiches.find((x) => x.id === "gaucher-contre-droitier");
+  const fg = rendreTechnique(f, "fausse-garde", tech.gardes), or = rendreTechnique(f, "orthodoxe", tech.gardes);
+  assert.match(fg.execution[0], /ton pied droit à l'extérieur/);
+  assert.match(fg.execution[3], /vers ta droite/);
+  assert.match(or.execution[0], /ton pied gauche à l'extérieur/);
+  assert.match(or.execution[3], /vers ta gauche/);
+  assert.ok(![fg.resume, ...fg.execution, ...fg.points_cles].join(" ").match(/\{\w+\}/));
+});

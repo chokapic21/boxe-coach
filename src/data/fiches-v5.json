@@ -530,7 +530,7 @@
   },
   {
    "id": "gaucher-contre-droitier",
-   "nom": "Fausse garde face à un droitier",
+   "nom": "Face à la garde inverse (gaucher contre droitier)",
    "categorie": "tactique",
    "niveau": 2,
    "numero": null,
@@ -541,19 +541,19 @@
     "pivot"
    ],
    "lieu": "club",
-   "resume": "Toi en fausse garde (pied droit devant), lui en garde classique (pied gauche devant) : vos pieds avant se gênent et vos jabs se croisent. Celui qui garde son pied avant à l'extérieur de celui de l'autre a l'avantage : sa main forte (ta gauche) est plus près de la cible. Écrit pour ta garde ; face à un gaucher en garde classique, c'est la même chose en miroir.",
+   "resume": "Ton adversaire a la garde inverse de la tienne (pour une fausse garde : un droitier en garde classique). Vos pieds avant se gênent et vos jabs se croisent. Celui qui garde son pied avant à l'extérieur de celui de l'autre a l'avantage : sa main forte (ta main {ar_f}) est plus près de la cible.",
    "execution": [
-    "Pied avant dehors : place ton pied droit à l'extérieur de son pied gauche (vers ta droite). C'est la bataille principale.",
-    "Ta gauche en premier : depuis cette position, ton direct du bras arrière (gauche) arrive au centre, là où il ne regarde pas.",
-    "Ton crochet du bras avant (droit) : un droitier le voit mal, mélange-le avec ton jab.",
-    "Sors vers ta droite : après une attaque, fais un pas ou un pivot vers ta droite, côté de sa main gauche, loin de sa main droite.",
-    "Surveille sa main droite : c'est son coup le plus dangereux contre toi. Garde ta main gauche haute près du menton."
+    "Pied avant dehors : place ton pied {av_m} à l'extérieur de son pied avant (vers ta {av_f}). C'est la bataille principale.",
+    "Ta main {ar_f} en premier : depuis cette position, ton direct du bras arrière arrive au centre, là où il ne regarde pas.",
+    "Ton crochet du bras avant ({av_m}) : un adversaire en garde inverse le voit mal, mélange-le avec ton jab.",
+    "Sors vers ta {av_f} : après une attaque, fais un pas ou un pivot vers ta {av_f}, loin de sa main arrière.",
+    "Surveille sa main arrière (sa main {av_f}) : c'est son coup le plus dangereux contre toi. Garde ta main {ar_f} haute près du menton."
    ],
    "points_cles": [
     "Pied avant à l'extérieur du sien",
-    "Ta gauche est ton arme principale",
-    "Sortie vers ta droite, jamais vers ta gauche",
-    "Main gauche haute contre son direct du droit"
+    "Ta main {ar_f} est ton arme principale",
+    "Sortie vers ta {av_f}, jamais vers ta {ar_f}",
+    "Main {ar_f} haute contre son direct"
    ],
    "erreurs_frequentes": [
     {
@@ -561,8 +561,8 @@
      "correction": "Reprends la position par un petit pas, avant d'attaquer."
     },
     {
-     "erreur": "Sortir vers ta gauche après une attaque.",
-     "correction": "Tu vas droit dans sa main droite : sors vers ta droite."
+     "erreur": "Sortir vers ta {ar_f} après une attaque.",
+     "correction": "Tu vas droit dans sa main arrière : sors vers ta {av_f}."
     },
     {
      "erreur": "Se battre jab contre jab.",
@@ -572,10 +572,10 @@
    "exercices": [
     {
      "nom": "Shadow « pied dehors » (3 rounds)",
-     "consigne": "Imagine un droitier devant toi : petit pas pour mettre ton pied avant dehors, direct du gauche, sortie à droite. Recommence en variant le rythme."
+     "consigne": "Imagine un adversaire en garde inverse : petit pas pour mettre ton pied avant dehors, direct du bras arrière, sortie vers ta {av_f}. Recommence en variant le rythme."
     },
     {
-     "nom": "Au club avec un droitier",
+     "nom": "Au club avec un partenaire en garde inverse",
      "consigne": "Demande à ton entraîneur un exercice à deux : chacun cherche seulement la position du pied avant, sans frapper, puis avec une touche légère."
     }
    ],
