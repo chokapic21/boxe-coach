@@ -4,6 +4,7 @@ import { enTete, icone, dateLongue, COURT_SEANCE, LEGENDE_SEANCES, noteur } from
 import { seanceSansApp } from "../../domain/etat.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
 import { conseils, planDuJour, prochaineSeance } from "../../domain/coach.js";
+import { conseilObjectif } from "../../domain/objectif.js";
 import { etatTestDuMois } from "../../domain/mesures.js";
 import { allegementDuJour, alleger } from "../../domain/carnet.js";
 import { rappelSauvegarde } from "../../domain/sauvegarde.js";
@@ -19,7 +20,7 @@ const NOMS_JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi
 const dateLisibleCourte = (iso) => { const [a, m, j] = iso.split("-").map(Number); const d = new Date(a, m - 1, j); return `${NOMS_JOURS[d.getDay()]} ${j}/${m}`; };
 
 // Les rappels de club passent en dernier : ils revenaient 4 jours sur 7 et cachaient le reste.
-const PRIORITE = ["douleur", "trop-dur", "sauvegarde", "trop-facile", "trop-facile-sans-critere", "sparring", "progression", "test-mois", "veille-club", "jour-club"];
+const PRIORITE = ["douleur", "trop-dur", "sauvegarde", "trop-facile", "trop-facile-sans-critere", "sparring", "progression", "test-mois", "veille-club", "jour-club", "objectif"];
 
 /** Noter d'un coup une séance faite sans l'app : une seule note, comparée à la moyenne visée. */
 function panneauSansApp(seance) {
@@ -138,6 +139,9 @@ export const accueil = {
     // Test du mois dû : rappelé ici une fois qu'on s'entraîne régulièrement (les tests de la semaine 1 comptent).
     const nbSeances = Object.values(store.logs).filter((l) => l.termine && !l.supprime).length;
     if (nbSeances >= 4 && etatTestDuMois({ logs: store.logs, mesures: store.mesures, aujourdhui: auj }).du) liste.push({ id: "test-mois", niveau: "info", route: "test-mois", texte: "Test du mois : 15 minutes pour mesurer tes progrès (facultatif)." });
+    // Objectif personnel : le conseil le moins prioritaire, seulement quand il change quelque chose.
+    const co = conseilObjectif({ objectif: p.objectif, logs: store.logs, semaine: p.semaine, cAFaire: !es.C, critereAttendu: !!sem?.critere_validation });
+    if (co) liste.push(co);
     // Rappels de club seulement quand ils changent quelque chose : veille de club avec la séance physique (B) proposée.
     const utile = (c) => (c.id === "veille-club" ? !enCours && seance?.code === "B" && !dejaFaite : c.id === "jour-club" ? false : true);
     const conseil = conseilPrincipal(liste.filter((c) => utile(c) && !(es.complete && c.id === "trop-dur")));

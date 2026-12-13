@@ -553,5 +553,18 @@ const [telIcs] = await Promise.all([page.waitForEvent("download"), page.click('[
 const ics = (await import("node:fs")).readFileSync(await telIcs.path(), "utf8");
 verifier(ics.startsWith("BEGIN:VCALENDAR") && (ics.match(/BEGIN:VEVENT/g) ?? []).length >= 3, "rappels : fichier Calendrier avec les séances de la semaine");
 
+// Idée 18 : objectif personnel (profil), il ne change pas le programme.
+await page.selectOption('[data-action="objectif"]', "endurance");
+await page.waitForFunction(() => document.querySelector(".objectif p")?.textContent.includes("séance course"));
+verifier(JSON.parse(await page.evaluate(() => localStorage.getItem("boxe.etat.v1"))).profil.objectif === "endurance", "objectif : enregistré dans le profil");
+// Idée 17 : image du bilan du mois (PNG 1080 × 1350).
+await page.goto(url + "#suivi"); await page.click('[data-action="onglet-suivi"][data-o="progres"]'); await page.click('[data-action="periode"][data-p="mois"]');
+const [telImg] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="image-mois"]')]);
+const png = (await import("node:fs")).readFileSync(await telImg.path());
+verifier(png.subarray(1, 4).toString() === "PNG" && png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1350 && telImg.suggestedFilename().startsWith("bilan-boxe-"), "bilan du mois : image PNG 1080 × 1350 téléchargée");
+// Idée 19 : fiche tactique fausse garde face à un droitier, avec ses sources.
+await page.goto(url + "#tech-gaucher-contre-droitier"); await page.waitForSelector("h1, h2");
+verifier((await page.textContent("main")).includes("pied avant") && (await page.locator('a[href*="boxingnewsonline"]').count()) > 0, "fiche fausse garde face à un droitier : affichée avec ses sources");
+
 verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
 await navigateur.close();

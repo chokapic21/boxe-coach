@@ -9,6 +9,9 @@ import { seriePoids, dernierPoids, categoriePoids, texteLimites, etatTestDuMois,
 import { dateISO } from "../../domain/jours.js";
 import { propositions, appliquer, annuler, cleBloc, ajusterBloc, etatRecuperation, aRevoir, ajouterRevision, REVISIONS_MAX } from "../../domain/progression.js";
 import { brut } from "../dom.js";
+import { contenuImageMois, nomFichierImage } from "../../domain/image-bilan.js";
+import { dessinerImageMois, partagerImage } from "../image-bilan.js";
+import { OBJECTIFS } from "../../domain/objectif.js";
 
 const ecartTexte = (e) => (e == null ? "" : e >= 2 ? "bien plus dur que prévu" : e >= 1 ? "un peu plus dur que prévu" : e <= -2 ? "bien plus facile que prévu" : e <= -1 ? "un peu plus facile que prévu" : "conforme à la cible");
 
@@ -271,6 +274,25 @@ export const suivi = {
       ctx.rafraichir();
     },
     periode(el, e, ctx) { vue.periode = el.dataset.p; ctx.rafraichir(); },
+    async "image-mois"(el, e, ctx) {
+      el.disabled = true;
+      try {
+        const { store } = ctx, donnees = { logs: store.logs, carnet: store.carnet, pratiques: store.pratiques };
+        const per = periodes("mois");
+        const niv = niveauxMaitrise(store.maitrise);
+        const contenu = contenuImageMois({
+          a: bilan(donnees, per.courante), b: bilan(donnees, per.precedente), debut: per.courante.debut,
+          semaine: store.profil.semaine, cycle: store.profil.cycle ?? 1,
+          maitrisees: Object.values(niv).filter((n) => n === 3).length,
+          points: pointsASurveiller(ctx, bilan(donnees, per.courante), "mois"),
+          objectif: OBJECTIFS[store.profil.objectif]?.court ?? null,
+          travaille: techniquesDuMois(ctx, per.courante),
+        });
+        const blob = await dessinerImageMois(contenu);
+        if (!blob) return ctx.toast("Ton navigateur ne sait pas créer l'image.");
+        await partagerImage(blob, nomFichierImage(per.courante.debut), ctx.toast);
+      } finally { el.disabled = false; }
+    },
     async "supprimer-mesure"(el, e, ctx) {
       const ok = await ctx.dialogue({ titre: "Supprimer ce test ?", texte: "Ses résultats disparaîtront des courbes.", ok: "Supprimer", danger: true });
       if (!ok) return;
@@ -308,6 +330,26 @@ function prosPratiques(ctx) {
 
 const signe = (x, unite = "") => (x == null ? "" : x === 0 ? "=" : `${x > 0 ? "+" : ""}${x}${unite}`);
 
+/** Noms des techniques des semaines du programme travaillées pendant la période. */
+function techniquesDuMois(ctx, { debut, fin }) {
+  const prog = ctx.prog();
+  const semaines = [...new Set(seancesTerminees(ctx.store.logs).filter((l) => l.date >= debut && l.date <= fin && l.code !== "C").map((l) => l.semaine))].sort((x, y) => x - y);
+  return semaines.flatMap((n) => prog.semaines[n - 1]?.techniques_ids ?? []).map((id) => ctx.technique(id)?.nom).filter(Boolean);
+}
+
+/** Points à surveiller : exercices trop durs deux fois de suite, tests en recul, douleurs. */
+function pointsASurveiller(ctx, a, lib) {
+  const { store } = ctx, prog = ctx.prog();
+  const ex = statutExercices(store.logs, []);
+  const recul = testsEnRecul(seriesTests(store.logs, store.mesures));
+  const nomEx = (id) => prog.exercicesParId[id]?.nom ?? id;
+  return [
+    ...ex.dur.map((x) => `${nomEx(x.id)} : noté ${x.notes.join(" puis ")}/10, plus dur que prévu deux fois de suite.`),
+    ...recul.map((r) => `${prog.testsParId[r.id]?.nom ?? r.id} : ${r.avant} → ${r.apres} ${prog.testsParId[r.id]?.unite ?? ""} au dernier test.`),
+    ...(a.ressenti.douleurs ? [`Douleur signalée ${a.ressenti.douleurs} fois ce ${lib}.`] : []),
+  ];
+}
+
 /** Bilan de la semaine ou du mois, comparé à la période précédente. Mesures et ressenti séparés. */
 function blocBilan(ctx) {
   const { store } = ctx, prog = ctx.prog();
@@ -323,18 +365,13 @@ function blocBilan(ctx) {
     a = bilan(donnees, per.courante); b = bilan(donnees, per.precedente);
   }
   const ex = statutExercices(store.logs, []);
-  const recul = testsEnRecul(seriesTests(store.logs, store.mesures));
   const niv = niveauxMaitrise(store.maitrise);
   const semaine = prog.semaines[store.profil.semaine - 1];
   const aTravailler = [...(semaine?.techniques_ids ?? []), ...(semaine?.combinaisons_ids ?? [])].filter((id) => (niv[id] ?? 0) < 3);
   const nomEx = (id) => prog.exercicesParId[id]?.nom ?? id;
   const lib = vue.periode === "mois" ? "mois" : "semaine";
   const ligne = (nom, x, y, unite = "") => html`<li><span>${nom}</span><b>${x ?? "–"}${x != null ? unite : ""}</b><small class="discret">${x != null && y != null ? `${signe(evolution(x, y), unite)} vs ${lib} d'avant` : y != null ? `${y}${unite} ${lib} d'avant` : ""}</small></li>`;
-  const points = [
-    ...ex.dur.map((x) => `${nomEx(x.id)} : noté ${x.notes.join(" puis ")}/10, plus dur que prévu deux fois de suite.`),
-    ...recul.map((r) => `${prog.testsParId[r.id]?.nom ?? r.id} : ${r.avant} → ${r.apres} ${prog.testsParId[r.id]?.unite ?? ""} au dernier test.`),
-    ...(a.ressenti.douleurs ? [`Douleur signalée ${a.ressenti.douleurs} fois ce ${lib}.`] : []),
-  ];
+  const points = pointsASurveiller(ctx, a, lib);
   return html`<section class="bloc bilan">
     <div class="titre-bloc"><h3>Bilan</h3>
       <div class="segments petit-seg" role="group" aria-label="Période du bilan">
@@ -360,6 +397,8 @@ function blocBilan(ctx) {
     ${aTravailler.length ? html`<p class="sous-titre">Techniques de la semaine ${store.profil.semaine} pas encore maîtrisées</p>
       <div class="puces">${aTravailler.slice(0, 3).map((id) => html`<button class="puce lienne" data-action="aller" data-route="tech-${id}">${ctx.technique(id)?.nom ?? id}${niv[id] ? ` · ${NIVEAUX_MAITRISE[niv[id]].toLowerCase()}` : ""}</button>`)}
         ${aTravailler.length > 3 ? html`<button class="puce lienne" data-action="aller" data-route="techniques">+ ${aTravailler.length - 3} autre${aTravailler.length - 3 > 1 ? "s" : ""}</button>` : ""}</div>` : ""}
+    ${vue.periode === "mois" ? html`<button class="btn secondaire large image-mois" data-action="image-mois">Créer l'image du mois</button>
+      <p class="discret petit">Une image à envoyer à ton entraîneur ou à garder dans tes photos.</p>` : ""}
   </section>`;
 }
 

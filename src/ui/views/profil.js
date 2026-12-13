@@ -6,6 +6,7 @@ import { VERSION_ETAT } from "../../domain/etat.js";
 import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouvellePesee, dernierPoids, ecartAllonge, SOURCE_CATEGORIES } from "../../domain/mesures.js";
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
 import { calendrierIcs } from "../../domain/rappels.js";
+import { OBJECTIFS, lireObjectif } from "../../domain/objectif.js";
 
 const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration", illisible: "Données illisibles mises de côté" };
 
@@ -22,6 +23,15 @@ async function proposerFichier(f, ctx) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   ctx.toast("Fichier de sauvegarde enregistré.");
   return true;
+}
+
+/** Objectif personnel : change le conseil mis en avant, pas le programme. */
+function blocObjectif(p) {
+  const o = OBJECTIFS[p.objectif];
+  return html`<section class="bloc objectif"><label class="champ"><span>Ton objectif (facultatif)</span>
+    <select data-action="objectif"><option value="" ${!o ? "selected" : ""}>Pas d'objectif précis</option>
+      ${Object.entries(OBJECTIFS).map(([id, x]) => html`<option value="${id}" ${p.objectif === id ? "selected" : ""}>${x.nom}</option>`)}</select></label>
+    <p class="discret petit">${o ? o.texte : "Choisis-en un : le coach mettra en avant ce qui compte pour toi. Le programme reste le même."}${o?.source ? html` <a href="${o.source.url}" target="_blank" rel="noopener">Source FFBoxe</a>` : ""}</p></section>`;
 }
 
 /**
@@ -174,6 +184,7 @@ export const profil = {
         ${(p.cycle ?? 1) > 1 ? html`<label class="champ"><span>Cycle</span>
           <select data-action="cycle">${[1, 2, 3].map((c) => html`<option value="${c}" ${(p.cycle ?? 1) === c ? "selected" : ""}>${c === 1 ? "Cycle 1 : programme de base" : `Cycle ${c} : semaines 5 à 8 renforcées (${c === 2 ? "un exercice sur deux" : "tous les exercices"})`}</option>`)}</select></label>` : ""}
       </section>
+      ${blocObjectif(p)}
       ${formulaireReglages(ctx)}
       <details class="replie" id="replie-mensurations"><summary>Tes mensurations (facultatif)</summary>${blocMensurations(ctx)}</details>
       ${blocRappels(ctx)}
@@ -202,7 +213,7 @@ export const profil = {
         </details>` : ""}
       </section>
       <button class="btn secondaire large" data-action="aller" data-route="tuto">Comment ça marche</button>
-      <p class="discret petit marge">Boxe Coach · version 5.9 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.10 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
@@ -214,6 +225,7 @@ export const profil = {
       ctx.store.majProfil({ rappels_ajoutes: dateISO() });
       ctx.toast("Rappels prêts : valide l'ajout dans le Calendrier.");
     },
+    objectif(el, e, ctx) { ctx.store.majProfil({ objectif: lireObjectif(el.value) }); ctx.rafraichir(); },
     prenom(el, e, ctx) { ctx.store.majProfil({ prenom: el.value.trim().slice(0, 30) }); },
     cycle(el, e, ctx) { ctx.store.majProfil({ cycle: Number(el.value) }); ctx.toast(`Cycle ${el.value} sélectionné.`); },
     async semaine(el, e, ctx) {

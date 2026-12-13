@@ -18,7 +18,9 @@ test("fiches V5 : ids uniques, aucune ne remplace une fiche existante", () => {
 test("fiches V5 : complètes (étapes, points clés, erreurs avec correction, exercices, niveaux, sources)", () => {
   for (const f of v5.fiches) {
     for (const k of ["nom", "resume"]) assert.ok(f[k], `${f.id} ${k}`);
-    for (const k of ["execution", "points_cles", "erreurs_frequentes", "exercices", "niveaux", "sources"]) assert.ok(f[k]?.length, `${f.id} ${k}`);
+    for (const k of ["execution", "points_cles", "erreurs_frequentes", "exercices", "sources"]) assert.ok(f[k]?.length, `${f.id} ${k}`);
+    // Les niveaux viennent des fiches FFBoxe (Gants blanc, jaune, rouge) : obligatoires seulement pour elles.
+    if (f.sources.some((s) => s.startsWith("ffb-"))) assert.ok(f.niveaux?.length, `${f.id} niveaux`);
     for (const e of f.erreurs_frequentes) assert.ok(e.erreur && e.correction, f.id);
     for (const n of f.niveaux) assert.ok(["Débutant", "Intermédiaire", "Avancé"].includes(n.nom) && n.consignes.length && v5.sources[n.origine], `${f.id} niveau ${n.nom}`);
     for (const s of f.sources) assert.match(v5.sources[s]?.url ?? "", /^https:\/\//, `${f.id} source ${s}`);
@@ -30,7 +32,7 @@ test("fiches V5 : complètes (étapes, points clés, erreurs avec correction, ex
 test("avec les fiches V5, les 8 catégories ont au moins une fiche", () => {
   const n = compterParCategorie(toutes);
   for (const c of CATEGORIES) assert.ok(n[c.id] > 0, c.nom);
-  assert.equal(Object.values(n).reduce((a, b) => a + b), 31);
+  assert.equal(Object.values(n).reduce((a, b) => a + b), 32);
 });
 
 test("fiches V5 : textes adaptés à la garde sans marqueur oublié, et trouvables", () => {

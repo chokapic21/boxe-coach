@@ -4,6 +4,7 @@
 import { CHRONO_DEFAUT } from "./chrono.js";
 import { JOURS } from "./jours.js";
 import { MENSURATIONS_DEFAUT, reparerMensurations } from "./mesures.js";
+import { lireObjectif } from "./objectif.js";
 
 // Version 2 (V5, étape 6) : ajout des mensurations (profil), des mesures (pesées, test du mois) et de la maîtrise technique.
 // Migration purement additive : rien n'est transformé ni retiré, une copie « avant-v2 » est gardée.
@@ -28,6 +29,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   derniere_sauvegarde: null,
   semaine_allegee: null,
   cycle: 1,
+  objectif: null,
   onboarding_fait: false,
   debut: null,
   maj: 0,
@@ -49,6 +51,7 @@ export function reparer(brut) {
   if (!e.profil.jours_disponibles.length) e.profil.jours_disponibles = [...JOURS];
   if (!Array.isArray(e.profil.materiel)) e.profil.materiel = [...PROFIL_DEFAUT.materiel];
   e.profil.mensurations = reparerMensurations(e.profil.mensurations);
+  e.profil.objectif = lireObjectif(e.profil.objectif);
   for (const k of ["ajustements", "propositions_ignorees"]) if (!e.profil[k] || typeof e.profil[k] !== "object" || Array.isArray(e.profil[k])) e.profil[k] = {};
   if (!Array.isArray(e.profil.revisions)) e.profil.revisions = [];
   e.profil.revisions = e.profil.revisions.filter((x) => typeof x === "string").slice(-3);
