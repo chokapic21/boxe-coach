@@ -3,7 +3,7 @@ import { nomBloc, noteur, TYPES_BLOC } from "../commun.js";
 import { conseilFatigue, progressionExercice, motDuCoach } from "../../domain/coach.js";
 import { chronoPourBloc } from "../../domain/chrono.js";
 import { estAjustable } from "../../domain/progression.js";
-import { seanceMobiliteSeule } from "../../domain/physique.js";
+import { seanceMobiliteSeule, seanceExpress } from "../../domain/physique.js";
 import { dateISO } from "../../domain/jours.js";
 import { ChronoUI } from "../chrono-ui.js";
 import { nouvelleSeance, dateDeFin } from "../../domain/etat.js";
@@ -251,12 +251,12 @@ export const seance = {
 };
 
 /** Démarre une séance du programme (ou reprend celle en cours). */
-export async function commencerSeance(ctx, seanceId, { allege = null } = {}) {
+export async function commencerSeance(ctx, seanceId, { allege = null, express = false } = {}) {
   const { store } = ctx;
   const prog = ctx.prog();
   const sem = prog.semaines.find((s) => s.seances.some((se) => se.id === seanceId));
   const se0 = sem.seances.find((x) => x.id === seanceId);
-  const se = allege ? alleger(se0, allege) : se0;
+  const se = express ? seanceExpress(se0) ?? se0 : allege ? alleger(se0, allege) : se0;
   const cours = logEnCours(ctx);
   vueSeance.bilan = null;
   if (cours && cours.seance_id === seanceId) return ctx.aller("seance");

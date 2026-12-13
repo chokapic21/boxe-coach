@@ -50,3 +50,15 @@ test("le programme brut ne change pas (parité avec le Python préservée)", () 
   const base = programmePourProfil(brut, etatVide().profil);
   assert.equal(base.semaines[0].seances.find((s) => s.code === "C").blocs[0].exercice_id, "footing");
 });
+
+test("séance express : 15 minutes au plus, échauffement, cœur de séance, retour au calme ; pas pour C", async () => {
+  const { seanceExpress } = await import("../src/domain/physique.js");
+  for (let n = 1; n <= 8; n++) for (const se of prog.semaines[n - 1].seances) {
+    const x = seanceExpress(se);
+    if (se.code === "C") { assert.equal(x, null); continue; }
+    assert.ok(x.duree_estimee_min <= 15 && x.duree_estimee_min >= 10, `S${n}${se.code} : ${x.duree_estimee_min} min`);
+    assert.equal(x.blocs[0].type, "echauffement"); assert.equal(x.blocs.at(-1).type, "retour_calme");
+    assert.ok(x.blocs.length >= 3 && x.express && x.id === se.id);
+    assert.ok(!x.blocs.some((b) => b.type === "test"));
+  }
+});

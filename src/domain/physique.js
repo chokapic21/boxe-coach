@@ -6,6 +6,7 @@
 // 8/10 au lieu de « à fond ») : c'est indiqué dans chaque consigne et dans les fiches.
 // Couche appliquée après l'adaptation au matériel : le programme brut et sa parité avec le Python ne changent pas.
 import { pyRound } from "./programme.js";
+import { ajusterBloc, estAjustable } from "./progression.js";
 
 export const EXERCICES_PHYSIQUE = [
   { id: "gammes-course", nom: "Gammes de course",
@@ -67,4 +68,38 @@ export function enrichirPhysique(prog) {
 export function seanceMobiliteSeule(numero) {
   const blocs = [bloc(["mobilite-boxeur", "retour_calme", "10 min", 10, 2])];
   return { id: `s${numero}-mobilite`, code: "C", titre: "Mobilité seulement (jour de fatigue)", obligatoire: false, blocs, duree_estimee_min: 10 };
+}
+
+/**
+ * Séance express (idée 16) : quand on n'a que 15 minutes. L'échauffement le plus court, puis le cœur de la séance
+ * (technique et shadow pour A, circuit et corde pour B), raccourci d'un ou plusieurs rounds s'il le faut,
+ * et 3 minutes de retour au calme. Mieux vaut une petite séance que rien : elle compte comme faite dans la semaine.
+ * La séance C (facultative) n'a pas de version express.
+ */
+export const EXPRESS_MIN = 15;
+const PRIORITE_EXPRESS = { A: ["technique", "combinaisons", "shadow", "physique"], B: ["circuit", "cardio", "shadow", "physique"] };
+export function seanceExpress(se, minutes = EXPRESS_MIN) {
+  const ordre = PRIORITE_EXPRESS[se.code];
+  if (!ordre) return null;
+  const echauffement = [...se.blocs.filter((b) => b.type === "echauffement")].sort((a, b) => (a.duree_min ?? 0) - (b.duree_min ?? 0))[0];
+  const calme = se.blocs.find((b) => b.type === "retour_calme");
+  let total = (echauffement?.duree_min ?? 0) + (calme ? 3 : 0);
+  const garde = new Map(); // bloc d'origine → version express
+  for (const type of ordre) for (const b of se.blocs) {
+    if (b.type !== type || garde.has(b)) continue;
+    // Trop long : on enlève des rounds (ou des tours) jusqu'à ce que ça tienne, jamais en dessous d'un.
+    let r = b;
+    for (let k = 1; total + (r.duree_min ?? 0) > minutes && estAjustable(b); k++) {
+      const plus = ajusterBloc(b, -k);
+      if (plus === r || plus.duree_min === r.duree_min) break;
+      r = plus;
+    }
+    if (total + (r.duree_min ?? 0) > minutes) continue;
+    const { ajuste, format_programme, ...propre } = r;
+    garde.set(b, r === b ? b : { ...propre, express: true });
+    total += r.duree_min ?? 0;
+  }
+  const corps = se.blocs.filter((b) => garde.has(b)).map((b) => garde.get(b));
+  const blocs = [echauffement, ...corps, calme && { ...calme, format: "3 min", duree_min: 3 }].filter(Boolean);
+  return { ...se, id: se.id, blocs, express: true, titre: `${se.titre} (express)`, duree_estimee_min: pyRound(blocs.reduce((s, b) => s + (b.duree_min ?? 0), 0)) };
 }

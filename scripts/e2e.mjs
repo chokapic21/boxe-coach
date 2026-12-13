@@ -532,6 +532,8 @@ verifier((await page.locator(".semaine-prog.courante li", { hasText: "Gainage ve
 await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("boxe.etat.v1")); for (const l of Object.values(e.logs)) l.supprime = true; e.profil.seance_en_cours = null; localStorage.setItem("boxe.etat.v1", JSON.stringify(e)); });
 await page.goto(url + "#accueil"); await page.reload(); await page.waitForSelector(".carte-jour");
 if (await page.locator('.carte-jour [data-action="sans-app"]').count()) {
+  verifier(await page.locator('.carte-jour .options-jour:not([open])').count() === 1, "carte du jour : les autres choix sont rangés");
+  await page.click(".carte-jour .options-jour > summary");
   await page.click('.carte-jour [data-action="sans-app"]');
   verifier((await page.locator(".sans-app").innerText()).includes("Vise environ"), "sans l'app : une seule note, avec la difficulté visée");
   await page.click('.sans-app [data-action="sans-app-note"][data-n="5"]');

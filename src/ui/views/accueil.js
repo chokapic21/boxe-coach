@@ -112,10 +112,13 @@ export const accueil = {
         <h2>${seance.titre}</h2>
         ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? alleger(seance, allege).duree_estimee_min : seance.duree_estimee_min} min environ</p>
         <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
-        ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale</button>` : ""}
-        ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt la course prévue (séance C)</button>` : ""}
-        ${ecoulee ? html`<button class="btn lien" data-action="semaine-suivante">Laisser tomber et passer à ${libSuite}</button>` : ""}
-        ${vueAccueil.sansApp === seance.id ? panneauSansApp(seance) : html`<button class="btn lien" data-action="sans-app" data-seance="${seance.id}">Je l'ai déjà faite sans l'app</button>`}</section>`;
+        ${vueAccueil.sansApp === seance.id ? panneauSansApp(seance) : html`<details class="options-jour"><summary>Autres choix</summary>
+          ${seance.code !== "C" ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-express="1">J'ai seulement 15 minutes</button>` : ""}
+          ${allege ? html`<button class="btn lien" data-action="commencer" data-seance="${seance.id}" data-normale="1">Version normale (non allégée)</button>` : ""}
+          ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt la course prévue (séance C)</button>` : ""}
+          <button class="btn lien" data-action="sans-app" data-seance="${seance.id}">Je l'ai déjà faite sans l'app</button>
+          ${ecoulee ? html`<button class="btn lien" data-action="semaine-suivante">Laisser tomber et passer à ${libSuite}</button>` : ""}
+        </details>`}</section>`;
     } else {
       // Cours du jour déjà noté : on le dit, plutôt que « Profite du club » après coup.
       const clubNote = codeJour === "club" && entreesDuJour(store.carnet, isoAuj).some((e) => !e.absent);
