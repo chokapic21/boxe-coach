@@ -133,7 +133,7 @@ test("widget : le script complet tourne dans toutes les tailles", async () => {
   assert.ok(vide.textes.some((t) => t.t.includes("Profil > Widget iPhone")));
   // Sans combat, petit widget : la séance en gros.
   const sans = await lancer(scriptWidget(MODELE, donneesWidget({ codes })), { widgetFamily: "small" });
-  assert.deepEqual(sans.textes.map((t) => t.t), ["À VENIR", "Dem.", "Club", "16/12", "Footing", "17/12", "Club", "18/12", "Tech", "20/12", "Phys"]);
+  assert.deepEqual(sans.textes.map((t) => t.t), ["À VENIR", "0/3", "Dem.", "Club", "16/12", "Footing", "17/12", "Club", "18/12", "Tech", "20/12", "Phys"]);
 });
 
 const FICHIER = "/docs/boxe-coach-widget.json";
@@ -201,4 +201,13 @@ test("widget : ligne du temps (style 18) avec et sans combat", () => {
   f = contenu(donneesWidget({ codes, combat: { date: "2026-12-14" } }), LUNDI).frise;
   assert.equal(f.at(-1).titre, "Combat");
   assert.equal(f.at(-1).quand, "Auj.");
+});
+
+test("widget : semaine du programme et séances faites cette semaine", () => {
+  const logs = { a: log("2026-12-14", "A"), b: log("2026-12-13", "B") }; // dimanche 13 = semaine d'avant
+  const d = donneesWidget({ codes, logs, carnet: { x: { date: "2026-12-15" } }, semaine: 3, maintenant: le(2) });
+  assert.equal(d.semaine, 3);
+  assert.equal(donneesWidget({ codes, semaine: 12 }).semaine, undefined);
+  const b = contenu(d, le(2)).bilan;
+  assert.deepEqual([b.faites, b.prevues, b.semaine], [1, 3, "Semaine 3/8"]);
 });

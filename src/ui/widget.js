@@ -5,7 +5,7 @@ import MODELE_WIDGET from "../widget/widget-scriptable.txt";
 /** Données du widget à partir de l'état actuel (planning, combat, séances et cours notés). */
 function donneesActuelles(ctx) {
   const st = ctx.store;
-  return donneesWidget({ codes: ctx.prog().semaine_type.codes, combat: st.profil.combat, logs: st.logs, carnet: st.carnet });
+  return donneesWidget({ codes: ctx.prog().semaine_type.codes, combat: st.profil.combat, logs: st.logs, carnet: st.carnet, semaine: st.profil.semaine });
 }
 
 /** Le script Scriptable à coller, avec les données du moment. */

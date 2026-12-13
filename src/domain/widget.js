@@ -15,7 +15,7 @@ const JOURS_FAITS = 14;
  * Les seules données confiées au widget : la semaine type, le combat, et ce qui a été fait
  * ces 14 derniers jours (codes des séances et « club » par date, sans notes).
  */
-export function donneesWidget({ codes = {}, combat = null, logs = {}, carnet = {}, maintenant = new Date() } = {}) {
+export function donneesWidget({ codes = {}, combat = null, logs = {}, carnet = {}, semaine = null, maintenant = new Date() } = {}) {
   const plan = {};
   for (const j of JOURS) if (CODES.has(codes[j])) plan[j] = codes[j];
   const depuis = dateISO(ajouterJours(maintenant, -JOURS_FAITS));
@@ -24,7 +24,9 @@ export function donneesWidget({ codes = {}, combat = null, logs = {}, carnet = {
   for (const l of Object.values(logs)) if (l && !l.supprime && l.termine && l.date && ["A", "B", "C"].includes(l.code)) noter(l.date, l.code);
   // « Pas de club finalement » (absent) compte aussi : le cours n'est plus à venir.
   for (const e of Object.values(carnet)) if (e && e.date && (!e.supprime || e.absent)) noter(e.date, "club");
-  return { v: 1, maj: maintenant.toISOString(), plan, combat: lireCombat(combat), faits };
+  const d = { v: 1, maj: maintenant.toISOString(), plan, combat: lireCombat(combat), faits };
+  if (Number.isInteger(semaine) && semaine >= 1 && semaine <= 8) d.semaine = semaine;
+  return d;
 }
 
 /** Lien qui ouvre Scriptable et lui passe les données (le script doit s'appeler « Boxe »). */
