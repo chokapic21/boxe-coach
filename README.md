@@ -143,3 +143,15 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Idée 18 : objectif personnel dans le Profil (`src/domain/objectif.js`). Il ne change pas le programme, seulement le conseil mis en avant (critère technique, séance course) ; le premier combat renvoie vers l'entraîneur et le certificat médical FFBoxe.
 - Idée 19 : fiche tactique « Fausse garde face à un droitier » (Boxing News / Lee Wylie, ExpertBoxing).
 - Analyse : accueil « semaine terminée » précise que le critère affiché est celui de la semaine finie ; pas de champ « rounds » pour la course et la mobilité. 216 tests, e2e 147 vérifications, axe 0 problème, simulation 10 semaines sans erreur.
+
+## Version 5.11 (13 déc.) : préparer un combat
+
+- Profil → « Préparer un combat » : date du combat et format des rounds (3 × 2 min pour les 5 premiers combats seniors ou juniors, 3 × 3 min ensuite ; 1 min de repos ; FFBoxe, Code sportif boxe amateur 2026-2027, règle 9). Mettre une date choisit l'objectif « premier combat » s'il n'y en avait pas. « Retirer le combat » remet le programme normal.
+- `src/domain/combat.js` (testé, `tests/combat.test.mjs`) adapte la **semaine en cours** selon les jours restants, par-dessus le cycle et les ajustements :
+  - J-56 à J-29, construction : rounds de shadow et de sac au format du combat (même nombre de rounds) ;
+  - J-28 à J-15, spécifique : rounds de boxe un cran plus intenses (8/10 au plus) et « Simulation de combat » (les rounds du combat en shadow, 8/10) dans la séance B ;
+  - J-14 à J-8 puis J-7 à J-2, affûtage : volume −40 % puis −60 % (rounds, tours, séries, minutes de course), intensité et nombre de séances gardés, pas de tests (Bosquet et al. 2007 ; Boxing Science) ;
+  - J-1 : « Activation de la veille » (13 min, 3/10 au plus) à la place de la séance ; jour J : pas de séance ; J+1 à J+7 : rappel du repos imposé par la FFBoxe après un arrêt (règle 10).
+- Accueil : bandeau « Combat samedi 2/1 · J-20 · spécifique » (touché → réglage dans le Profil). Programme : badges « prépa combat » et « affûtage ». Séance : « format du combat », « affûtage », « un cran plus intense ».
+- Choix de l'app, pas des sources : camp de 8 semaines (longueur du programme), simulation en shadow (le sparring reste au club), veille très légère. La simulation et l'activation ne comptent pas pour le coach de progression.
+- 230 tests, e2e 154 vérifications.

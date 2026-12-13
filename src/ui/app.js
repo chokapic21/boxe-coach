@@ -10,6 +10,8 @@ import { distantClaude } from "../store/distant-claude.js";
 import { programmePourProfil } from "../domain/programme.js";
 import { programmeAjuste, programmeDuCycle } from "../domain/progression.js";
 import { enrichirPhysique } from "../domain/physique.js";
+import { programmeCombat } from "../domain/combat.js";
+import { dateISO } from "../domain/jours.js";
 import { rendreTechnique } from "../domain/garde.js";
 import { reserveAppels } from "../domain/annonces.js";
 import { combosDuClub, allegementDuJour } from "../domain/carnet.js";
@@ -44,8 +46,10 @@ const ctx = {
   store, brut: programmeBrut, tech: bibliotheque, pros: prosData, videos: videosData,
   prog() {
     const p = store.profil;
-    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel, p.ajustements, p.cycle]);
-    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmeDuCycle(enrichirPhysique(programmePourProfil(programmeBrut, p)), p.cycle), p.ajustements) };
+    // Préparation combat : la semaine en cours dépend de la date du jour (jours restants avant le combat).
+    const auj = dateISO();
+    const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel, p.ajustements, p.cycle, p.combat, p.semaine, auj]);
+    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeCombat(programmeAjuste(programmeDuCycle(enrichirPhysique(programmePourProfil(programmeBrut, p)), p.cycle), p.ajustements), p.combat, p.semaine, new Date()) };
     return cacheProg.val;
   },
   technique(id) {
@@ -149,11 +153,11 @@ function demarrer() {
   });
   racine.addEventListener("change", (e) => {
     const el = e.target.closest("[data-action]");
-    if (el && champ(el) && (el.type === "checkbox" || el.type === "file" || el.tagName === "SELECT")) appeler(el, e);
+    if (el && champ(el) && (el.type === "checkbox" || el.type === "file" || el.type === "date" || el.tagName === "SELECT")) appeler(el, e);
   });
   racine.addEventListener("input", (e) => {
     const el = e.target.closest("[data-action]");
-    if (el && champ(el) && el.type !== "checkbox" && el.type !== "file" && el.tagName !== "SELECT") appeler(el, e);
+    if (el && champ(el) && el.type !== "checkbox" && el.type !== "file" && el.type !== "date" && el.tagName !== "SELECT") appeler(el, e);
   });
   addEventListener("hashchange", () => { rendre(); scrollTo(0, 0); });
   // Les vidéos ont besoin d'Internet : on met à jour la fiche ouverte quand la connexion change.

@@ -5,6 +5,7 @@ import { seanceSansApp } from "../../domain/etat.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
 import { conseils, planDuJour, prochaineSeance } from "../../domain/coach.js";
 import { conseilObjectif } from "../../domain/objectif.js";
+import { phaseCombat, messageCombat } from "../../domain/combat.js";
 import { etatTestDuMois } from "../../domain/mesures.js";
 import { allegementDuJour, alleger } from "../../domain/carnet.js";
 import { rappelSauvegarde } from "../../domain/sauvegarde.js";
@@ -77,9 +78,17 @@ export const accueil = {
     const quand = pro ? (pro.date.getTime() - new Date(auj.getFullYear(), auj.getMonth(), auj.getDate()).getTime() < 1.5 * 86400000 ? "demain" : NOMS_JOURS[pro.date.getDay()]) : "";
     const texteProchaine = pro ? `Prochaine séance : ${quand} · ${COURT_SEANCE[pro.code]}${proSe ? ` (${proSe.duree_estimee_min} min)` : ""}${pro.rattrapage ? ", à rattraper" : pro.nouvelleSemaine ? `, semaine ${suite.semaine}` : ""}` : "";
 
+    // Préparation combat : où on en est (jours restants, phase).
+    const phase = phaseCombat(p.combat, auj);
+    const mc = messageCombat(phase, { clubAujourdhui: codeJour === "club" });
+
     // Une seule carte principale, par ordre de priorité.
     let carte;
-    if (enCours) {
+    if (phase?.id === "jour" && !enCours) {
+      carte = html`<section class="carte-jour calme">
+        <p class="etiquette">Aujourd'hui</p><h2>${mc.titre}</h2>
+        <p class="discret">${mc.texte}</p></section>`;
+    } else if (enCours) {
       carte = html`<section class="carte-jour">
         <p class="etiquette">Séance en cours</p>
         <h2>Séance ${enCours.code} : ${enCours.titre}</h2>
@@ -150,6 +159,7 @@ export const accueil = {
     return html`
       ${enTete(p.prenom ? `Salut ${p.prenom}` : "Ton coach", dateLongue(auj), html`<button class="btn-icone" data-action="aller" data-route="profil" aria-label="Profil">${icone("profil")}</button>`)}
       ${carte}
+      ${mc && phase.id !== "jour" ? html`<button class="bandeau-combat" data-action="voir-combat"><b>${mc.titre}</b><span>${mc.texte}</span></button>` : ""}
       <section class="bloc">
         <button class="titre-bloc lien-bloc" data-action="aller" data-route="programme"><h3>Semaine ${p.semaine}/8${cycle > 1 ? ` · cycle ${cycle}` : ""}</h3><span class="discret">${sem.titre} ›</span></button>
         <div class="semaine">${JOURS.map((j, i) => {
@@ -174,6 +184,7 @@ export const accueil = {
       ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}${conseil.route ? html` <button class="btn lien" data-action="aller" data-route="${conseil.route}">Voir</button>` : ""}${conseil.action ? html` <button class="btn lien" data-action="${conseil.action}">${conseil.bouton}</button>` : ""}</p>` : ""}`;
   },
   actions: {
+    "voir-combat"(el, e, ctx) { ctx.aller("profil"); requestAnimationFrame(() => document.getElementById("combat")?.scrollIntoView({ block: "start" })); },
     "sans-app"(el, e, ctx) { vueAccueil.sansApp = el.dataset.seance; ctx.rafraichir(); },
     "sans-app-annuler"(el, e, ctx) { vueAccueil.sansApp = null; ctx.rafraichir(); },
     "sans-app-note"(el, e, ctx) {

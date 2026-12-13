@@ -7,6 +7,7 @@ import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouve
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
 import { calendrierIcs } from "../../domain/rappels.js";
 import { OBJECTIFS, lireObjectif } from "../../domain/objectif.js";
+import { FORMATS_COMBAT, SOURCES_COMBAT, lireCombat, phaseCombat, messageCombat } from "../../domain/combat.js";
 
 const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration", illisible: "Données illisibles mises de côté" };
 
@@ -32,6 +33,29 @@ function blocObjectif(p) {
     <select data-action="objectif"><option value="" ${!o ? "selected" : ""}>Pas d'objectif précis</option>
       ${Object.entries(OBJECTIFS).map(([id, x]) => html`<option value="${id}" ${p.objectif === id ? "selected" : ""}>${x.nom}</option>`)}</select></label>
     <p class="discret petit">${o ? o.texte : "Choisis-en un : le coach mettra en avant ce qui compte pour toi. Le programme reste le même."}${o?.source ? html` <a href="${o.source.url}" target="_blank" rel="noopener">Source FFBoxe</a>` : ""}</p></section>`;
+}
+
+/** Préparation à un combat : une date, un format de rounds ; la semaine en cours s'adapte aux jours restants. */
+function blocCombat(p) {
+  const c = lireCombat(p.combat);
+  const mc = messageCombat(phaseCombat(c));
+  return html`<section class="bloc combat" id="combat"><h3>Préparer un combat</h3>
+    <p class="discret">${c ? "Tes séances s'adaptent aux jours qui restent." : "Mets la date de ton combat : tes séances s'adaptent aux jours qui restent."}</p>
+    <label class="champ"><span>Date du combat</span><input type="date" data-action="combat-date" min="${dateISO()}" value="${c?.date ?? ""}"></label>
+    ${c ? html`<label class="champ"><span>Format des rounds</span><select data-action="combat-format">
+        ${Object.entries(FORMATS_COMBAT).map(([id, f]) => html`<option value="${id}" ${c.format === id ? "selected" : ""}>${f.nom} (${f.detail})</option>`)}</select></label>
+      ${mc ? html`<p class="conseil info"><b>${mc.titre}.</b> ${mc.texte}</p>` : ""}
+      <button class="btn lien" data-action="combat-retirer">Retirer le combat</button>` : ""}
+    <details class="replie"><summary>Comment les séances s'adaptent</summary>
+      <ul class="petit">
+        <li><b>8 à 4 semaines avant</b> : les rounds de shadow passent au format du combat.</li>
+        <li><b>4 à 2 semaines avant</b> : rounds un cran plus intenses, simulation de combat (les rounds du combat en shadow, 8/10) dans la séance physique.</li>
+        <li><b>2 dernières semaines (affûtage)</b> : 40 % puis 60 % de volume en moins, même intensité, plus de tests. C'est ce que recommandent les études et Boxing Science pour arriver frais.</li>
+        <li><b>La veille</b> : seulement 15 min d'activation légère. <b>Le jour J</b> : pas de séance.</li>
+      </ul>
+      <p class="discret petit">Le sparring et le feu vert pour combattre restent l'affaire de ton entraîneur. Il faut une licence FFBoxe et un certificat médical boxe.</p>
+      <p class="discret petit">Sources : ${SOURCES_COMBAT.map((s, i) => html`${i ? " · " : ""}<a href="${s.url}" target="_blank" rel="noopener">${s.titre}</a>`)}</p>
+    </details></section>`;
 }
 
 /**
@@ -185,6 +209,7 @@ export const profil = {
           <select data-action="cycle">${[1, 2, 3].map((c) => html`<option value="${c}" ${(p.cycle ?? 1) === c ? "selected" : ""}>${c === 1 ? "Cycle 1 : programme de base" : `Cycle ${c} : semaines 5 à 8 renforcées (${c === 2 ? "un exercice sur deux" : "tous les exercices"})`}</option>`)}</select></label>` : ""}
       </section>
       ${blocObjectif(p)}
+      ${blocCombat(p)}
       ${formulaireReglages(ctx)}
       <details class="replie" id="replie-mensurations"><summary>Tes mensurations (facultatif)</summary>${blocMensurations(ctx)}</details>
       ${blocRappels(ctx)}
@@ -213,7 +238,7 @@ export const profil = {
         </details>` : ""}
       </section>
       <button class="btn secondaire large" data-action="aller" data-route="tuto">Comment ça marche</button>
-      <p class="discret petit marge">Boxe Coach · version 5.10 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.11 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
@@ -224,6 +249,21 @@ export const profil = {
       ouvrirIcs(calendrierIcs({ codes: ctx.prog().semaine_type.codes, heure: p.rappel_heure ?? "18:00", club: p.rappel_club !== false, url: location.href.split("#")[0] }));
       ctx.store.majProfil({ rappels_ajoutes: dateISO() });
       ctx.toast("Rappels prêts : valide l'ajout dans le Calendrier.");
+    },
+    "combat-date"(el, e, ctx) {
+      const p = ctx.store.profil;
+      if (!el.value) return;
+      const c = lireCombat({ date: el.value, format: p.combat?.format });
+      if (!c || c.date < dateISO()) return ctx.toast("Choisis une date à venir.");
+      // Un combat prévu : l'objectif devient « premier combat » s'il n'y en avait pas.
+      ctx.store.majProfil({ combat: c, ...(p.objectif ? {} : { objectif: "combat" }) });
+      ctx.rafraichir();
+    },
+    "combat-format"(el, e, ctx) { const c = lireCombat({ ...ctx.store.profil.combat, format: el.value }); if (c) { ctx.store.majProfil({ combat: c }); ctx.rafraichir(); } },
+    async "combat-retirer"(el, e, ctx) {
+      if (!(await ctx.dialogue({ titre: "Retirer le combat ?", texte: "Les séances reviennent au programme normal. Les séances déjà faites restent dans l'historique.", ok: "Retirer" }))) return;
+      ctx.store.majProfil({ combat: null });
+      ctx.rafraichir();
     },
     objectif(el, e, ctx) { ctx.store.majProfil({ objectif: lireObjectif(el.value) }); ctx.rafraichir(); },
     prenom(el, e, ctx) { ctx.store.majProfil({ prenom: el.value.trim().slice(0, 30) }); },

@@ -5,6 +5,7 @@ import { CHRONO_DEFAUT } from "./chrono.js";
 import { JOURS } from "./jours.js";
 import { MENSURATIONS_DEFAUT, reparerMensurations } from "./mesures.js";
 import { lireObjectif } from "./objectif.js";
+import { lireCombat } from "./combat.js";
 
 // Version 2 (V5, étape 6) : ajout des mensurations (profil), des mesures (pesées, test du mois) et de la maîtrise technique.
 // Migration purement additive : rien n'est transformé ni retiré, une copie « avant-v2 » est gardée.
@@ -30,6 +31,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   semaine_allegee: null,
   cycle: 1,
   objectif: null,
+  combat: null,
   onboarding_fait: false,
   debut: null,
   maj: 0,
@@ -52,6 +54,7 @@ export function reparer(brut) {
   if (!Array.isArray(e.profil.materiel)) e.profil.materiel = [...PROFIL_DEFAUT.materiel];
   e.profil.mensurations = reparerMensurations(e.profil.mensurations);
   e.profil.objectif = lireObjectif(e.profil.objectif);
+  e.profil.combat = lireCombat(e.profil.combat);
   for (const k of ["ajustements", "propositions_ignorees"]) if (!e.profil[k] || typeof e.profil[k] !== "object" || Array.isArray(e.profil[k])) e.profil[k] = {};
   if (!Array.isArray(e.profil.revisions)) e.profil.revisions = [];
   e.profil.revisions = e.profil.revisions.filter((x) => typeof x === "string").slice(-3);
@@ -94,6 +97,7 @@ export function nouvelleSeance({ seance, semaine, cycle = 1, date, maintenant = 
     // Copie de la définition de chaque bloc : l'historique reste lisible même si le programme ou le matériel change.
     blocs: seance.blocs.map((b, index) => ({ index, type: b.type, exercice_id: b.exercice_id ?? null, cible: b.difficulte_cible, note: null, fait: false, resultats: {}, def: structuredClone(b) })),
     allegee: seance.allegee ?? null,
+    combat: seance.combat ?? null,
     cycle: cycle ?? 1,
     termine: false, cree: maintenant, maj: maintenant,
   };

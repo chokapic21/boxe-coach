@@ -565,6 +565,32 @@ verifier(png.subarray(1, 4).toString() === "PNG" && png.readUInt32BE(16) === 108
 // Idée 19 : fiche tactique fausse garde face à un droitier, avec ses sources.
 await page.goto(url + "#tech-gaucher-contre-droitier"); await page.waitForSelector("h1, h2");
 verifier((await page.textContent("main")).includes("pied avant") && (await page.locator('a[href*="boxingnewsonline"]').count()) > 0, "fiche fausse garde face à un droitier : affichée avec ses sources");
+// Préparation combat (13 déc.) : la date saisie adapte la semaine en cours.
+const dansJours = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+await page.goto(url + "#profil"); await page.waitForSelector('[data-action="combat-date"]');
+await page.fill('[data-action="combat-date"]', dansJours(20));
+await page.waitForSelector('[data-action="combat-format"]');
+const etatCombat = () => page.evaluate(() => JSON.parse(localStorage.getItem("boxe.etat.v1")).profil);
+verifier((await etatCombat()).combat?.date === dansJours(20) && (await etatCombat()).objectif === "endurance", "combat : date enregistrée, objectif choisi gardé");
+verifier((await page.textContent(".combat .conseil")).includes("J-20"), "combat : le profil dit où on en est (J-20)");
+await shot("40-combat-profil");
+await page.goto(url + "#accueil"); await page.waitForSelector(".bandeau-combat");
+verifier((await page.textContent(".bandeau-combat")).includes("spécifique"), "combat : bandeau sur l'accueil (phase spécifique)");
+await shot("41-combat-accueil");
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog.courante");
+verifier((await page.textContent(".semaine-prog.courante")).includes("Simulation de combat"), "combat : simulation de combat dans la semaine en cours");
+await page.goto(url + "#profil"); await page.waitForSelector('[data-action="combat-format"]');
+await page.selectOption('[data-action="combat-format"]', "3x3");
+await page.fill('[data-action="combat-date"]', dansJours(1));
+await page.waitForFunction(() => document.querySelector(".combat .conseil")?.textContent.includes("Demain"));
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog.courante");
+verifier((await page.locator(".semaine-prog.courante h4", { hasText: "Activation de la veille" }).count()) >= 2, "combat : la veille, activation légère à la place des séances");
+await page.goto(url + "#profil"); await page.waitForSelector('[data-action="combat-retirer"]');
+await page.click('[data-action="combat-retirer"]'); await page.click('#dialogue [data-r="1"]');
+await page.waitForFunction(() => !document.querySelector('[data-action="combat-retirer"]'));
+verifier((await etatCombat()).combat === null, "combat : retiré, programme normal");
+await page.goto(url + "#accueil"); await page.waitForSelector(".carte-jour");
+verifier(await page.locator(".bandeau-combat").count() === 0, "combat : plus de bandeau une fois retiré");
 
 verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
 await navigateur.close();

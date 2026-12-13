@@ -432,3 +432,7 @@ details.replie>summary::-webkit-details-marker{display:none}
 .options-jour>summary::after{content:" ▾";margin-left:4px}.options-jour[open]>summary::after{content:" ▴"}
 .options-jour .btn.lien{display:block;text-align:left;padding:10px 0}
 .objectif a{color:var(--rouge)}
+/* Préparation combat : bandeau de l'accueil */
+.bandeau-combat{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin:0 0 12px;padding:12px 14px;border-radius:6px;background:var(--s2);border:1px solid var(--trait);border-left:3px solid var(--rouge);color:var(--ink);font:inherit;cursor:pointer}
+.bandeau-combat b{font-family:var(--titre);text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--rouge);font-size:14px}
+.bandeau-combat span{font-size:14px;color:var(--doux)}
