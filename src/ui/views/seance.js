@@ -3,6 +3,7 @@ import { nomBloc, noteur, TYPES_BLOC } from "../commun.js";
 import { conseilFatigue, progressionExercice, motDuCoach } from "../../domain/coach.js";
 import { chronoPourBloc } from "../../domain/chrono.js";
 import { estAjustable } from "../../domain/progression.js";
+import { seanceMobiliteSeule } from "../../domain/physique.js";
 import { dateISO } from "../../domain/jours.js";
 import { ChronoUI } from "../chrono-ui.js";
 import { nouvelleSeance, dateDeFin } from "../../domain/etat.js";
@@ -47,8 +48,6 @@ function rendreBilan(ctx, l) {
   </section>`;
 }
 
-/** Séance C (mobilité, footing) de la même semaine que la séance en cours. */
-const seanceC = (ctx, l) => ctx.prog().semaines[l.semaine - 1]?.seances.find((s) => s.code === "C") ?? null;
 
 /** Retire la séance commencée (rien d'important n'a encore été saisi : on est avant le premier exercice). */
 function retirerEnCours(ctx) {
@@ -84,7 +83,7 @@ function rendreAvant(ctx, l) {
       <label class="interrupteur"><input type="checkbox" data-action="douleur" ${l.douleur ? "checked" : ""}><span>J'ai une douleur (poignet, épaule, genou…)</span></label>
       ${cf ? html`<p class="conseil ${cf.niveau}">${cf.texte}</p>
         <div class="choix-fatigue">
-          ${cf.niveau === "alerte" && l.code !== "C" && seanceC(ctx, l) ? html`<button class="btn secondaire large" data-action="remplacer-par-c">Faire la séance C (mobilité) à la place</button>` : ""}
+          ${cf.niveau === "alerte" && !l.mobilite_seule ? html`<button class="btn secondaire large" data-action="remplacer-par-c">Seulement la mobilité (10 min)</button>` : ""}
           <button class="btn secondaire large" data-action="decaler">${cf.niveau === "stop" ? "Arrêter pour aujourd'hui" : "Décaler à demain"}</button>
         </div>` : ""}
       <p class="discret">${l.blocs.length} exercices, environ ${Math.round(l.blocs.reduce((s, b) => s + (b.def.duree_min ?? 0), 0))} min.</p>
@@ -215,9 +214,12 @@ export const seance = {
     },
     "fin-bilan"(el, e, ctx) { vueSeance.bilan = null; ctx.aller("accueil"); },
     "remplacer-par-c"(el, e, ctx) {
-      const l = logEnCours(ctx), c = seanceC(ctx, l);
+      const l = logEnCours(ctx);
       retirerEnCours(ctx);
-      commencerSeance(ctx, c.id);
+      const n = l.semaine;
+      const nl = ctx.store.enregistrerLog({ ...nouvelleSeance({ seance: seanceMobiliteSeule(n), semaine: n, cycle: ctx.store.profil.cycle ?? 1, date: dateISO() }), mobilite_seule: true, fatigue_avant: l.fatigue_avant, etape: 1 });
+      ctx.store.majProfil({ seance_en_cours: nl.id });
+      ctx.rafraichir(); scrollTo(0, 0);
     },
     decaler(el, e, ctx) {
       retirerEnCours(ctx);

@@ -4,10 +4,12 @@ import techniquesData from "../data/techniques.json";
 import prosData from "../data/pros.json";
 import videosData from "../data/videos.json";
 import fichesV5 from "../data/fiches-v5.json";
+import fichesPhysique from "../data/fiches-physique.json";
 import { Store, stockageLocal } from "../store/store.js";
 import { distantClaude } from "../store/distant-claude.js";
 import { programmePourProfil } from "../domain/programme.js";
 import { programmeAjuste, programmeDuCycle } from "../domain/progression.js";
+import { enrichirPhysique } from "../domain/physique.js";
 import { rendreTechnique } from "../domain/garde.js";
 import { reserveAppels } from "../domain/annonces.js";
 import { combosDuClub, allegementDuJour } from "../domain/carnet.js";
@@ -34,7 +36,7 @@ let echecSignale = false;
 const store = new Store({ local: stockageLocal(), surEchecEcriture: () => { if (!echecSignale) { echecSignale = true; ctx.toast("Impossible d'enregistrer sur ce téléphone (mémoire pleine ?). Fais une sauvegarde depuis le Profil."); } } });
 // Bibliothèque : les 25 fiches d'origine + les fiches V5 (shadow, sac, physique, tactique…).
 // Le coach vocal et le programme gardent les 25 fiches d'origine.
-const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniques, ...fichesV5.fiches], sources: fichesV5.sources };
+const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniques, ...fichesV5.fiches, ...fichesPhysique.fiches], sources: { ...techniquesData.sources, ...fichesV5.sources, ...fichesPhysique.sources } };
 
 let cacheProg = { cle: null, val: null };
 let cacheTech = { garde: null, map: new Map() };
@@ -43,7 +45,7 @@ const ctx = {
   prog() {
     const p = store.profil;
     const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel, p.ajustements, p.cycle]);
-    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmeDuCycle(programmePourProfil(programmeBrut, p), p.cycle), p.ajustements) };
+    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmeDuCycle(enrichirPhysique(programmePourProfil(programmeBrut, p)), p.cycle), p.ajustements) };
     return cacheProg.val;
   },
   technique(id) {

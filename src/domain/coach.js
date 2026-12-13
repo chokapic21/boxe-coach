@@ -29,7 +29,7 @@ export function seancesTerminees(logs) {
 /** Réponse à la fatigue notée avant la séance (règle « fatigue »). */
 export function conseilFatigue(fatigue, douleur = false) {
   if (douleur) return { niveau: "stop", texte: "Douleur articulaire : n'entraîne pas la zone douloureuse. Si la douleur dure plus de quelques jours, consulte un professionnel de santé." };
-  if (fatigue != null && fatigue >= 7) return { niveau: "alerte", texte: "Fatigue élevée : remplace par la séance C (mobilité) ou décale la séance d'un jour." };
+  if (fatigue != null && fatigue >= 7) return { niveau: "alerte", texte: "Fatigue élevée : fais seulement la mobilité (10 min) ou décale la séance d'un jour." };
   return null;
 }
 

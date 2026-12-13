@@ -6,7 +6,7 @@ import { icone } from "../commun.js";
 export const ETAPES_TUTO = [
   { ico: "gant", titre: "Chaque jour, l'accueil te dit quoi faire",
     texte: "Une seule carte en haut : la séance du jour, le cours de club à noter, ou du repos. Tu touches le gros bouton, c'est tout.",
-    points: ["Tech = séance technique (coups, défense, shadow)", "Phys = physique et cardio", "Footing = footing et mobilité, si tu as le temps"] },
+    points: ["Tech = séance technique (coups, défense, shadow)", "Phys = physique et cardio", "Course = course et mobilité du boxeur, si tu as le temps"] },
   { ico: "suivi", titre: "Note chaque exercice sur 10",
     texte: "Après chaque exercice, dis si c'était dur. C'est ce qui fait évoluer ton programme : trop dur, le coach allège ; trop facile, il ajoute un peu.",
     points: ["1 à 3 : facile", "4 à 6 : ça travaille (le plus souvent visé)", "7 à 8 : dur · 9 à 10 : à la limite"] },

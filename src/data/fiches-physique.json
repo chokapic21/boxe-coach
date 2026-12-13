@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "note": "Fiches cardio et mobilité du boxeur (13 déc. 2026). Volumes adaptés à un débutant à partir des sources : moins de répétitions et effort 8/10 au lieu de « à fond ».",
+  "sources": {
+    "bs-sprint": { "titre": "Boxing Science, « Sprint training for boxing »", "url": "https://boxingscience.co.uk/sprint-training-for-boxing/" },
+    "bs-course": { "titre": "Dr Alan Ruddock (Boxing Science), « Running for boxing fitness »", "url": "https://boxingscience.co.uk/boxing-fitness-2/" },
+    "bn-roadwork": { "titre": "Boxing News, « Understanding roadwork » (Joel Jamieson)", "url": "https://boxingnewsonline.net/features/understanding-roadwork/" },
+    "bs-echauffement": { "titre": "Boxing Science, « The boxer's warm-up »", "url": "https://boxingscience.co.uk/the-boxers-warm-up/" },
+    "bs-epaule": { "titre": "Boxing Science, « Protecting the boxer's shoulder »", "url": "https://boxingscience.co.uk/protecting-the-boxers-shoulder/" },
+    "bs-rotation": { "titre": "Boxing Science, « Rotational mobility training for boxing »", "url": "https://boxingscience.co.uk/rotational-mobility-training-for-boxing/" }
+  },
+  "fiches": [
+    {
+      "id": "course-du-boxeur", "nom": "La course du boxeur", "categorie": "physique", "niveau": 1, "numero": null, "sequence": null,
+      "prerequis": [], "lieu": "maison", "materiel": [], "sans_materiel": null,
+      "resume": "Le « roadwork » des boxeurs : une base d'endurance à allure facile, puis des efforts courts et répétés, comme des rounds. Un combat, c'est des efforts de 3 minutes avec 1 minute pour récupérer.",
+      "execution": [
+        "Commence toujours par 5 minutes de gammes de course : montées de genoux, talons-fesses, pas chassés, A-skip.",
+        "Footing de base à une allure où tu peux parler en phrases complètes (4 à 5/10). Joel Jamieson conseille de rester « facile » pour construire l'endurance.",
+        "Course par rounds : 3 minutes à 7/10, puis 1 minute 30 de marche. Au début 3 rounds, puis 4. C'est une version débutant des intervalles longs de Boxing Science (4 à 8 minutes à 90 % de la fréquence cardiaque maximale).",
+        "Termine par la routine de mobilité du boxeur."
+      ],
+      "points_cles": ["Facile, c'est vraiment facile : tu dois pouvoir parler", "Les rounds de course imitent le combat : effort, puis récupération", "Pas plus de 2 séances de course dures par semaine", "Mieux vaut régulier que long"],
+      "erreurs_frequentes": [
+        { "erreur": "Courir toujours au même rythme moyen, un peu essoufflé.", "correction": "Sépare les jours : soit vraiment facile, soit des rounds plus durs avec de la marche entre." },
+        { "erreur": "Partir trop vite sur le premier round de course.", "correction": "Le premier round doit sembler un peu trop facile : il faut tenir le même rythme jusqu'au dernier." },
+        { "erreur": "Faire de longues sorties lentes de plus d'une heure.", "correction": "Boxing Science déconseille de bâtir sa forme sur des « footings lents interminables » : 15 à 30 minutes suffisent, plus les rounds." }
+      ],
+      "exercices": [
+        { "nom": "Footing de base", "consigne": "15 à 30 minutes à 4-5/10, en parlant." },
+        { "nom": "Course par rounds", "consigne": "3 ou 4 × 3 minutes à 7/10, 1 minute 30 de marche entre." },
+        { "nom": "Circuit d'endurance du boxeur (sans courir)", "consigne": "Sans pause, à allure facile : 5 min de shadow, 5 min de corde ou de corde simulée, 5 min de montées de genoux et de pas chassés. Idée du « Roadwork 2.0 » de Joel Jamieson." }
+      ],
+      "securite": "Douleur aux genoux, aux tibias ou au tendon d'Achille : arrête la course et remplace par le circuit d'endurance sans courir.",
+      "sources": ["bs-course", "bn-roadwork", "bs-echauffement"]
+    },
+    {
+      "id": "sprints-du-boxeur", "nom": "Les sprints du boxeur", "categorie": "physique", "niveau": 2, "numero": null, "sequence": null,
+      "prerequis": ["course-du-boxeur"], "lieu": "maison", "materiel": [], "sans_materiel": null,
+      "resume": "Des efforts très courts et très intenses, séparés de beaucoup de récupération. Ils développent l'explosivité et la capacité à repartir après un échange dur. Boxing Science en fait l'une de ses séances les plus courantes.",
+      "execution": [
+        "Échauffement complet : 10 minutes de footing, gammes de course, puis 3 accélérations progressives de 10 secondes.",
+        "Version débutant : sprints de 20 secondes à 8/10, 2 minutes de marche entre chaque, 4 puis 5 sprints.",
+        "La version des pros (Boxing Science) : 4 à 6 sprints de 30 secondes à fond, 3 à 4 minutes de récupération. Garde-la pour plus tard.",
+        "En côte si tu peux : on va vite sans taper fort dans le sol."
+      ],
+      "points_cles": ["Échauffement complet avant le premier sprint", "Buste penché en avant au départ, bras actifs", "Beaucoup de récupération : la qualité compte plus que la quantité", "Une seule séance de sprints par semaine"],
+      "erreurs_frequentes": [
+        { "erreur": "Sprinter à froid.", "correction": "Footing, gammes de course et 3 accélérations d'abord : c'est là que les muscles des cuisses se blessent." },
+        { "erreur": "Raccourcir la récupération pour « travailler plus ».", "correction": "Sans récupération, le sprint devient un footing raté. Garde les 2 minutes." }
+      ],
+      "exercices": [
+        { "nom": "Accélérations progressives", "consigne": "4 ou 5 × 10 secondes, en montant jusqu'à 7-8/10, retour en marchant." },
+        { "nom": "Sprints courts", "consigne": "4 ou 5 × 20 secondes à 8/10, 2 minutes de marche entre." }
+      ],
+      "securite": "Pas de sprint la veille du club ni avec une douleur à la jambe. Arrête au moindre pincement à l'arrière de la cuisse.",
+      "sources": ["bs-sprint", "bs-course", "bs-echauffement"]
+    },
+    {
+      "id": "mobilite-du-boxeur", "nom": "La mobilité du boxeur", "categorie": "physique", "niveau": 1, "numero": null, "sequence": null,
+      "prerequis": [], "lieu": "maison", "materiel": [], "sans_materiel": null,
+      "resume": "Pour frapper, la force part des pieds et passe par les hanches et le haut du dos jusqu'au poing. Un haut du dos raide ou des épaules enroulées freinent le coup et fatiguent le bas du dos. Cette routine vise ces zones.",
+      "execution": [
+        "Moulins de bras : 10 vers l'avant, 10 vers l'arrière, grands cercles lents.",
+        "Glissés au mur : dos, tête et bras contre le mur, coudes pliés, monter et descendre les bras 8 fois sans décoller.",
+        "Livre ouvert : couché sur le côté, genoux pliés, bras tendus devant toi ; ouvre le bras du dessus vers l'arrière en suivant la main des yeux. 8 fois par côté.",
+        "Fente de Spider-Man avec rotation : grande fente, les deux mains au sol, puis le bras côté jambe avant monte vers le plafond. 5 fois par côté.",
+        "Étirement des fessiers : couché sur le dos, cheville sur le genou opposé, rapproche les jambes de toi. 30 secondes par côté."
+      ],
+      "points_cles": ["Lentement, en respirant", "Le haut du dos tourne, pas seulement les bras", "Jamais jusqu'à la douleur", "Avant la séance : version courte, en mouvement ; après : version complète"],
+      "erreurs_frequentes": [
+        { "erreur": "Faire des étirements immobiles juste avant de boxer.", "correction": "Boxing Science conseille du mouvement avant l'effort (moulins, fentes) et garde les étirements tenus pour après." },
+        { "erreur": "Tourner seulement les épaules dans le livre ouvert.", "correction": "Garde les genoux l'un sur l'autre : c'est le haut du dos qui doit tourner." }
+      ],
+      "exercices": [
+        { "nom": "Version échauffement (3 min)", "consigne": "Rotations des articulations, moulins de bras 10 + 10, fente de Spider-Man avec rotation 5 par côté." },
+        { "nom": "Version complète (10 min)", "consigne": "Les 5 mouvements de la fiche, après la course ou le soir." }
+      ],
+      "securite": null,
+      "sources": ["bs-rotation", "bs-epaule", "bs-echauffement"]
+    }
+  ]
+}

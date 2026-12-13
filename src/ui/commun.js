@@ -33,8 +33,8 @@ export function nomBloc(b, ctx) {
 }
 
 /** Les trois séances de la semaine, en mots (un débutant ne devine pas ce que veut dire « B »). */
-export const COURT_SEANCE = { A: "Tech", B: "Phys", C: "Footing" };
-export const LEGENDE_SEANCES = "Tech = technique · Phys = physique et cardio · Footing = footing et mobilité (facultatif)";
+export const COURT_SEANCE = { A: "Tech", B: "Phys", C: "Course" };
+export const LEGENDE_SEANCES = "Tech = technique · Phys = physique et cardio · Course = course et mobilité (facultatif)";
 
 /** Échelle lue sous les notes de difficulté : ce que veut dire chaque zone. */
 export const ZONES_NOTE = [["1-3", "facile"], ["4-6", "ça travaille"], ["7-8", "dur"], ["9-10", "à la limite"]];

@@ -46,7 +46,7 @@ function calendrier(ctx) {
         })}
       </div>
       <p class="legende"><span><i class="m fait">A</i> faite</span><span><i class="m prevu">A</i> prévue</span><span><i class="m club"></i> club</span><span><i class="m pro"></i> exercice pro</span></p>
-      <p class="legende">A = technique · B = physique et cardio · C = footing et mobilité</p>
+      <p class="legende">A = technique · B = physique et cardio · C = course et mobilité</p>
       <p class="discret petit">Ce mois-ci : ${r.seances} séance${r.seances > 1 ? "s" : ""}, ${r.club} cours de club, ${r.jours} jour${r.jours > 1 ? "s" : ""} actif${r.jours > 1 ? "s" : ""}.</p>
     </section>
     ${j ? detailJour(ctx, j, sem) : ""}`;
@@ -65,7 +65,7 @@ function detailJour(ctx, j, sem) {
     ${lignes.length ? html`<ul class="histo-blocs">${lignes}</ul>` : ""}
     ${se ? html`<p>${j.rattrapage ? "À rattraper" : "Prévu"} : <b>Séance ${se.code} : ${se.titre}</b> <span class="discret">· ${se.duree_estimee_min} min</span></p>
       ${j.aujourdhui ? html`<button class="btn principal large" data-action="commencer" data-seance="${se.id}">Commencer</button>` : ""}
-      ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt le footing prévu (séance C)</button>` : ""}` : ""}
+      ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt la course prévue (séance C)</button>` : ""}` : ""}
     ${!lignes.length && !se ? html`<p class="discret">${j.passe ? "Rien de noté ce jour-là." : "Repos."}</p>` : ""}
   </section>`;
 }

@@ -40,7 +40,7 @@ verifier((await page.locator(".tuto h1").innerText()).toLowerCase().includes("cl
 await page.click('[data-action="tuto-suivant"]');
 await page.waitForSelector(".carte-jour");
 await shot("02-accueil");
-verifier(await page.locator(".legende-semaine").count() === 1, "la semaine explique Tech, Phys, Footing");
+verifier(await page.locator(".legende-semaine").count() === 1, "la semaine explique Tech, Phys, Course");
 verifier(await page.locator(".jour.c-club").count() === 2, "2 jours de club dans la semaine");
 verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 0, "premier jour : pas de rappel pour un cours d'avant l'installation");
 // Installée depuis 2 jours : le cours d'hier doit être noté.
