@@ -32,11 +32,18 @@ export function nomBloc(b, ctx) {
   return prog.exercicesParId[b.exercice_id]?.nom ?? b.exercice_id;
 }
 
-/** Rangée de 10 pastilles pour noter une difficulté. */
-export function noteur({ action, valeur, attrs = "", libelle = "Difficulté ressentie" }) {
+/** Les trois séances de la semaine, en mots (un débutant ne devine pas ce que veut dire « B »). */
+export const COURT_SEANCE = { A: "Tech", B: "Phys", C: "Course" };
+export const LEGENDE_SEANCES = "Tech = technique · Phys = physique et cardio · Course = course et mobilité (facultatif)";
+
+/** Échelle lue sous les notes de difficulté : ce que veut dire chaque zone. */
+export const ZONES_NOTE = [["1-3", "facile"], ["4-6", "ça travaille"], ["7-8", "dur"], ["9-10", "à la limite"]];
+
+/** Rangée de 10 pastilles pour noter une difficulté (avec l'échelle en mots si echelle). */
+export function noteur({ action, valeur, attrs = "", libelle = "Difficulté ressentie", echelle = false }) {
   return html`<div class="noteur" role="radiogroup" aria-label="${libelle}">
     ${Array.from({ length: 10 }, (_, i) => i + 1).map((n) => html`<button type="button" role="radio" aria-checked="${String(valeur === n)}" class="pastille-note n${n} ${valeur === n ? "choisie" : ""}" data-action="${action}" data-n="${n}" ${brut(attrs)}>${n}</button>`)}
-  </div>`;
+  </div>${echelle ? html`<div class="echelle-note" aria-hidden="true"><div class="zones">${ZONES_NOTE.map(([n, t]) => html`<span><b>${n}</b> ${t}</span>`)}</div><i></i></div>` : ""}`;
 }
 
 export function enTete(titre, sousTitre, droite = "") {

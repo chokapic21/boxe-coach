@@ -4,14 +4,17 @@ import techniquesData from "../data/techniques.json";
 import prosData from "../data/pros.json";
 import videosData from "../data/videos.json";
 import fichesV5 from "../data/fiches-v5.json";
+import fichesPhysique from "../data/fiches-physique.json";
 import { Store, stockageLocal } from "../store/store.js";
 import { distantClaude } from "../store/distant-claude.js";
 import { programmePourProfil } from "../domain/programme.js";
 import { programmeAjuste, programmeDuCycle } from "../domain/progression.js";
+import { enrichirPhysique } from "../domain/physique.js";
 import { rendreTechnique } from "../domain/garde.js";
 import { reserveAppels } from "../domain/annonces.js";
 import { combosDuClub, allegementDuJour } from "../domain/carnet.js";
 import { carnet, noteClub } from "./views/carnet.js";
+import { tuto } from "./views/tuto.js";
 import { prosListe, proFiche } from "./views/pros.js";
 import { html, deleguer } from "./dom.js";
 import { icone } from "./commun.js";
@@ -23,17 +26,17 @@ import { techniques, ficheTechnique } from "./views/techniques.js";
 import { suivi, testMois } from "./views/suivi.js";
 import { profil, bienvenue } from "./views/profil.js";
 
-const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe, "test-mois": testMois };
+const VUES = { accueil, programme, seance, chrono: chronoVue, techniques, suivi, profil, bienvenue, club: carnet, "club-note": noteClub, pros: prosListe, "test-mois": testMois, tuto };
 // Trois espaces (choix du 11 déc.) : Aujourd'hui (séance, chrono, programme), Apprendre (techniques, pros), Progrès (suivi, carnet du club).
 const ONGLETS = [["accueil", "Aujourd'hui", "gant"], ["techniques", "Apprendre", "techniques"], ["suivi", "Progrès", "suivi"]];
-const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi" };
+const ONGLET_DE = { seance: "accueil", programme: "accueil", chrono: "accueil", profil: "accueil", bienvenue: "accueil", club: "suivi", "club-note": "suivi", pros: "techniques", "test-mois": "suivi", tuto: "accueil" };
 
 // Écriture refusée par le téléphone : on le dit une fois par lancement, sans bloquer l'app.
 let echecSignale = false;
 const store = new Store({ local: stockageLocal(), surEchecEcriture: () => { if (!echecSignale) { echecSignale = true; ctx.toast("Impossible d'enregistrer sur ce téléphone (mémoire pleine ?). Fais une sauvegarde depuis le Profil."); } } });
 // Bibliothèque : les 25 fiches d'origine + les fiches V5 (shadow, sac, physique, tactique…).
 // Le coach vocal et le programme gardent les 25 fiches d'origine.
-const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniques, ...fichesV5.fiches], sources: fichesV5.sources };
+const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniques, ...fichesV5.fiches, ...fichesPhysique.fiches], sources: { ...techniquesData.sources, ...fichesV5.sources, ...fichesPhysique.sources } };
 
 let cacheProg = { cle: null, val: null };
 let cacheTech = { garde: null, map: new Map() };
@@ -42,7 +45,7 @@ const ctx = {
   prog() {
     const p = store.profil;
     const cle = JSON.stringify([p.jours_club, p.jours_disponibles, p.materiel, p.ajustements, p.cycle]);
-    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmeDuCycle(programmePourProfil(programmeBrut, p), p.cycle), p.ajustements) };
+    if (cacheProg.cle !== cle) cacheProg = { cle, val: programmeAjuste(programmeDuCycle(enrichirPhysique(programmePourProfil(programmeBrut, p)), p.cycle), p.ajustements) };
     return cacheProg.val;
   },
   technique(id) {
@@ -119,7 +122,10 @@ function rendre({ garderDefilement = false } = {}) {
   }
   vue.monter?.(ctx, r.param);
   const onglet = r.nom === "fiche" || r.nom === "pro" ? "techniques" : ONGLET_DE[r.nom] ?? r.nom;
-  document.getElementById("onglets").hidden = r.nom === "bienvenue";
+  // Pendant une séance (et à l'accueil du premier lancement), pas d'onglets : l'écran ne montre que l'exercice.
+  const sansOnglets = ["bienvenue", "seance", "tuto"].includes(r.nom);
+  document.getElementById("onglets").hidden = sansOnglets;
+  document.body.classList.toggle("sans-onglets", sansOnglets);
   document.querySelectorAll("#onglets button").forEach((b) => b.setAttribute("aria-current", b.dataset.route === onglet ? "page" : "false"));
   if (garderDefilement) scrollTo(0, y);
 }
@@ -127,7 +133,7 @@ function rendre({ garderDefilement = false } = {}) {
 function actionsDe() {
   return {
     aller: (el) => { ctx.aller(el.dataset.route); scrollTo(0, 0); },
-    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { allege: el.dataset.normale ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil, logs: store.logs }) }),
+    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { express: el.dataset.express === "1", allege: el.dataset.normale || el.dataset.express ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil, logs: store.logs }) }),
     ...(vueActive?.actions ?? {}),
   };
 }

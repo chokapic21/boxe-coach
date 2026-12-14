@@ -2,6 +2,7 @@
 // (regles_adaptation dans programme.json) et la règle de progression issue de
 // l'analyse des pros : monter après deux séances à ≤ 6/10, redescendre à 9-10.
 import { JOURS, indexJour, nomJour, lireDate, lundiDe, dateISO } from "./jours.js";
+import { estAjustable } from "./progression.js";
 
 const TYPES_IGNORES = new Set(["retour_calme"]);
 
@@ -28,7 +29,7 @@ export function seancesTerminees(logs) {
 /** Réponse à la fatigue notée avant la séance (règle « fatigue »). */
 export function conseilFatigue(fatigue, douleur = false) {
   if (douleur) return { niveau: "stop", texte: "Douleur articulaire : n'entraîne pas la zone douloureuse. Si la douleur dure plus de quelques jours, consulte un professionnel de santé." };
-  if (fatigue != null && fatigue >= 7) return { niveau: "alerte", texte: "Fatigue élevée : remplace par la séance C (mobilité) ou décale la séance d'un jour." };
+  if (fatigue != null && fatigue >= 7) return { niveau: "alerte", texte: "Fatigue élevée : fais seulement la mobilité (10 min) ou décale la séance d'un jour." };
   return null;
 }
 
@@ -76,9 +77,12 @@ export function conseils({ logs, profil, aujourdhui }) {
  * deux dernières notes ≤ 6 → monter d'un niveau ; dernière note ≥ 9 → redescendre.
  */
 export function progressionExercice(logs, exerciceId) {
+  // Une note par séance (la plus haute si l'exercice revient plusieurs fois) : « deux fois » = deux séances,
+  // pas deux blocs de la même séance (le shadow revient 2 fois dans la séance A dès la semaine 1).
   const notes = [];
   for (const l of seancesTerminees(logs)) {
-    for (const b of l.blocs ?? []) if (b.exercice_id === exerciceId && b.note != null) notes.push(b.note);
+    const ns = (l.blocs ?? []).filter((b) => b.exercice_id === exerciceId && b.note != null).map((b) => b.note);
+    if (ns.length) notes.push(Math.max(...ns));
   }
   if (!notes.length) return null;
   const der = notes.at(-1);
@@ -141,6 +145,15 @@ export function planDuJour({ codes = {}, logs = {}, semaine = 1, aujourdhui = ne
   return p ? { type: "seance", ...p, es, ecoulee } : { type: "rien", dejaFaite, es, ecoulee };
 }
 
+/**
+ * Séances à mettre de côté quand on se place (ou se replace) dans la semaine n du programme :
+ * celles déjà faites dans cette semaine. Sans ça, revenir en semaine 1 après une pause la montrerait
+ * aussitôt « terminée ». Elles restent dans l'historique (semaine_archivee).
+ */
+export function seancesAArchiver(logs, numero) {
+  return seancesTerminees(logs).filter((l) => l.semaine === numero && !l.semaine_archivee);
+}
+
 export function etatSemaine(logs, numero) {
   const faites = seancesTerminees(logs).filter((l) => l.semaine === numero && !l.semaine_archivee);
   const codes = new Set(faites.map((l) => l.code));
@@ -156,4 +169,56 @@ export function stats(logs, aujourdhui = new Date()) {
   const moyennes = faites.map(noteMoyenne).filter((n) => n != null);
   return { total: faites.length, minutes: Math.round(minutes), cesSeptJours: semaine,
     difficulteMoyenne: moyennes.length ? Math.round((moyennes.reduce((a, b) => a + b, 0) / moyennes.length) * 10) / 10 : null };
+}
+
+/**
+ * Prochaine séance à venir après aujourd'hui (pour les jours de repos, de club ou une fois la séance faite).
+ * Cette semaine du calendrier : le prochain jour prévu dont la séance n'est pas faite.
+ * Sinon, le lundi : la séance manquante à rattraper, ou la 1re séance de la semaine suivante.
+ * @returns {{date: Date, code: "A"|"B"|"C", rattrapage?: boolean, nouvelleSemaine?: boolean} | null}
+ */
+export function prochaineSeance({ codes = {}, logs = {}, semaine = 1, aujourdhui = new Date() }) {
+  const es = etatSemaine(logs, semaine);
+  const idx = indexJour(aujourdhui);
+  const jour = (i) => new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate() + (i - idx));
+  // Footing seulement si A et B sont faites ou encore prévues plus tard : on suit l'ordre du planning.
+  for (let i = idx + 1; i < 7; i++) {
+    const c = codes[JOURS[i]];
+    if (["A", "B", "C"].includes(c) && !es[c]) return { date: jour(i), code: c };
+  }
+  const manquante = ["A", "B"].find((c) => !es[c]);
+  if (manquante) return { date: jour(7), code: manquante, rattrapage: true };
+  for (let i = 0; i < 7; i++) {
+    const c = codes[JOURS[i]];
+    if (["A", "B", "C"].includes(c)) return { date: jour(7 + i), code: c, nouvelleSemaine: true };
+  }
+  return null;
+}
+
+/**
+ * Le mot du coach à la fin d'une séance : ce que disent les notes, en une ou deux phrases.
+ * @param {object} log la séance terminée ; @param {object} logs toutes les séances (elle comprise)
+ * @returns {{ton: "bravo"|"info"|"alerte", lignes: Array<{type: string, exercice_id?: string, ecart?: number, sens?: string}>}}
+ */
+export function motDuCoach(log, logs = {}) {
+  const lignes = [];
+  const notes = (log.blocs ?? []).filter((b) => b.note != null && !TYPES_IGNORES.has(b.type));
+  const e = ecartSeance(log);
+  let ton = "bravo";
+  if (!notes.length) { lignes.push({ type: "sans-note" }); ton = "info"; }
+  else if (e >= 2) { lignes.push({ type: "trop-dur", ecart: e }); ton = "alerte"; }
+  else if (e <= -2) lignes.push({ type: "trop-facile", ecart: e });
+  else lignes.push({ type: "juste", ecart: e });
+  // Un exercice qui bouge : le premier qui peut monter ou doit redescendre (hors échauffement, retour au calme, tests).
+  const vus = new Set();
+  for (const b of notes) {
+    // Seulement les exercices qu'on peut monter d'un cran (rounds, tours, séries) : pas « un round de plus » sur un footing de 20 min.
+    if (!b.exercice_id || !estAjustable(b.def ?? b) || vus.has(b.exercice_id)) continue;
+    vus.add(b.exercice_id);
+    const pe = progressionExercice(logs, b.exercice_id);
+    if (pe && (pe.sens === "monter" || pe.sens === "descendre")) { lignes.push({ type: pe.sens, exercice_id: b.exercice_id }); break; }
+  }
+  if (log.critere_valide) lignes.push({ type: "critere" });
+  if (log.douleur) { lignes.push({ type: "douleur" }); ton = "alerte"; }
+  return { ton, lignes };
 }

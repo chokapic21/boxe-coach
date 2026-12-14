@@ -41,7 +41,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* Carte du jour : la pièce maîtresse de l'accueil */
 .carte-jour{position:relative;overflow:hidden;border-radius:8px;padding:22px 20px 20px;margin:4px 0 12px;
   background:linear-gradient(160deg,#3a2c10 0%,#1d170d 45%,var(--s1) 100%);border:1px solid #4a3a18}
-.carte-jour::after{content:"";position:absolute;inset:auto -40px 18px -40px;height:3px;background:repeating-linear-gradient(90deg,var(--rouge) 0 60%,transparent 60% 100%);opacity:.25;box-shadow:0 -14px 0 rgba(214,173,76,.18),0 -28px 0 rgba(214,173,76,.1)}
 .carte-jour.calme{background:radial-gradient(120% 90% at 100% 0%,#2a251c 0%,var(--s1) 65%);border-color:var(--trait)}
 .carte-jour h2{font-size:34px;margin:4px 0 6px}
 .etiquette{color:#e8c97a;font-weight:600;font-size:14px;margin:0}
@@ -240,7 +239,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pas i{flex:1;height:4px;border-radius:2px;background:#2a2a30}
 .pas i.fait{background:var(--vert)}
 .pas i.actif{background:var(--rouge)}
-.etape h2{font-family:"Barlow Condensed",sans-serif;font-size:30px;line-height:1.05;margin:4px 0 8px;text-transform:uppercase}
+.etape h2{font-family:var(--titre);font-size:30px;line-height:1.05;margin:4px 0 8px;text-transform:uppercase}
 .format.gros{font-size:20px;font-weight:600;color:#fff;margin:0 0 10px}
 .etape .btn.large{margin:14px 0}
 .nav-etapes{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1.6fr;gap:10px;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%)}
@@ -294,7 +293,7 @@ details.replie[open]>summary::after{content:"－"}
 .anim-tete{fill:#cfc9bf}
 .anim-gant{fill:#c8373a;stroke:#0d0b08;stroke-width:2}
 .anim-gant.avant{stroke:#fff;stroke-width:3}
-.anim-etiquette{font-family:"Barlow Condensed",sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:.04em;min-height:28px;margin:4px 0 0;color:var(--ink)}
+.anim-etiquette{font-family:var(--titre);font-size:22px;text-transform:uppercase;letter-spacing:.04em;min-height:28px;margin:4px 0 0;color:var(--ink)}
 .anim-commandes{justify-content:center;gap:10px;margin:8px 0}
 .anim-commandes .btn.actif{background:var(--ink);color:#111}
 
@@ -393,3 +392,43 @@ details.replie[open]>summary::after{content:"－"}
 
 /* Bandeau « nouvelle version » (au-dessus des onglets) */
 .bandeau-maj { position: fixed; left: 12px; right: 12px; bottom: calc(76px + var(--sb)); z-index: 60; min-height: 44px; padding: 10px 14px; border: 1px solid var(--rouge); border-radius: 6px; background: var(--s2); color: var(--ink); font: 600 15px/1.3 var(--texte); text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.choix-fatigue .btn.large{margin:8px 0}
+
+/* 5.8 : échelle de la note, légende de la semaine, point « exercice pro » distinct du club */
+.echelle-note{margin-top:8px}
+.echelle-note .zones{display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--doux)}
+.echelle-note .zones b{color:var(--ink);font-weight:600}
+.echelle-note i{display:block;height:5px;border-radius:3px;margin-top:4px;background:linear-gradient(90deg,#3aa876,#d6ad4c 50%,#d24b3c)}
+.legende-semaine{font-size:12.5px;color:var(--doux);margin:8px 2px 0}
+.jour .code{font-size:10.5px}
+.m.pro{background:#6fa8dc}
+/* Séance sans onglets : boutons Précédent / Suivant en bas, sous le pouce */
+body.sans-onglets{padding-bottom:calc(var(--sb) + 24px)}
+body.sans-onglets .nav-etapes{bottom:0;padding-bottom:calc(var(--sb) + 12px)}
+/* Comment ça marche */
+.tuto{display:flex;flex-direction:column;min-height:calc(100vh - 120px);padding-top:18px}
+.tuto h1{font-size:34px;line-height:1.05;margin:14px 0 10px}
+.ico-tuto{display:grid;place-items:center;width:64px;height:64px;border-radius:14px;background:var(--s2);color:var(--rouge);margin-top:18px}
+.ico-tuto .ico{width:36px;height:36px}
+.tuto-texte{font-size:18px;line-height:1.5}
+.tuto-points{padding-left:20px;color:var(--doux);margin:6px 0 22px}.tuto-points li{margin:6px 0}
+.tuto .pas{margin:auto 0 8px}
+details.replie>summary small{display:block;font-weight:400;font-size:13px;color:var(--doux);margin-top:2px}
+details.famille>summary{font-family:"Oswald",sans-serif;text-transform:uppercase;font-size:18px;letter-spacing:.02em}
+details.famille>summary small{font-family:var(--texte);text-transform:none;letter-spacing:0}
+details.replie>summary::-webkit-details-marker{display:none}
+/* 5.9 : prochaine séance, séance faite sans l'app, mot du coach */
+.prochaine{margin:12px 0 0;font-weight:600;color:var(--ink)}
+.sans-app{margin-top:12px;padding-top:12px;border-top:1px solid var(--trait);position:relative;z-index:1}
+.bilan-seance .mot{font-size:17px;line-height:1.5;margin:10px 0;padding-left:12px;border-left:3px solid var(--rouge)}
+.mot-trop-dur,.mot-douleur,.mot-descendre{border-color:var(--alerte)}
+.mot-monter,.mot-critere,.mot-trop-facile{border-color:var(--vert)}
+.edition-seance select{font:inherit;font-size:16px;background:var(--s2);color:var(--ink);border:1px solid var(--trait);border-radius:6px;padding:6px 8px;min-height:40px}
+.edition-seance .champ{margin-top:12px}
+.histo .rangee{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.options-jour{margin-top:10px;position:relative;z-index:1}
+.options-jour>summary{list-style:none;cursor:pointer;color:var(--doux);font-weight:600;padding:8px 0;min-height:44px;display:flex;align-items:center}
+.options-jour>summary::-webkit-details-marker{display:none}
+.options-jour>summary::after{content:" ▾";margin-left:4px}.options-jour[open]>summary::after{content:" ▴"}
+.options-jour .btn.lien{display:block;text-align:left;padding:10px 0}
+.objectif a{color:var(--rouge)}

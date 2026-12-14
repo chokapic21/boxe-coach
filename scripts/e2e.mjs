@@ -16,6 +16,8 @@ await page.addInitScript(() => {
 page.on("pageerror", (e) => erreurs.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/fonts\.g|ERR_|Failed to load resource/.test(m.text()) && erreurs.push(m.text()));
 const verifier = (cond, msg) => { if (!cond) { throw new Error("ÉCHEC : " + msg); } console.log("ok -", msg); };
+// Progrès : le détail est replié (5.8) ; les vérifications l'ouvrent comme le ferait l'utilisateur.
+const ouvrirFamilles = () => page.evaluate(() => document.querySelectorAll("details.famille").forEach((d) => { d.open = true; }));
 const shot = (n) => page.screenshot({ path: `${dossier}/${n}.png`, fullPage: false });
 
 await page.goto(url);
@@ -30,8 +32,15 @@ await page.click(`[data-cle="jours_club"][data-j="${nomDe(-1)}"]`);
 await page.click(`[data-cle="jours_club"][data-j="${nomDe(2)}"]`);
 verifier(await page.isChecked('[data-m="corde"]') && !(await page.isChecked('[data-m="sac"]')), "matériel : corde oui, sac non");
 await page.click('[data-action="fin-bienvenue"]');
+await page.waitForSelector(".tuto");
+verifier(await page.locator("#onglets").isHidden(), "comment ça marche : pas d'onglets");
+await shot("01b-tuto");
+await page.click('[data-action="tuto-suivant"]'); await page.click('[data-action="tuto-suivant"]');
+verifier((await page.locator(".tuto h1").innerText()).toLowerCase().includes("club"), "comment ça marche : 3e écran sur le club");
+await page.click('[data-action="tuto-suivant"]');
 await page.waitForSelector(".carte-jour");
 await shot("02-accueil");
+verifier(await page.locator(".legende-semaine").count() === 1, "la semaine explique Tech, Phys, Course");
 verifier(await page.locator(".jour.c-club").count() === 2, "2 jours de club dans la semaine");
 verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 0, "premier jour : pas de rappel pour un cours d'avant l'installation");
 // Installée depuis 2 jours : le cours d'hier doit être noté.
@@ -101,8 +110,13 @@ await page.fill('[data-action="duree-reelle"]', "42");
 await page.fill('[data-action="rounds-faits"]', "5");
 await shot("07b-seance-fin");
 await page.click('[data-action="terminer"]');
+await page.waitForSelector(".bilan-seance");
+verifier(await page.locator(".bilan-seance .mot").count() >= 1, "fin de séance : le mot du coach s'affiche");
+await shot("07c-mot-du-coach");
+await page.click('[data-action="fin-bilan"]');
 await page.waitForSelector(".carte-jour");
 verifier((await page.locator(".jour.fait").count()) === 1, "séance A cochée dans la semaine");
+verifier((await page.locator(".carte-jour .prochaine").innerText()).startsWith("Prochaine séance"), "séance faite : la prochaine séance est annoncée");
 await shot("08-accueil-apres");
 
 await page.reload();
@@ -117,6 +131,8 @@ await shot("08b-calendrier");
 
 await page.click('#onglets [data-route="suivi"]');
 await page.waitForSelector(".tuiles");
+verifier(await page.locator("details.famille[open]").count() === 0, "Progrès : le détail est replié, l'écran est court");
+await ouvrirFamilles();
 verifier(await page.locator(".volume .col").count() === 8, "stats : volume des 8 dernières semaines");
 verifier((await page.locator(".tuile", { hasText: "d'affilée" }).innerText()).startsWith("1"), "stats : 1 semaine active d'affilée");
 verifier(await page.locator(".repartition li").count() >= 3, "stats : répartition du temps par type d'exercice");
@@ -155,7 +171,8 @@ await shot("10b-biblio-defense");
 await page.click('[data-action="biblio-accueil"]');
 await page.click('.cat-tuile[data-c="coups"]');
 await page.click('.liste-tech [data-route="tech-jab"]');
-await page.waitForSelector(".etapes");
+await page.waitForSelector(".etapes", { state: "attached" });
+await page.click("details.execution > summary");
 const txt = await page.locator(".etapes").innerText();
 verifier(!/\{(av|ar)_/.test(txt), "plus de marqueurs de garde dans la fiche");
 verifier(await page.locator("#anim-tech svg .anim-gant.avant").count() === 1, "fiche : l'animation du jab est là");
@@ -259,7 +276,7 @@ await page.click('#onglets [data-route="accueil"]');
 await page.click('[data-route="profil"]');
 await page.click('[data-action="garde"][data-g="orthodoxe"]');
 await page.goto(url + "#tech-jab");
-await page.waitForSelector(".etapes");
+await page.waitForSelector(".etapes", { state: "attached" });
 verifier((await page.locator(".resume + p").innerText()).includes("orthodoxe"), "la fiche suit le changement de garde");
 await page.goto(url + "#profil");
 await page.waitForSelector(".choix-garde");
@@ -360,7 +377,7 @@ await page.waitForTimeout(150);
 verifier((await page.locator(".niveau-gros").innerText()).startsWith("Niveau 1"), "9/10 → on redescend");
 await page.goto(url + "#suivi");
 await page.click('[data-action="onglet-suivi"][data-o="progres"]');
-await page.waitForSelector(".tuiles");
+await page.waitForSelector(".tuiles"); await ouvrirFamilles();
 verifier((await page.locator(".bloc", { hasText: "Exercices des pros" }).innerText()).includes("Appuis dansés"), "le suivi montre les exercices des pros pratiqués");
 await page.screenshot({ path: `${dossier}/20b-tableau-de-bord.png`, fullPage: true });
 
@@ -392,6 +409,7 @@ await page.goto(url);
 await page.reload();
 await page.waitForSelector(".bienvenue");
 await page.click('[data-action="fin-bienvenue"]');
+await page.click('[data-action="tuto-fin"]');
 await page.waitForSelector(".carte-jour");
 await page.goto(url + "#profil");
 await page.waitForSelector('[data-action="ouvrir-fichier"]', { state: "attached" });
@@ -426,6 +444,7 @@ await page.goto(url + "#profil");
 await page.reload();
 await page.waitForSelector(".bienvenue");
 await page.click('[data-action="fin-bienvenue"]');
+await page.click('[data-action="tuto-fin"]');
 await page.goto(url + "#profil");
 await page.click('summary >> text=Par copier-coller');
 await page.click('[data-action="montrer-import"]');
@@ -458,6 +477,7 @@ await page.goto(url + "#tech-jab"); await page.waitForSelector(".maitrise");
 await page.click('.maitrise [data-n="3"]');
 verifier(await page.locator('.maitrise [aria-checked="true"]').innerText() === "Maîtrisé", "fiche : auto-évaluation « Maîtrisé » enregistrée");
 await page.goto(url + "#suivi"); await page.waitForSelector(".bilan");
+await ouvrirFamilles();
 verifier((await page.locator(".famille.ressenti").innerText()).includes("Le jab"), "Progrès : la maîtrise apparaît côté ressenti");
 verifier((await page.locator(".famille.mesures").innerText()).includes("72.5 kg"), "Progrès : le poids apparaît côté mesures");
 await page.click('.test-mois [data-route="test-mois"]');
@@ -468,6 +488,7 @@ verifier(await page.locator(".test-mois, .bilan").count() === 0, "test vide refu
 await page.fill('[data-t="test-pompes"]', "20");
 await page.click('[data-action="test-enregistrer"]');
 await page.waitForSelector(".bilan");
+await ouvrirFamilles();
 verifier((await page.locator(".test-mois").innerText()).includes("Prochain"), "test enregistré : le prochain est dans 4 semaines");
 verifier((await page.locator(".famille.mesures").innerText()).includes("Pompes"), "le résultat du test rejoint les tests physiques");
 await page.click('[data-action="onglet-suivi"][data-o="historique"]');
@@ -506,6 +527,44 @@ verifier((await page.locator(".coach-prog").innerText()).includes("en révision"
 await page.click('[data-action="ajust-annuler"]');
 await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog");
 verifier((await page.locator(".semaine-prog.courante li", { hasText: "Gainage ventral" }).first().innerText()).includes("3 × 30 s"), "annuler : retour exact au programme");
+
+// 5.9 : séance faite sans l'app, correction d'une séance passée, rappels dans le Calendrier.
+await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("boxe.etat.v1")); for (const l of Object.values(e.logs)) l.supprime = true; e.profil.seance_en_cours = null; localStorage.setItem("boxe.etat.v1", JSON.stringify(e)); });
+await page.goto(url + "#accueil"); await page.reload(); await page.waitForSelector(".carte-jour");
+if (await page.locator('.carte-jour [data-action="sans-app"]').count()) {
+  verifier(await page.locator('.carte-jour .options-jour:not([open])').count() === 1, "carte du jour : les autres choix sont rangés");
+  await page.click(".carte-jour .options-jour > summary");
+  await page.click('.carte-jour [data-action="sans-app"]');
+  verifier((await page.locator(".sans-app").innerText()).includes("Vise environ"), "sans l'app : une seule note, avec la difficulté visée");
+  await page.click('.sans-app [data-action="sans-app-note"][data-n="5"]');
+  await page.waitForTimeout(150);
+  verifier(await page.locator(".jour.auj.fait").count() === 1, "sans l'app : la séance compte dans la semaine");
+  await page.goto(url + "#suivi"); await page.click('[data-action="onglet-suivi"][data-o="historique"]');
+  await page.click(".histo summary >> nth=0");
+  verifier((await page.locator(".histo").first().innerText()).includes("sans l'app"), "historique : séance marquée « sans l'app »");
+  await page.click('.histo [data-action="histo-modifier"] >> nth=0');
+  await page.selectOption('.edition-seance select >> nth=1', "8");
+  await page.click('[data-action="histo-fin-edition"]');
+  const notes = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("boxe.etat.v1")).logs).filter((l) => l.sans_app && !l.supprime)[0].blocs.map((b) => b.note));
+  verifier(notes[1] === 8, "historique : une note corrigée est enregistrée");
+}
+await page.goto(url + "#profil"); await page.waitForSelector('[data-action="rappels-calendrier"]');
+const [telIcs] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="rappels-calendrier"]')]);
+const ics = (await import("node:fs")).readFileSync(await telIcs.path(), "utf8");
+verifier(ics.startsWith("BEGIN:VCALENDAR") && (ics.match(/BEGIN:VEVENT/g) ?? []).length >= 3, "rappels : fichier Calendrier avec les séances de la semaine");
+
+// Idée 18 : objectif personnel (profil), il ne change pas le programme.
+await page.selectOption('[data-action="objectif"]', "endurance");
+await page.waitForFunction(() => document.querySelector(".objectif p")?.textContent.includes("séance course"));
+verifier(JSON.parse(await page.evaluate(() => localStorage.getItem("boxe.etat.v1"))).profil.objectif === "endurance", "objectif : enregistré dans le profil");
+// Idée 17 : image du bilan du mois (PNG 1080 × 1350).
+await page.goto(url + "#suivi"); await page.click('[data-action="onglet-suivi"][data-o="progres"]'); await page.click('[data-action="periode"][data-p="mois"]');
+const [telImg] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="image-mois"]')]);
+const png = (await import("node:fs")).readFileSync(await telImg.path());
+verifier(png.subarray(1, 4).toString() === "PNG" && png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1350 && telImg.suggestedFilename().startsWith("bilan-boxe-"), "bilan du mois : image PNG 1080 × 1350 téléchargée");
+// Idée 19 : fiche tactique fausse garde face à un droitier, avec ses sources.
+await page.goto(url + "#tech-gaucher-contre-droitier"); await page.waitForSelector("h1, h2");
+verifier((await page.textContent("main")).includes("pied avant") && (await page.locator('a[href*="boxingnewsonline"]').count()) > 0, "fiche fausse garde face à un droitier : affichée avec ses sources");
 
 verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
 await navigateur.close();

@@ -51,7 +51,7 @@ export const noteClub = {
       <section class="bloc">
         <label class="champ"><span>Date du cours</span><input type="date" value="${b.date}" max="${dateISO()}" data-action="club-date"></label>
         <p>Intensité ressentie${b.intensite ? html` : <b>${b.intensite}/10</b>` : ""}</p>
-        ${noteur({ action: "club-intensite", valeur: b.intensite, libelle: "Intensité du cours" })}
+        ${noteur({ action: "club-intensite", valeur: b.intensite, libelle: "Intensité du cours", echelle: true })}
         <p class="discret petit">À 8/10 ou plus, ta séance perso du lendemain est allégée automatiquement.</p>
         <label class="champ"><span>Durée (minutes)</span><input type="number" inputmode="numeric" min="0" max="300" value="${b.duree_min ?? ""}" data-action="club-duree"></label>
       </section>

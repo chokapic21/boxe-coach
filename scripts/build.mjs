@@ -15,9 +15,13 @@ const css = await build({ entryPoints: ["src/styles.css"], bundle: true, minify:
 execFileSync("python3", ["-I", "scripts/icone.py", dist]);
 const icone180 = "data:image/png;base64," + readFileSync(dist + "icone-180.png").toString("base64");
 
+// Polices intégrées (5.8) : rien n'est demandé à Google, l'app est identique hors ligne dès la première ouverture.
+const police = (fichier, famille, poids) => `@font-face{font-family:"${famille}";font-style:normal;font-weight:${poids};font-display:swap;src:url(data:font/woff2;base64,${readFileSync("src/fonts/" + fichier).toString("base64")}) format("woff2")}`;
+const polices = police("oswald.woff2", "Oswald", "200 700") + police("dmsans.woff2", "DM Sans", "100 1000");
+
 let page = readFileSync("src/index.html", "utf8");
 const code = js.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
-page = page.replaceAll("/*ICONE180*/", icone180).replace("/*CSS*/", () => css.outputFiles[0].text).replace("/*JS*/", () => code);
+page = page.replaceAll("/*ICONE180*/", icone180).replace("/*CSS*/", () => polices + css.outputFiles[0].text).replace("/*JS*/", () => code);
 // Les icônes extérieures ne servent qu'en hébergement classique : on les garde dans un fichier.
 writeFileSync(dist + "index.html", page);
 

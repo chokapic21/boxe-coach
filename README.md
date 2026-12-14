@@ -105,3 +105,41 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Progrès → « Coach de progression » : chaque proposition montre les notes qui la justifient et le changement exact (« 3 × 30 s → 2 × 30 s »). Appliquer, Pas maintenant (reproposé après 14 jours), Revenir au programme. L'accueil le signale quand aucun conseil plus important n'est affiché.
 - Ajustements dans `profil.ajustements` (clé type:exercice), appliqués au programme après l'adaptation au matériel. Sans ajustement, le programme est strictement identique. Le chrono suit les rounds ajustés, et le programme et la séance affichent « ajusté ±N ».
 - Techniques à revoir : celles des semaines passées notées « À découvrir » ou « En cours » peuvent être mises en révision (3 au plus). Le coach vocal les annonce alors pendant le shadow.
+
+## Version 5.7 (12 déc.) : cas de la vraie vie
+- Une séance commencée le soir et finie après minuit compte pour le jour où elle a commencé (`dateDeFin`, moins de 6 h).
+- Fatigue notée 7/10 ou plus avant la séance : boutons « Faire la séance C (mobilité) à la place » et « Décaler à demain » (douleur : « Arrêter pour aujourd'hui »).
+- Commencer une séance d'une semaine plus loin (onglet Les 8 semaines) demande de passer dans cette semaine ; sinon elle ne comptait nulle part.
+- Se placer dans une semaine (programme ou profil) demande confirmation, et les séances déjà faites dans cette semaine passent dans l'historique : revenir en semaine 1 après une pause ne la montre plus aussitôt « terminée » (`seancesAArchiver`).
+- Plus de conseil « monter d'un cran » sur l'échauffement, le retour au calme et les tests.
+- Tests : `tests/vraie-vie.test.mjs`.
+
+## Version 5.8 (12 déc.) : plus facile à comprendre
+- Séances en mots : la semaine affiche Tech / Phys / Footing (avec une ligne d'explication), l'accueil met le nom de la séance en titre, le calendrier explique A, B, C.
+- Note sur 10 : « Vise environ X/10 » et une échelle en couleur (facile, ça travaille, dur, à la limite) sous les chiffres (séance, exercices des pros, carnet du club).
+- « Comment ça marche » : 3 écrans après les réglages du premier lancement (`src/ui/views/tuto.js`, route `#tuto`), à revoir depuis le profil.
+- Pendant une séance, plus de barre d'onglets : Précédent / Suivant sont en bas de l'écran.
+- Progrès : 3 chiffres et le bilan en haut, le détail rangé dans « Tes mesures » et « Ton ressenti » (repliés). Le test du mois reste visible quand il est à faire.
+- Calendrier : l'exercice des pros a sa propre couleur (bleu). Accueil : plus de lignes décoratives derrière le bouton.
+- Fiche technique : points clés juste sous la vidéo, puis l'animation, l'exécution pas à pas repliée.
+- Polices Oswald et DM Sans intégrées (`src/fonts/`, licence OFL) : plus rien n'est demandé à Google, rendu identique hors ligne. Les titres d'exercice utilisaient une police absente (Barlow Condensed) : ils passent en Oswald.
+- Tests automatiques sur GitHub (`.github/workflows/tests.yml`) : tests unitaires et construction à chaque PR.
+- Analyse après les 10 améliorations : « Décaler à demain » ne repropose plus la séance le jour même (`profil.reportee_le`) ; cours du jour déjà noté → « Cours noté. Bravo. » ; flèche native des sections repliées masquée sur iPhone. Simulation de 10 semaines pilotée dans l'interface : programme de 8 semaines fini en 8 semaines, passage au cycle 2, aucune erreur. Accessibilité (axe-core) : 0 problème sur tous les écrans, iPhone SE et iPhone 13.
+
+## Version 5.9 (12 déc.) : idées 11 à 15 et rappels
+- « Je l'ai déjà faite sans l'app » sur la carte du jour : une seule note, répartie sur les exercices en gardant l'écart à la cible (`seanceSansApp`), séance marquée « sans l'app ».
+- « Prochaine séance : dimanche · Phys (46 min) » sur les cartes repos, club et séance faite (`prochaineSeance`).
+- Le mot du coach après « Terminer » (`motDuCoach`) : difficulté par rapport à la cible, un exercice qui peut monter ou doit redescendre, objectif réussi, douleur.
+- Historique : « Corriger » une séance passée (notes, durée réelle, objectif, commentaire).
+- Cycle 2 progressif (`renfortBloc`) : un exercice sur deux prend un cran (le 1er, souvent le circuit, attend le cycle 3) ; cycle 3 : tous. Séance Phys semaine 5 : 49 → 52 min au cycle 2 (au lieu de 61), 61 au cycle 3.
+- « Deux fois à l'aise » = deux séances (avant : deux blocs de la même séance suffisaient) ; conseil seulement sur les exercices réglables en rounds, tours ou séries.
+- Rappels (Profil) : un fichier Calendrier (`src/domain/rappels.js`, .ics) avec chaque séance de la semaine type à l'heure choisie et une alerte, plus un rappel le soir des jours de club. Une app web sur iPhone ne peut pas programmer seule ses notifications : il faudrait un serveur d'envoi (Web Push).
+
+## Version 5.10 (13 déc.) : cardio et mobilité du boxeur, idées 16 à 19
+
+- Séance C refaite « Course et mobilité » (`src/domain/physique.js`) : gammes de course, footing, puis accélérations (S3-S4), course par rounds de 3 min (S5-S6) et sprints courts (S7-S8), mobilité du boxeur en retour au calme. Échauffement de mobilité du boxeur dans A et B. Fatigue ≥ 7 : « Seulement la mobilité (10 min) ». 3 fiches sourcées Boxing Science / Boxing News (`src/data/fiches-physique.json`).
+- Idée 16 : séance express 15 min pour A et B (`seanceExpress`), dans « Autres choix » de l'accueil.
+- Idée 17 : image du bilan du mois, 1080 × 1350 (`src/domain/image-bilan.js` pour le contenu, `src/ui/image-bilan.js` pour le dessin), bouton dans Progrès → Bilan → Mois.
+- Idée 18 : objectif personnel dans le Profil (`src/domain/objectif.js`). Il ne change pas le programme, seulement le conseil mis en avant (critère technique, séance course) ; le premier combat renvoie vers l'entraîneur et le certificat médical FFBoxe.
+- Idée 19 : fiche tactique « Fausse garde face à un droitier » (Boxing News / Lee Wylie, ExpertBoxing).
+- Analyse : accueil « semaine terminée » précise que le critère affiché est celui de la semaine finie ; pas de champ « rounds » pour la course et la mobilité. 216 tests, e2e 147 vérifications, axe 0 problème, simulation 10 semaines sans erreur.

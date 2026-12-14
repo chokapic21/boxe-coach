@@ -4,6 +4,7 @@
 import { CHRONO_DEFAUT } from "./chrono.js";
 import { JOURS } from "./jours.js";
 import { MENSURATIONS_DEFAUT, reparerMensurations } from "./mesures.js";
+import { lireObjectif } from "./objectif.js";
 
 // Version 2 (V5, étape 6) : ajout des mensurations (profil), des mesures (pesées, test du mois) et de la maîtrise technique.
 // Migration purement additive : rien n'est transformé ni retiré, une copie « avant-v2 » est gardée.
@@ -28,6 +29,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   derniere_sauvegarde: null,
   semaine_allegee: null,
   cycle: 1,
+  objectif: null,
   onboarding_fait: false,
   debut: null,
   maj: 0,
@@ -49,6 +51,7 @@ export function reparer(brut) {
   if (!e.profil.jours_disponibles.length) e.profil.jours_disponibles = [...JOURS];
   if (!Array.isArray(e.profil.materiel)) e.profil.materiel = [...PROFIL_DEFAUT.materiel];
   e.profil.mensurations = reparerMensurations(e.profil.mensurations);
+  e.profil.objectif = lireObjectif(e.profil.objectif);
   for (const k of ["ajustements", "propositions_ignorees"]) if (!e.profil[k] || typeof e.profil[k] !== "object" || Array.isArray(e.profil[k])) e.profil[k] = {};
   if (!Array.isArray(e.profil.revisions)) e.profil.revisions = [];
   e.profil.revisions = e.profil.revisions.filter((x) => typeof x === "string").slice(-3);
@@ -94,6 +97,34 @@ export function nouvelleSeance({ seance, semaine, cycle = 1, date, maintenant = 
     cycle: cycle ?? 1,
     termine: false, cree: maintenant, maj: maintenant,
   };
+}
+
+/**
+ * Date à retenir quand on termine une séance. Une séance commencée le soir et finie après minuit
+ * compte pour le jour où elle a commencé (moins de 6 h entre le début et la fin) ; une séance reprise
+ * un autre jour compte pour le jour où elle est finie.
+ */
+export const DUREE_MAX_SEANCE_MS = 6 * 3600 * 1000;
+export function dateDeFin(log, maintenant = new Date()) {
+  const debut = log?.cree;
+  if (log?.date && Number.isFinite(debut) && maintenant.getTime() - debut >= 0 && maintenant.getTime() - debut < DUREE_MAX_SEANCE_MS) return log.date;
+  const p = (n) => String(n).padStart(2, "0");
+  return `${maintenant.getFullYear()}-${p(maintenant.getMonth() + 1)}-${p(maintenant.getDate())}`;
+}
+
+/**
+ * Séance faite sans ouvrir l'app (téléphone oublié…) : enregistrée en une fois, avec une seule note
+ * répartie sur les exercices (hors retour au calme) pour que le coach et la semaine en tiennent compte.
+ */
+export function seanceSansApp({ seance, semaine, cycle = 1, date, note, maintenant = Date.now() }) {
+  const l = nouvelleSeance({ seance, semaine, cycle, date, maintenant });
+  // La note globale dit « plus dur ou plus facile que d'habitude » : on garde cet écart sur chaque exercice
+  // (un échauffement visé à 2/10 ne doit pas se retrouver noté 6/10, le coach croirait la séance trop dure).
+  const notes = l.blocs.filter((b) => b.type !== "retour_calme");
+  const moyenne = notes.length ? notes.reduce((s, b) => s + (b.cible ?? note), 0) / notes.length : note;
+  const ecart = note - moyenne;
+  return { ...l, termine: true, fini: maintenant, sans_app: true,
+    blocs: l.blocs.map((b) => (b.type === "retour_calme" ? b : { ...b, note: Math.min(10, Math.max(1, Math.round((b.cible ?? note) + ecart))), fait: true })) };
 }
 
 /** Nouvelle entrée du carnet du club. */

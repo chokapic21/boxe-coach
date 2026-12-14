@@ -177,6 +177,7 @@ export const ficheTechnique = {
         ${semaines.length ? html`<p class="discret petit">Au programme en semaine ${semaines.join(", ")}.</p>` : ""}
       </section>
       ${sectionVideos(ctx, id)}
+      <section class="bloc"><h3>Points clés</h3><ul class="coches">${t.points_cles.map((x) => html`<li>${x}</li>`)}</ul></section>
       ${JETONS_TECHNIQUE[id] ? html`<section class="bloc anim-bloc">
         <div id="anim-tech" class="anim"></div>
         <div class="rangee anim-commandes">
@@ -185,9 +186,8 @@ export const ficheTechnique = {
         </div>
         <p class="discret petit">Vu de face, comme par ton adversaire${ctx.store.profil.garde === "fausse-garde" ? ", en fausse garde : ta main droite est devant (gant cerclé de blanc)" : " : ta main gauche est devant (gant cerclé de blanc)"}.</p>
       </section>` : ""}
+      <details class="replie execution"><summary>Exécution pas à pas (${t.execution.length} étapes)</summary><ol class="etapes">${t.execution.map((x) => html`<li>${x}</li>`)}</ol></details>
       ${t.prerequis?.length ? html`<section class="bloc"><h3>À maîtriser avant</h3><div class="puces">${t.prerequis.map((p) => html`<button class="puce lienne" data-action="aller" data-route="tech-${p}">${ctx.technique(p)?.nom ?? p}</button>`)}</div></section>` : ""}
-      <section class="bloc"><h3>Exécution</h3><ol class="etapes">${t.execution.map((x) => html`<li>${x}</li>`)}</ol></section>
-      <section class="bloc"><h3>Points clés</h3><ul class="coches">${t.points_cles.map((x) => html`<li>${x}</li>`)}</ul></section>
       ${blocMaitrise(ctx, id)}
       <details class="replie"><summary>Erreurs fréquentes (${t.erreurs_frequentes.length})</summary>${t.erreurs_frequentes.map((x) => html`<div class="erreur"><p class="err">${x.erreur}</p><p class="corr">${x.correction}</p></div>`)}</details>
       ${t.exercices?.length ? html`<details class="replie"><summary>Exercices (${t.exercices.length})</summary>${t.exercices.map((x) => html`<div class="exercice-tech"><b>${x.nom}</b><p>${x.consigne}</p></div>`)}</details>` : ""}
