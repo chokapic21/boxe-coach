@@ -55,7 +55,8 @@ export function appliquerAjustements(seance, ajustements = {}) {
 export function notesParBloc(logs) {
   const out = {};
   for (const l of seancesTerminees(logs ?? {})) for (const b of l.blocs ?? []) {
-    if (b.note == null || !TYPES_AJUSTABLES.has(b.type)) continue;
+    // La simulation de combat et l'activation de la veille ne sont pas des exercices du programme.
+    if (b.note == null || !TYPES_AJUSTABLES.has(b.type) || b.def?.simulation || b.def?.activation) continue;
     (out[cleBloc(b)] ??= []).push({ date: l.date, note: b.note, cible: b.cible, critere: !!l.critere_valide, ajuste: b.def?.ajuste ?? 0 });
   }
   return out;

@@ -281,6 +281,14 @@ verifier((await page.locator(".resume + p").innerText()).includes("orthodoxe"), 
 await page.goto(url + "#profil");
 await page.waitForSelector(".choix-garde");
 await shot("12-profil");
+// Widget iPhone (5.12) : le script copié contient la semaine type, sans les notes.
+await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+await page.click('[data-action="widget-copier"]');
+await page.waitForTimeout(200);
+const scriptWidget = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.getElementById("texte-widget").value));
+verifier(/const DONNEES = \{"v":1,"maj":"[^"]+","plan":\{/.test(scriptWidget) && scriptWidget.includes('"club"') && !scriptWidget.includes('"logs"'), "widget : script copié avec la semaine type, sans les notes");
+await page.waitForSelector('[data-action="widget-maj"]');
+verifier(await page.locator('[data-action="widget-maj"]').count() === 1, "widget : bouton « Mettre à jour le widget » après la copie");
 
 // ---------- V2 : carnet du club et coach vocal ----------
 await page.goto(url + "#club");
@@ -565,6 +573,67 @@ verifier(png.subarray(1, 4).toString() === "PNG" && png.readUInt32BE(16) === 108
 // Idée 19 : fiche tactique fausse garde face à un droitier, avec ses sources.
 await page.goto(url + "#tech-gaucher-contre-droitier"); await page.waitForSelector("h1, h2");
 verifier((await page.textContent("main")).includes("pied avant") && (await page.locator('a[href*="boxingnewsonline"]').count()) > 0, "fiche fausse garde face à un droitier : affichée avec ses sources");
+// Préparation combat (13 déc.) : la date saisie adapte la semaine en cours.
+const dansJours = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+await page.goto(url + "#profil"); await page.waitForSelector('[data-action="combat-date"]');
+await page.fill('[data-action="combat-date"]', dansJours(20));
+await page.waitForSelector('[data-action="combat-format"]');
+const etatCombat = () => page.evaluate(() => JSON.parse(localStorage.getItem("boxe.etat.v1")).profil);
+verifier((await etatCombat()).combat?.date === dansJours(20) && (await etatCombat()).objectif === "endurance", "combat : date enregistrée, objectif choisi gardé");
+verifier((await page.textContent(".combat .conseil")).includes("J-20"), "combat : le profil dit où on en est (J-20)");
+await shot("40-combat-profil");
+await page.goto(url + "#accueil"); await page.waitForSelector(".bandeau-combat");
+verifier((await page.textContent(".bandeau-combat")).includes("spécifique"), "combat : bandeau sur l'accueil (phase spécifique)");
+await shot("41-combat-accueil");
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog.courante");
+verifier((await page.textContent(".semaine-prog.courante")).includes("Simulation de combat"), "combat : simulation de combat dans la semaine en cours");
+await page.goto(url + "#profil"); await page.waitForSelector('[data-action="combat-format"]');
+await page.selectOption('[data-action="combat-format"]', "3x3");
+await page.fill('[data-action="combat-date"]', dansJours(1));
+await page.waitForFunction(() => document.querySelector(".combat .conseil")?.textContent.includes("Demain"));
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog.courante");
+verifier((await page.locator(".semaine-prog.courante h4", { hasText: "Activation de la veille" }).count()) >= 2, "combat : la veille, activation légère à la place des séances");
+await page.goto(url + "#profil"); await page.waitForSelector('[data-action="combat-retirer"]');
+await page.click('[data-action="combat-retirer"]'); await page.click('#dialogue [data-r="1"]');
+await page.waitForFunction(() => !document.querySelector('[data-action="combat-retirer"]'));
+verifier((await etatCombat()).combat === null, "combat : retiré, programme normal");
+await page.goto(url + "#accueil"); await page.waitForSelector(".carte-jour");
+verifier(await page.locator(".bandeau-combat").count() === 0, "combat : plus de bandeau une fois retiré");
+// Bilan après le combat (13 déc.) : le lendemain, il s'ouvre tout seul à l'ouverture de l'app.
+const majProfilE2e = (patch) => page.evaluate((p) => { const e = JSON.parse(localStorage.getItem("boxe.etat.v1")); Object.assign(e.profil, p, { maj: Date.now() }); localStorage.setItem("boxe.etat.v1", JSON.stringify(e)); }, patch);
+await majProfilE2e({ combat: { date: dansJours(-1), format: "3x2" } });
+await page.goto(url + "#accueil"); await page.reload(); await page.waitForSelector(".bilan-combat");
+verifier(page.url().endsWith("#bilan-combat") && await page.locator("#onglets").isHidden(), "bilan du combat : s'ouvre tout seul le lendemain, sans onglets");
+verifier(await page.locator(".question-combat .noteur.onze").count() >= 5 && await page.locator('[data-action="bilan-note"][data-q="fatigue"]').count() === 11, "bilan du combat : questions notées de 0 à 10");
+await shot("42-bilan-combat");
+await page.click('[data-action="bilan-plus-tard"]'); await page.waitForSelector(".carte-jour");
+await page.reload(); await page.waitForSelector(".carte-jour");
+verifier(!page.url().endsWith("#bilan-combat") && (await page.textContent(".bandeau-combat")).includes("Bilan du combat"), "bilan du combat : « plus tard » = pas aujourd'hui, rappel sur l'accueil");
+await page.click(".bandeau-combat"); await page.waitForSelector(".bilan-combat");
+await page.click('[data-action="bilan-note"][data-q="fatigue"][data-n="8"]');
+await page.click('[data-action="bilan-note"][data-q="stress_avant"][data-n="6"]');
+await page.click('[data-action="bilan-note"][data-q="technique"][data-n="0"]');
+await page.click('[data-action="bilan-resultat"][data-v="victoire"]');
+await page.click('[data-action="bilan-arret"][data-v="non"]');
+await page.fill('[data-action="bilan-notes"]', "Bien tenu le jab");
+await page.click('[data-action="bilan-enregistrer"]'); await page.waitForSelector(".bilan-combat h1");
+const bilanE2e = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("boxe.etat.v1")).mesures).find((m) => m.type === "bilan-combat"));
+verifier(bilanE2e && bilanE2e.reponses.fatigue === 8 && bilanE2e.reponses.technique === 0 && bilanE2e.reponses.coups === null && bilanE2e.resultat === "victoire" && bilanE2e.notes === "Bien tenu le jab", "bilan du combat : réponses enregistrées (0 compris, vides laissées vides)");
+verifier((await page.textContent(".bilan-combat")).includes("Tenir les rounds"), "bilan du combat : conseil de reprise tiré des réponses (cardio)");
+await shot("43-bilan-combat-conseils");
+await page.click('[data-action="bilan-conseil"][data-objectif="endurance"]');
+verifier((await etatCombat()).objectif === "endurance", "bilan du combat : le conseil choisit l'objectif endurance");
+await page.click('[data-action="bilan-fin"]'); await page.waitForSelector(".carte-jour");
+await page.reload(); await page.waitForSelector(".carte-jour");
+verifier(!page.url().endsWith("#bilan-combat"), "bilan du combat : ne s'ouvre plus une fois fait");
+verifier((await page.textContent(".carte-jour h2")).includes("Récupération") || (await page.locator('.carte-jour [data-action="noter-club"]').count()) > 0, "lendemain de combat : pas de séance proposée, récupération");
+await page.goto(url + "#programme"); await page.click('[data-action="onglet-prog"][data-o="semaines"]'); await page.waitForSelector(".semaine-prog.courante");
+verifier((await page.locator(".semaine-prog.courante .badge", { hasText: "prépa combat" }).count()) >= 2, "combat : semaine de reprise allégée");
+await page.goto(url + "#suivi"); await page.click('[data-action="onglet-suivi"][data-o="progres"]'); await page.waitForSelector(".combats");
+verifier((await page.textContent(".combats")).includes("8/10"), "bilan du combat : visible dans Progrès");
+await page.click('[data-action="onglet-suivi"][data-o="historique"]');
+verifier(await page.locator(".histo", { hasText: "Bilan du combat" }).count() === 1, "bilan du combat : dans l'historique");
+await majProfilE2e({ combat: null });
 
 verifier(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
 await navigateur.close();

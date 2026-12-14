@@ -9,7 +9,7 @@ const dist = new URL("../dist/", import.meta.url).pathname;
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-const js = await build({ entryPoints: ["src/ui/app.js"], bundle: true, minify: true, format: "iife", target: ["safari15"], write: false, loader: { ".json": "json" }, legalComments: "none" });
+const js = await build({ entryPoints: ["src/ui/app.js"], bundle: true, minify: true, format: "iife", target: ["safari15"], write: false, loader: { ".json": "json", ".txt": "text" }, legalComments: "none" });
 const css = await build({ entryPoints: ["src/styles.css"], bundle: true, minify: true, write: false, target: ["safari15"] });
 
 execFileSync("python3", ["-I", "scripts/icone.py", dist]);

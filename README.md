@@ -143,3 +143,49 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Idée 18 : objectif personnel dans le Profil (`src/domain/objectif.js`). Il ne change pas le programme, seulement le conseil mis en avant (critère technique, séance course) ; le premier combat renvoie vers l'entraîneur et le certificat médical FFBoxe.
 - Idée 19 : fiche tactique « Fausse garde face à un droitier » (Boxing News / Lee Wylie, ExpertBoxing).
 - Analyse : accueil « semaine terminée » précise que le critère affiché est celui de la semaine finie ; pas de champ « rounds » pour la course et la mobilité. 216 tests, e2e 147 vérifications, axe 0 problème, simulation 10 semaines sans erreur.
+
+## Version 5.11 (13 déc.) : préparer un combat
+
+- Profil → « Préparer un combat » : date du combat et format des rounds (3 × 2 min pour les 5 premiers combats seniors ou juniors, 3 × 3 min ensuite ; 1 min de repos ; FFBoxe, Code sportif boxe amateur 2026-2027, règle 9). Mettre une date choisit l'objectif « premier combat » s'il n'y en avait pas. « Retirer le combat » remet le programme normal.
+- `src/domain/combat.js` (testé, `tests/combat.test.mjs`) adapte la **semaine en cours** selon les jours restants, par-dessus le cycle et les ajustements :
+  - J-56 à J-29, construction : rounds de shadow et de sac au format du combat (même nombre de rounds) ;
+  - J-28 à J-15, spécifique : rounds de boxe un cran plus intenses (8/10 au plus) et « Simulation de combat » (les rounds du combat en shadow, 8/10) dans la séance B ;
+  - J-14 à J-8 puis J-7 à J-2, affûtage : volume −40 % puis −60 % (rounds, tours, séries, minutes de course), intensité et nombre de séances gardés, pas de tests (Bosquet et al. 2007 ; Boxing Science) ;
+  - J-1 : « Activation de la veille » (13 min, 3/10 au plus) à la place de la séance ; jour J : pas de séance ; J+1 à J+7 : rappel du repos imposé par la FFBoxe après un arrêt (règle 10).
+- Accueil : bandeau « Combat samedi 2/1 · J-20 · spécifique » (touché → réglage dans le Profil). Programme : badges « prépa combat » et « affûtage ». Séance : « format du combat », « affûtage », « un cran plus intense ».
+- Choix de l'app, pas des sources : camp de 8 semaines (longueur du programme), simulation en shadow (le sparring reste au club), veille très légère. La simulation et l'activation ne comptent pas pour le coach de progression.
+- 230 tests, e2e 154 vérifications.
+
+## Version 5.12 (13 déc.) : widget iPhone avec Scriptable
+
+- Une app web n'a pas de widget sur iOS. Profil → « Widget iPhone » → « Copier le script du widget » : un script pour l'app gratuite **Scriptable**, à coller dans un nouveau script puis à choisir dans un widget Scriptable (étapes dans l'app).
+- Le script (`src/widget/widget-scriptable.txt`, chargé comme texte par esbuild) contient seulement la semaine type (jours A/B/C et club) et le combat (`src/domain/widget.js`). Il calcule chaque jour la prochaine séance prévue (le lendemain après 21 h) et le compte à rebours avec la phase (mêmes seuils que `combat.js`) ; veille du combat = « Activation », jour J = « Combat ». Il ne sait pas si une séance est faite et ne voit pas les notes.
+- Tailles : petit, moyen (compte à rebours + 3 prochains jours), grand, et écran verrouillé.
+- `tests/widget.test.mjs` exécute le vrai script avec une imitation de l'API Scriptable (toutes les tailles, phases identiques à l'app sur 60 jours). 235 tests, e2e 155 vérifications.
+
+## Version 5.13 (13 déc.) : mettre à jour le widget en un toucher
+
+- Une fois le script copié, Profil → « Mettre à jour le widget » (et un lien à la fin de chaque séance) ouvre `scriptable:///run/Boxe?donnees=…`. Le script les enregistre dans un fichier local de Scriptable (`boxe-coach-widget.json`) et affiche « Widget à jour ». Le widget prend les données les plus récentes (champ `maj`) entre le script et ce fichier.
+- Nouvelles données envoyées : les jours des 14 derniers jours où une séance (A, B, C) ou un cours de club a été noté (ou « pas de club finalement »), sans aucune note. Une séance ou un cours fait laisse place au suivant sur le widget.
+- Il faut recopier le script une fois (celui de la 5.12 ne sait pas recevoir les données). Pas de vraie synchronisation automatique : l'app web ne peut ni partager ses données ni tourner en arrière-plan sur iOS.
+- Style « Ligne du temps » (n° 18 parmi 20 maquettes, choix de l'utilisateur) : la prochaine séance, les étapes du camp à venir (début du camp, spécifique, affûtage), puis le combat ; complétée par les séances suivantes. Sans combat : les 5 prochaines séances.
+- Le widget montre aussi « Semaine 3/8 » (envoyée par l'app) et les séances faites cette semaine sur celles prévues.
+- 240 tests, e2e 156 vérifications.
+
+## Version 5.14 (13 déc.) : bilan après le combat
+
+- Le lendemain du combat (et jusqu'à 14 jours après), l'app s'ouvre directement sur « Bilan du combat » (au lancement et au retour dans l'app, une fois par jour). Le jour J, un bouton « Combat fini ? Faire le bilan » sur l'accueil.
+- 7 questions notées de 0 à 10, toutes facultatives, avec le sens de 0 et de 10 écrit dessous : fatigue pendant le combat, stress avant, stress pendant, « tu as boxé comme à l'entraînement ? », coups reçus, douleurs aujourd'hui, contentement. Plus le résultat, l'arrêt éventuel par l'arbitre (non / arrêt / KO) et une note libre.
+- « Plus tard » : redemandé le lendemain (rappel sur le bandeau de l'accueil). « Ne pas faire ce bilan » : plus jamais pour ce combat.
+- `src/domain/bilan-combat.js` (testé, `tests/bilan-combat.test.mjs`) : rangé dans la collection `mesures` (type `bilan-combat`), donc sauvegarde, fusion et historique sans migration. Conseils de reprise : repos imposé par la FFBoxe après un arrêt (10 jours) ou un KO (28 jours, avis médical) avec la date du prochain combat possible ; signes qui doivent faire consulter (coups reçus ≥ 7 ou KO) ; douleur ≥ 7 ; fatigue ≥ 7 → objectif « Tenir les rounds » en un toucher ; stress ≥ 7 → en parler à l'entraîneur ; technique ≤ 4 → bibliothèque.
+- Semaine de reprise (J+1 à J+7) : séances avec environ 40 % de volume en moins, sans format du combat ni simulation (choix de l'app).
+- Progrès : « Ton combat » (réponses, « mieux / moins bien qu'avant » à partir du 2e combat, conseils repliés) ; historique : « Bilan du combat ».
+- 247 tests, e2e 166 vérifications.
+
+## Version 5.15 (13 déc.) : analyse complète après la 5.14
+
+- Simulation jour par jour dans l'interface (horloge simulée) d'un camp complet : combat à J-60 un vendredi puis un dimanche, club mar/jeu, toutes les séances faites. Phases, affûtage, veille (activation), jour J, bilan automatique et semaine de reprise vérifiés ; aucune erreur JavaScript.
+- Corrigé : le lendemain d'un combat, l'accueil proposait de « rattraper » la séance manquée (33 min). Les 2 jours après le combat sont maintenant des jours de récupération (pas de séance proposée, bouton du bilan), la reprise légère commence à J+3. Le widget (script Scriptable, à recopier) fait de même.
+- Profil : un combat passé le dit (« mets la date du prochain »).
+- Accessibilité (axe-core, WCAG A/AA) : 0 problème sur accueil, profil, programme, bilan et récupération.
+- 248 tests, e2e 167 vérifications.

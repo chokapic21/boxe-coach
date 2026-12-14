@@ -6,7 +6,9 @@ import { VERSION_ETAT } from "../../domain/etat.js";
 import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouvellePesee, dernierPoids, ecartAllonge, SOURCE_CATEGORIES } from "../../domain/mesures.js";
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
 import { calendrierIcs } from "../../domain/rappels.js";
+import { mettreAJourWidget, scriptPourWidget } from "../widget.js";
 import { OBJECTIFS, lireObjectif } from "../../domain/objectif.js";
+import { FORMATS_COMBAT, SOURCES_COMBAT, lireCombat, phaseCombat, messageCombat, joursAvant } from "../../domain/combat.js";
 
 const LIB_COPIE = { "avant-restauration": "Avant la dernière restauration", illisible: "Données illisibles mises de côté" };
 
@@ -34,6 +36,30 @@ function blocObjectif(p) {
     <p class="discret petit">${o ? o.texte : "Choisis-en un : le coach mettra en avant ce qui compte pour toi. Le programme reste le même."}${o?.source ? html` <a href="${o.source.url}" target="_blank" rel="noopener">Source FFBoxe</a>` : ""}</p></section>`;
 }
 
+/** Préparation à un combat : une date, un format de rounds ; la semaine en cours s'adapte aux jours restants. */
+function blocCombat(p) {
+  const c = lireCombat(p.combat);
+  const mc = messageCombat(phaseCombat(c));
+  const passe = c && joursAvant(c.date) < 0;
+  return html`<section class="bloc combat" id="combat"><h3>Préparer un combat</h3>
+    <p class="discret">${passe ? "Ce combat est passé. Mets la date du prochain : une nouvelle préparation commence." : c ? "Tes séances s'adaptent aux jours qui restent." : "Mets la date de ton combat : tes séances s'adaptent aux jours qui restent."}</p>
+    <label class="champ"><span>Date du combat</span><input type="date" data-action="combat-date" min="${dateISO()}" value="${c?.date ?? ""}"></label>
+    ${c ? html`<label class="champ"><span>Format des rounds</span><select data-action="combat-format">
+        ${Object.entries(FORMATS_COMBAT).map(([id, f]) => html`<option value="${id}" ${c.format === id ? "selected" : ""}>${f.nom} (${f.detail})</option>`)}</select></label>
+      ${mc ? html`<p class="conseil info"><b>${mc.titre}.</b> ${mc.texte}</p>` : ""}
+      <button class="btn lien" data-action="combat-retirer">Retirer le combat</button>` : ""}
+    <details class="replie"><summary>Comment les séances s'adaptent</summary>
+      <ul class="petit">
+        <li><b>8 à 4 semaines avant</b> : les rounds de shadow passent au format du combat.</li>
+        <li><b>4 à 2 semaines avant</b> : rounds un cran plus intenses, simulation de combat (les rounds du combat en shadow, 8/10) dans la séance physique.</li>
+        <li><b>2 dernières semaines (affûtage)</b> : 40 % puis 60 % de volume en moins, même intensité, plus de tests. C'est ce que recommandent les études et Boxing Science pour arriver frais.</li>
+        <li><b>La veille</b> : seulement 15 min d'activation légère. <b>Le jour J</b> : pas de séance.</li>
+      </ul>
+      <p class="discret petit">Le sparring et le feu vert pour combattre restent l'affaire de ton entraîneur. Il faut une licence FFBoxe et un certificat médical boxe.</p>
+      <p class="discret petit">Sources : ${SOURCES_COMBAT.map((s, i) => html`${i ? " · " : ""}<a href="${s.url}" target="_blank" rel="noopener">${s.titre}</a>`)}</p>
+    </details></section>`;
+}
+
 /**
  * Rappels : l'iPhone ne laisse pas une app web programmer ses propres notifications sans serveur.
  * Le Calendrier le fait très bien : on lui donne les séances de la semaine type, avec une alerte.
@@ -47,6 +73,31 @@ function blocRappels(ctx) {
     <button class="btn secondaire large" data-action="rappels-calendrier">Ajouter au Calendrier</button>
     <p class="discret petit">Si tu changes tes jours de club, supprime l'ancien rendez-vous dans le Calendrier et ajoute le nouveau.</p>
   </section>`;
+}
+
+/**
+ * Widget iPhone : une app web n'en a pas sur iOS. L'app gratuite Scriptable sert d'intermédiaire :
+ * on copie un script qui contient la semaine type et le combat (pas les notes ni l'historique).
+ */
+function blocWidget(p) {
+  return html`<section class="bloc widget" id="widget"><h3>Widget iPhone</h3>
+    <p class="discret">Ta prochaine séance et le compte à rebours de ton combat sur l'écran d'accueil, avec l'app gratuite <b>Scriptable</b>.</p>
+    ${p.widget_installe ? html`<button class="btn principal large" data-action="widget-maj">Mettre à jour le widget</button>
+    <p class="discret petit">Un toucher : Scriptable s'ouvre et le widget reçoit tes séances faites, tes jours de club et ton combat. Reviens ensuite avec le lien en haut à gauche.</p>` : ""}
+    <button class="btn secondaire large" data-action="widget-copier">Copier le script du widget</button>
+    <textarea id="texte-widget" rows="4" readonly hidden></textarea>
+    <details class="replie"><summary>Installer le widget (2 minutes)</summary>
+      <ol class="etapes">
+        <li>Installe <b>Scriptable</b> depuis l'App Store (gratuite).</li>
+        <li>Ici, touche <b>Copier le script du widget</b>.</li>
+        <li>Ouvre Scriptable, touche <b>+</b> en haut à droite, puis appuie longuement dans la page blanche et choisis <b>Coller</b>.</li>
+        <li>Touche le titre « Untitled Script » en haut et renomme-le <b>Boxe</b>. Touche ▶ en bas pour voir l'aperçu, puis <b>Done</b> en haut à gauche.</li>
+        <li>Sur l'écran d'accueil, appuie longuement sur un espace vide, touche <b>Modifier</b> puis <b>Ajouter un widget</b>, cherche <b>Scriptable</b>, choisis une taille et touche <b>Ajouter le widget</b>.</li>
+        <li>Appuie longuement sur le nouveau widget, touche <b>Modifier le widget</b>, et à « Script » choisis <b>Boxe</b>.</li>
+      </ol>
+      <p class="discret petit">Ensuite, après une séance ou si tu changes tes jours de club ou ton combat, touche <b>Mettre à jour le widget</b> (ici ou à la fin d'une séance). Le script doit bien s'appeler <b>Boxe</b>.</p>
+      <p class="discret petit">Le widget ne voit ni tes notes ni ton historique : seulement ton planning, ton combat et les jours où une séance ou un cours a été fait. Après 21 h, il passe au lendemain.</p>
+    </details></section>`;
 }
 
 /** Ouvre le fichier .ics : sur iPhone, Safari propose « Ajouter au calendrier » ; ailleurs, il est téléchargé. */
@@ -185,9 +236,11 @@ export const profil = {
           <select data-action="cycle">${[1, 2, 3].map((c) => html`<option value="${c}" ${(p.cycle ?? 1) === c ? "selected" : ""}>${c === 1 ? "Cycle 1 : programme de base" : `Cycle ${c} : semaines 5 à 8 renforcées (${c === 2 ? "un exercice sur deux" : "tous les exercices"})`}</option>`)}</select></label>` : ""}
       </section>
       ${blocObjectif(p)}
+      ${blocCombat(p)}
       ${formulaireReglages(ctx)}
       <details class="replie" id="replie-mensurations"><summary>Tes mensurations (facultatif)</summary>${blocMensurations(ctx)}</details>
       ${blocRappels(ctx)}
+      ${blocWidget(p)}
       ${installation()}
       <section class="bloc sauvegarde">
         <h3>Sauvegarde</h3>
@@ -213,7 +266,7 @@ export const profil = {
         </details>` : ""}
       </section>
       <button class="btn secondaire large" data-action="aller" data-route="tuto">Comment ça marche</button>
-      <p class="discret petit marge">Boxe Coach · version 5.10 · ${ctx.brut.avertissement}</p>`;
+      <p class="discret petit marge">Boxe Coach · version 5.15 · ${ctx.brut.avertissement}</p>`;
   },
   actions: {
     ...actionsReglages,
@@ -224,6 +277,21 @@ export const profil = {
       ouvrirIcs(calendrierIcs({ codes: ctx.prog().semaine_type.codes, heure: p.rappel_heure ?? "18:00", club: p.rappel_club !== false, url: location.href.split("#")[0] }));
       ctx.store.majProfil({ rappels_ajoutes: dateISO() });
       ctx.toast("Rappels prêts : valide l'ajout dans le Calendrier.");
+    },
+    "combat-date"(el, e, ctx) {
+      const p = ctx.store.profil;
+      if (!el.value) return;
+      const c = lireCombat({ date: el.value, format: p.combat?.format });
+      if (!c || c.date < dateISO()) return ctx.toast("Choisis une date à venir.");
+      // Un combat prévu : l'objectif devient « premier combat » s'il n'y en avait pas.
+      ctx.store.majProfil({ combat: c, ...(p.objectif ? {} : { objectif: "combat" }) });
+      ctx.rafraichir();
+    },
+    "combat-format"(el, e, ctx) { const c = lireCombat({ ...ctx.store.profil.combat, format: el.value }); if (c) { ctx.store.majProfil({ combat: c }); ctx.rafraichir(); } },
+    async "combat-retirer"(el, e, ctx) {
+      if (!(await ctx.dialogue({ titre: "Retirer le combat ?", texte: "Les séances reviennent au programme normal. Les séances déjà faites restent dans l'historique.", ok: "Retirer" }))) return;
+      ctx.store.majProfil({ combat: null });
+      ctx.rafraichir();
     },
     objectif(el, e, ctx) { ctx.store.majProfil({ objectif: lireObjectif(el.value) }); ctx.rafraichir(); },
     prenom(el, e, ctx) { ctx.store.majProfil({ prenom: el.value.trim().slice(0, 30) }); },
@@ -236,6 +304,17 @@ export const profil = {
       ctx.toast(`Semaine ${n} sélectionnée.`);
       ctx.rafraichir();
     },
+    async "widget-copier"(el, e, ctx) {
+      const texte = scriptPourWidget(ctx);
+      ctx.store.majProfil({ widget_installe: true });
+      try { await navigator.clipboard.writeText(texte); ctx.toast("Script copié. Colle-le dans Scriptable."); ctx.rafraichir(); }
+      catch {
+        const t = document.getElementById("texte-widget");
+        t.hidden = false; t.value = texte; t.select();
+        ctx.toast("Copie automatique refusée : sélectionne le texte et copie-le.");
+      }
+    },
+    "widget-maj"(el, e, ctx) { mettreAJourWidget(ctx); },
     async exporter(el, e, ctx) {
       const texte = JSON.stringify(ctx.store.etat);
       try { await navigator.clipboard.writeText(texte); ctx.store.majProfil({ derniere_sauvegarde: new Date().toISOString() }); ctx.toast("Sauvegarde copiée. Colle-la dans tes notes pour la garder."); }

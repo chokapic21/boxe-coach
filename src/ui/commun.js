@@ -28,6 +28,7 @@ export const TYPES_BLOC = {
 export function nomBloc(b, ctx) {
   const prog = ctx.prog();
   if (b.type === "circuit") return "Circuit de renforcement";
+  if (b.nom) return b.nom;
   if (b.type === "test") return "Tests : " + b.test_ids.map((i) => prog.testsParId[i]?.nom ?? i).join(", ");
   return prog.exercicesParId[b.exercice_id]?.nom ?? b.exercice_id;
 }

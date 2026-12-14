@@ -1,0 +1,310 @@
+// Boxe Coach : widget pour l'écran d'accueil (app gratuite Scriptable).
+// Ce script a été copié depuis Boxe Coach (Profil > Widget iPhone). Il contient ton planning de la
+// semaine type et la date de ton combat, rien d'autre : ni tes notes ni ton historique.
+// Pour le tenir à jour (séances faites, jours de club, combat) : bouton « Mettre à jour le widget » dans
+// l'app. Il ouvre Scriptable, qui garde les nouvelles données dans un fichier. Ce script doit s'appeler « Boxe ».
+
+const DONNEES = /*DONNEES*/null;
+const FICHIER = "boxe-coach-widget.json";
+
+const COULEURS = { fond: "#0d0b08", carte: "#17140f", or: "#d6ad4c", texte: "#f6efe1", doux: "#a89d88", vert: "#8fbf7a", rouge: "#e0574f", trait: "#352d1f", point: "#4a3f2c" };
+const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+const NOMS = {
+  A: { titre: "Tech", detail: "Technique" },
+  B: { titre: "Phys", detail: "Physique et cardio" },
+  C: { titre: "Footing", detail: "Footing et mobilité, facultatif" },
+  club: { titre: "Club", detail: "Cours au club" },
+};
+// À partir de cette heure, on montre le lendemain : la journée est passée.
+const HEURE_BASCULE = 21;
+
+const ajouter = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const lire = (s) => { const [a, m, j] = s.split("-").map(Number); return new Date(a, m - 1, j); };
+const nomJour = (d) => JOURS[(d.getDay() + 6) % 7];
+const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const dateCourte = (d) => `${nomJour(d).slice(0, 3)}. ${d.getDate()}/${d.getMonth() + 1}`;
+
+/** Jours entre aujourd'hui et le combat (0 = jour J, négatif = passé). */
+function joursAvant(dateCombat, maintenant) {
+  return Math.round((lire(dateCombat) - lire(iso(maintenant))) / 86400000);
+}
+
+/** Phase de la préparation, mêmes seuils que dans l'app (domain/combat.js). */
+function phase(j) {
+  if (j > 56) return "Avant le camp";
+  if (j > 28) return "Construction";
+  if (j > 14) return "Spécifique";
+  if (j > 1) return "Affûtage";
+  if (j === 1) return "Veille du combat";
+  if (j === 0) return "Jour du combat";
+  return "Récupération";
+}
+
+/** Ce qui est prévu un jour donné, en tenant compte du combat (veille = activation, jour J = combat). */
+function prevu(d, donnees) {
+  const combat = donnees.combat;
+  if (combat) {
+    const j = joursAvant(combat.date, d);
+    if (j === 0) return { code: "combat", titre: "Combat", detail: "Bonne chance" };
+    const code = donnees.plan[nomJour(d)];
+    if (j === 1 && ["A", "B", "C"].includes(code)) return { code, titre: "Activation", detail: "13 min, tout léger" };
+    if (j === 1 && code === "club") return { code, titre: "Club", detail: "Léger, pas de sparring" };
+    // Les 2 jours après le combat : récupération, comme dans l'app (5.15).
+    if ((j === -1 || j === -2) && ["A", "B", "C"].includes(code)) return null;
+  }
+  const code = donnees.plan[nomJour(d)];
+  return NOMS[code] ? { code, ...NOMS[code] } : null;
+}
+
+/** La séance (ou le cours de club) prévue ce jour-là a-t-elle été notée dans l'app ? */
+function dejaFait(p, d, donnees) {
+  const faits = (donnees.faits && donnees.faits[iso(d)]) || [];
+  return p.code === "club" ? faits.includes("club") : faits.some((c) => c !== "club");
+}
+
+const quand = (i, d) => (i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : majuscule(dateCourte(d)));
+const court = (i, d) => (i === 0 ? "Auj." : i === 1 ? "Dem." : `${d.getDate()}/${d.getMonth() + 1}`);
+const TAILLE_FRISE = 5;
+// Étapes de la préparation (jours avant le combat), mêmes seuils que l'app.
+const JALONS = [[56, "Début du camp"], [28, "Spécifique"], [14, "Affûtage"]];
+
+/**
+ * La ligne du temps (style 18) : la prochaine séance, puis les étapes du camp à venir, puis le combat.
+ * Sans assez d'étapes (ou sans combat), on complète avec les séances suivantes, dans l'ordre des dates.
+ */
+function frise(seances, donnees, maintenant) {
+  if (!seances.length && !donnees.combat) return [];
+  const point = (s) => ({ date: s.date, quand: s.court, titre: s.titre, genre: "seance" });
+  const premier = seances[0] ? [{ ...point(seances[0]), genre: "prochaine" }] : [];
+  let combat = null;
+  const autres = [];
+  if (donnees.combat && joursAvant(donnees.combat.date, maintenant) >= 0) {
+    const jour = lire(donnees.combat.date);
+    const i = joursAvant(donnees.combat.date, maintenant);
+    combat = { date: donnees.combat.date, quand: court(i, jour), titre: "Combat", genre: "combat" };
+    for (const [n, titre] of JALONS) {
+      const d = ajouter(jour, -n), k = joursAvant(iso(d), maintenant);
+      if (k > 0 && (!premier[0] || iso(d) > premier[0].date)) autres.push({ date: iso(d), quand: court(k, d), titre, genre: "jalon" });
+    }
+  }
+  const place = TAILLE_FRISE - premier.length - (combat ? 1 : 0);
+  const suite = seances.slice(1).filter((s) => s.code !== "combat" && (!combat || s.date < combat.date)).map(point);
+  const milieu = autres.slice(0, place);
+  for (const s of suite) if (milieu.length < place) milieu.push(s);
+  milieu.sort((a, b) => a.date.localeCompare(b.date));
+  return [...premier, ...milieu, ...(combat ? [combat] : [])];
+}
+
+/** Tout ce que le widget affiche, calculé à partir des données copiées depuis l'app. */
+function contenu(donnees, maintenant = new Date()) {
+  if (!donnees || !donnees.plan) return { vide: true };
+  const debut = maintenant.getHours() >= HEURE_BASCULE ? 1 : 0;
+  const seances = [];
+  for (let i = debut; i < debut + 21 && seances.length < TAILLE_FRISE; i++) {
+    const d = ajouter(maintenant, i);
+    const p = prevu(d, donnees);
+    if (p && dejaFait(p, d, donnees)) continue;
+    if (p) seances.push({ ...p, quand: quand(i, d), court: court(i, d), date: iso(d) });
+  }
+  const aVenir = seances.slice(0, 3);
+  let combat = null;
+  if (donnees.combat) {
+    const j = joursAvant(donnees.combat.date, maintenant);
+    if (j >= 0) {
+      combat = { jours: j, gros: j === 0 ? "Jour J" : `J-${j}`, date: majuscule(dateCourte(lire(donnees.combat.date))),
+        phase: phase(j), format: donnees.combat.format === "3x3" ? "3 × 3 min" : "3 × 2 min" };
+    }
+  }
+  return { vide: false, prochaine: aVenir[0] ?? null, aVenir, combat, frise: frise(seances, donnees, maintenant), bilan: bilanSemaine(donnees, maintenant) };
+}
+
+/** Séances faites cette semaine (lundi → aujourd'hui) sur celles prévues, et la semaine du programme. */
+function bilanSemaine(donnees, maintenant) {
+  const lundi = ajouter(maintenant, -((maintenant.getDay() + 6) % 7));
+  let faites = 0;
+  for (let i = 0; i < 7; i++) {
+    const f = (donnees.faits && donnees.faits[iso(ajouter(lundi, i))]) || [];
+    faites += f.filter((c) => c !== "club").length;
+  }
+  const prevues = Object.values(donnees.plan).filter((c) => ["A", "B", "C"].includes(c)).length;
+  const sem = Number.isInteger(donnees.semaine) ? `Semaine ${donnees.semaine}/8` : null;
+  return { faites, prevues, semaine: sem, texte: `${faites}/${prevues} cette semaine` };
+}
+
+/** Prochaine mise à jour : à l'heure de bascule si elle n'est pas passée, sinon à minuit. */
+function prochaineMiseAJour(maintenant = new Date()) {
+  const bascule = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate(), HEURE_BASCULE, 0, 1);
+  return maintenant < bascule ? bascule : new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + 1, 0, 0, 30);
+}
+
+// ---------- Données : celles du script, ou celles envoyées plus tard par l'app ----------
+
+/** Données valides ? (planning présent, date de mise à jour) */
+function valides(d) {
+  return !!d && typeof d === "object" && d.v === 1 && !!d.plan && typeof d.plan === "object" && typeof d.maj === "string";
+}
+
+/** Les plus récentes entre celles du script et celles du fichier. */
+function choisir(duScript, duFichier) {
+  if (!valides(duFichier)) return duScript;
+  if (!valides(duScript)) return duFichier;
+  return duFichier.maj > duScript.maj ? duFichier : duScript;
+}
+
+function chemin(fm) { return fm.joinPath(fm.documentsDirectory(), FICHIER); }
+
+function lireFichier() {
+  try {
+    const fm = FileManager.local(), c = chemin(fm);
+    return fm.fileExists(c) ? JSON.parse(fm.readString(c)) : null;
+  } catch (e) { return null; }
+}
+
+/** Données reçues de l'app par le lien scriptable:///run/Boxe?donnees=… (null si absentes ou illisibles). */
+function recues() {
+  const brut = typeof args !== "undefined" && args.queryParameters ? args.queryParameters.donnees : null;
+  if (!brut) return null;
+  try { const d = JSON.parse(brut); return valides(d) ? d : null; } catch (e) { return null; }
+}
+
+// ---------- Dessin ----------
+
+const couleur = (c) => new Color(c);
+function texte(parent, t, taille, { gras = false, coul = COULEURS.texte, condense = false } = {}) {
+  const w = parent.addText(t);
+  w.font = condense ? new Font("Futura-CondensedExtraBold", taille) : gras ? Font.boldSystemFont(taille) : Font.mediumSystemFont(taille);
+  w.textColor = couleur(coul);
+  w.lineLimit = 1;
+  w.minimumScaleFactor = 0.6;
+  return w;
+}
+
+const COULEUR_POINT = { prochaine: COULEURS.or, combat: COULEURS.rouge, jalon: COULEURS.point, seance: COULEURS.point };
+
+/** La ligne du temps : un point par étape, reliés par un trait. */
+function dessinerFrise(parent, items, { taille = 12, largeurDate = 40 } = {}) {
+  items.forEach((it, k) => {
+    if (k > 0) {
+      const trait = parent.addStack();
+      trait.layoutHorizontally();
+      trait.addSpacer(3.5);
+      const barre = trait.addStack();
+      barre.size = new Size(2, Math.round(taille * 0.55));
+      barre.backgroundColor = couleur(COULEURS.trait);
+    }
+    const ligne = parent.addStack();
+    ligne.layoutHorizontally();
+    ligne.centerAlignContent();
+    const p = ligne.addStack();
+    p.size = new Size(9, 9);
+    p.cornerRadius = 4.5;
+    p.backgroundColor = couleur(COULEUR_POINT[it.genre]);
+    ligne.addSpacer(6);
+    const cDate = ligne.addStack();
+    cDate.size = new Size(largeurDate, 0);
+    texte(cDate, it.quand, taille - 2, { coul: COULEURS.doux });
+    texte(ligne, it.titre, taille, { gras: true, coul: it.genre === "seance" || it.genre === "jalon" ? COULEURS.texte : it.genre === "combat" ? COULEURS.rouge : COULEURS.or });
+  });
+}
+
+function entete(parent, gauche, droite) {
+  const l = parent.addStack();
+  l.layoutHorizontally();
+  texte(l, gauche, 10, { gras: true, coul: COULEURS.or });
+  l.addSpacer();
+  if (droite) texte(l, droite, 12, { condense: true, coul: COULEURS.or });
+}
+
+function petit(w, c) {
+  if (!c.frise.length) { entete(w, "BOXE COACH"); w.addSpacer(); texte(w, "Repos", 26, { condense: true }); return; }
+  entete(w, c.combat ? "JUSQU'AU COMBAT" : (c.bilan.semaine || "À VENIR").toUpperCase(), c.combat ? c.combat.gros : `${c.bilan.faites}/${c.bilan.prevues}`);
+  w.addSpacer(6);
+  dessinerFrise(w, c.frise, { taille: 12, largeurDate: 38 });
+  w.addSpacer();
+}
+
+function moyen(w, c) {
+  const ligne = w.addStack();
+  ligne.layoutHorizontally();
+  const gauche = ligne.addStack();
+  gauche.layoutVertically();
+  if (c.combat) {
+    texte(gauche, "JUSQU'AU COMBAT", 10, { gras: true, coul: COULEURS.or });
+    texte(gauche, c.combat.gros, 44, { condense: true, coul: COULEURS.or });
+    texte(gauche, c.combat.date, 12, { gras: true });
+    gauche.addSpacer();
+    texte(gauche, `${c.combat.phase} · ${c.combat.format}`, 11, { coul: COULEURS.doux });
+    texte(gauche, `${c.bilan.faites}/${c.bilan.prevues} séances cette semaine`, 11, { coul: COULEURS.doux });
+  } else if (c.prochaine) {
+    texte(gauche, c.prochaine.quand.toUpperCase(), 10, { gras: true, coul: COULEURS.or });
+    texte(gauche, c.prochaine.titre, 36, { condense: true, coul: c.prochaine.code === "club" ? COULEURS.texte : COULEURS.or });
+    texte(gauche, c.prochaine.detail, 12, { coul: COULEURS.doux });
+    gauche.addSpacer();
+    if (c.bilan.semaine) texte(gauche, c.bilan.semaine, 11, { gras: true });
+    texte(gauche, `${c.bilan.faites}/${c.bilan.prevues} séances cette semaine`, 11, { coul: COULEURS.doux });
+  } else {
+    texte(gauche, "Repos", 30, { condense: true });
+  }
+  ligne.addSpacer();
+  const droite = ligne.addStack();
+  droite.layoutVertically();
+  droite.size = new Size(170, 0);
+  const items = c.combat ? c.frise : c.frise.slice(1);
+  if (!items.length) texte(droite, "Rien de prévu", 13, { coul: COULEURS.doux });
+  dessinerFrise(droite, items, { taille: 14, largeurDate: 46 });
+}
+
+function ecranVerrouille(w, c, famille) {
+  const s = c.prochaine;
+  const seance = s ? `${s.quand} : ${s.titre}` : "Repos";
+  if (famille === "accessoryInline") { texte(w, c.combat ? `${c.combat.gros} combat · ${seance}` : seance, 12); return; }
+  if (famille === "accessoryCircular") { texte(w, c.combat ? c.combat.gros : s ? s.titre : "Repos", 14, { gras: true }); return; }
+  texte(w, c.combat ? `Combat ${c.combat.gros}` : "Boxe Coach", 13, { gras: true });
+  texte(w, seance, 13);
+  if (c.combat) texte(w, c.combat.phase, 12);
+}
+
+function creerWidget(c, famille) {
+  const w = new ListWidget();
+  w.refreshAfterDate = prochaineMiseAJour();
+  if (famille && famille.startsWith("accessory")) { ecranVerrouille(w, c, famille); return w; }
+  w.backgroundColor = couleur(COULEURS.fond);
+  w.setPadding(14, 14, 14, 14);
+  if (c.vide) {
+    texte(w, "BOXE COACH", 11, { gras: true, coul: COULEURS.or });
+    w.addSpacer(6);
+    const t = w.addText("Copie le script depuis l'app : Profil > Widget iPhone.");
+    t.font = Font.mediumSystemFont(12);
+    t.textColor = couleur(COULEURS.texte);
+    return w;
+  }
+  if (famille === "medium" || famille === "large") moyen(w, c);
+  else petit(w, c);
+  return w;
+}
+
+async function principal() {
+  const nouvelles = recues();
+  if (nouvelles) {
+    const fm = FileManager.local();
+    fm.writeString(chemin(fm), JSON.stringify(nouvelles));
+    const a = new Alert();
+    a.title = "Widget à jour";
+    a.message = "Le widget affichera tes nouvelles données dans quelques minutes. Reviens dans Boxe Coach avec le lien en haut à gauche.";
+    a.addAction("OK");
+    await a.present();
+    Script.complete();
+    return;
+  }
+  const c = contenu(choisir(DONNEES, lireFichier()), new Date());
+  if (config.runsInWidget) {
+    Script.setWidget(creerWidget(c, config.widgetFamily));
+  } else {
+    // Lancé depuis Scriptable : aperçu du widget moyen.
+    await creerWidget(c, "medium").presentMedium();
+  }
+  Script.complete();
+}
+
+await principal();
