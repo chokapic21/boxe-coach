@@ -60,6 +60,52 @@ function ik2(racine, cible, l1, l2, pole) {
   return { milieu: racine.clone().addScaledVector(dir, a).addScaledVector(p.normalize(), h), bout: racine.clone().addScaledVector(dir, L) };
 }
 
+/**
+ * Pas de visage : les sommets de la tête sont lissés (lissage de Taubin, qui ne fait pas rétrécir)
+ * jusqu'à une forme de tête douce, sans nez, yeux ni oreilles marqués.
+ */
+function lisserTete(modele) {
+  let peau = null;
+  modele.traverse((o) => { if (o.isSkinnedMesh && o.material.name === "Skin") peau = o; });
+  if (!peau) return;
+  const geo = peau.geometry, pos = geo.attributes.position, nor = geo.attributes.normal;
+  const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const os = peau.skeleton.bones.map((b) => b.name);
+  const tete = os.indexOf("Head");
+  // Tous les sommets portés par la tête (peau, yeux, bouche : le tableau est commun).
+  const ids = [], poids = [];
+  for (let i = 0; i < pos.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === tete) w += sw.getComponent(i, k);
+    if (w > 0.02) { ids.push(i); poids.push(w); }
+  }
+  if (!ids.length) return;
+  const P = ids.map((i) => new Vector3().fromBufferAttribute(pos, i));
+  const boite = new Box3();
+  P.forEach((q, k) => { if (poids[k] > 0.9) boite.expandByPoint(q); });
+  const centre = boite.getCenter(new Vector3());
+  // Rayon lissé à grande échelle : chaque point prend la moyenne (gaussienne) des rayons dans sa direction.
+  const D = P.map((q) => q.clone().sub(centre)), R = D.map((d) => d.length()), U = D.map((d, k) => d.clone().divideScalar(R[k] || 1));
+  const cosMin = Math.cos(0.42), s2 = 2 * 0.17 * 0.17;
+  ids.forEach((i, k) => {
+    let somme = 0, tot = 0;
+    for (let j = 0; j < ids.length; j++) {
+      const c = U[k].dot(U[j]);
+      if (c < cosMin) continue;
+      const a = Math.acos(Math.min(1, c)), w = Math.exp(-(a * a) / s2) * poids[j];
+      somme += R[j] * w; tot += w;
+    }
+    const r = tot ? somme / tot : R[k];
+    const f = Math.min(1, Math.max(0, (poids[k] - 0.15) * 1.6));
+    const q = centre.clone().addScaledVector(U[k], R[k] + (r - R[k]) * f);
+    pos.setXYZ(i, q.x, q.y, q.z);
+    // normale : direction radiale, mêlée à l'ancienne près du cou
+    const n0 = new Vector3().fromBufferAttribute(nor, i), n1 = U[k].clone().lerp(n0, 1 - f).normalize();
+    nor.setXYZ(i, n1.x, n1.y, n1.z);
+  });
+  pos.needsUpdate = true; nor.needsUpdate = true;
+}
+
 export class Humain {
   /** @param gltf résultat de chargerHumain */
   constructor(gltf) {
@@ -73,17 +119,18 @@ export class Humain {
     // Style « silhouette » : un corps humain lisse d'une seule matière, sans visage ni cheveux,
     // short noir satiné à ceinture or, chaussures noires.
     const M = {
-      peau: new MeshPhysicalMaterial({ color: 0x3d3024, roughness: 0.34, metalness: 0.45, sheen: 1, sheenRoughness: 0.4, sheenColor: 0xc9a05a, clearcoat: 0.7, clearcoatRoughness: 0.25 }),
+      peau: new MeshPhysicalMaterial({ color: 0x8c6d52, roughness: 0.5, metalness: 0, sheen: 0.6, sheenRoughness: 0.5, sheenColor: 0xffc98a, clearcoat: 0.25, clearcoatRoughness: 0.45 }),
       short: new MeshPhysicalMaterial({ color: 0x0e0c0a, roughness: 0.62, sheen: 1, sheenRoughness: 0.5, sheenColor: 0x5a4a30 }),
       or: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.7 }),
-      chaussure: new MeshStandardMaterial({ color: 0x100e0b, roughness: 0.4 }),
+      chaussure: new MeshStandardMaterial({ color: 0x100e0b, roughness: 0.68 }),
     };
-    const matiere = (nom) => /^Skin$/.test(nom) ? M.peau
+    const matiere = (nom) => /^(Skin|Eyes)$/.test(nom) ? M.peau
       : /shorts fabric/i.test(nom) ? M.short
-      : /waistband|drawstring/i.test(nom) ? M.or
+      : /waistband/i.test(nom) ? M.or
       : /stitching/i.test(nom) ? M.short
       : /Sneaker laces/i.test(nom) ? M.or
-      : /Sneaker/i.test(nom) ? M.chaussure : null;
+      : /Sneaker|Shoes|Boot/i.test(nom) ? M.chaussure : null;
+    lisserTete(modele);
     modele.traverse((o) => {
       if (o.isBone) os[o.name] = o;
       if (o.isMesh) {

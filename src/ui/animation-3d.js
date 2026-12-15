@@ -6,20 +6,15 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Mesh, Group, Vector3, Quaternion, Matrix4,
   MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, LatheGeometry, SphereGeometry, CylinderGeometry, CapsuleGeometry,
   CircleGeometry, RingGeometry, BufferGeometry, BufferAttribute, Vector2, CanvasTexture, PCFSoftShadowMap, ACESFilmicToneMapping,
-  SRGBColorSpace, AdditiveBlending, DoubleSide,
+  SRGBColorSpace, AdditiveBlending, DoubleSide, CatmullRomCurve3, TorusGeometry, PlaneGeometry,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { PMREMGenerator } from "three";
 import { sequence, poseA, vivant, articulations, VUES, ORDRE_VUES } from "../domain/animation.js";
 import { chargerHumain, Humain } from "./humain.js";
-import { Mannequin } from "./mannequin.js";
 
 /** Fichier du corps humain, servi à côté de la page (absent dans la copie artifact : le corps modelé reste). */
 export const URL_HUMAIN = "boxeur.glb";
-/** Le boxeur fourni par l'utilisateur (pièces rigides). */
-export const URL_MANNEQUIN = "mannequin.glb";
-/** Corps affiché : "mannequin" (modèle de l'utilisateur) ou "humain" (MakeHuman). */
-const corpsChoisi = () => globalThis.__corps ?? "humain";
 
 const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
   "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
@@ -128,20 +123,31 @@ class Torse {
   }
 }
 
+/** Halo doux de l'impact (dégradé radial, sans contour). */
+function textureEclat() {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const x = c.getContext("2d");
+  const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, "rgba(255,240,200,1)"); gr.addColorStop(0.25, "rgba(255,210,120,0.55)"); gr.addColorStop(1, "rgba(255,190,80,0)");
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
+}
+
 /** Gant de boxe : poing rembourré, pouce collé, manchette. Axe Y = direction de l'avant-bras. */
 function fabriquerGant(m, avant) {
   const g = new Group();
-  const poing = new Mesh(new SphereGeometry(1, 28, 20), m.gant);
-  poing.scale.set(0.072, 0.086, 0.078); poing.position.set(0, 0.074, 0.008);
-  const dessus = new Mesh(new SphereGeometry(1, 24, 16), m.gant);
-  dessus.scale.set(0.064, 0.056, 0.066); dessus.position.set(0, 0.112, 0.03);
-  const pouce = new Mesh(new CapsuleGeometry(0.02, 0.05, 6, 12), m.gant);
-  pouce.position.set(0.05, 0.06, 0.03); pouce.rotation.set(0.5, 0, -0.35);
-  const manchette = new Mesh(new CylinderGeometry(0.047, 0.044, 0.085, 24), avant ? m.poignetAv : m.poignetAr);
-  manchette.position.set(0, -0.005, 0);
-  const lacet = new Mesh(new CylinderGeometry(0.0485, 0.0485, 0.012, 24), avant ? m.or : m.chaussure);
-  lacet.position.set(0, 0.018, 0);
-  for (const x of [poing, dessus, pouce, manchette, lacet]) { x.castShadow = true; g.add(x); }
+  // Corps du gant d'un seul tenant (profil tourné puis lissé) : poignet → paume rembourrée → bout arrondi.
+  const profil = [[0, 0.044], [0.03, 0.05], [0.06, 0.066], [0.095, 0.077], [0.125, 0.077], [0.15, 0.068], [0.168, 0.05], [0.178, 0.026], [0.181, 0]];
+  const courbe = new CatmullRomCurve3(profil.map(([y, r]) => new Vector3(r, y, 0)));
+  const poing = new Mesh(new LatheGeometry(courbe.getPoints(40).map((p) => new Vector2(Math.max(0, p.x), p.y)), 40), m.gant);
+  poing.scale.set(1, 1, 1.12); poing.position.set(0, 0.005, 0.008);
+  const pouce = new Mesh(new CapsuleGeometry(0.022, 0.06, 8, 16), m.gant);
+  pouce.position.set(0.058, 0.085, 0.034); pouce.rotation.set(0.35, 0, -0.18);
+  const manchette = new Mesh(new CylinderGeometry(0.046, 0.044, 0.075, 32), avant ? m.poignetAv : m.poignetAr);
+  manchette.position.set(0, -0.01, 0);
+  const lisere = new Mesh(new TorusGeometry(0.047, 0.004, 8, 40), m.or);
+  lisere.rotation.x = Math.PI / 2; lisere.position.set(0, 0.026, 0);
+  for (const x of [poing, pouce, manchette, lisere]) { x.castShadow = true; g.add(x); }
   return g;
 }
 
@@ -299,7 +305,7 @@ export class Animation3D {
     });
 
     // Éclat discret quand le coup arrive au bout.
-    this.eclat = new Mesh(new RingGeometry(0.085, 0.097, 40), new MeshBasicMaterial({ color: 0xf6d77f, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    this.eclat = new Mesh(new PlaneGeometry(0.34, 0.34), new MeshBasicMaterial({ map: textureEclat(), color: 0xffd98a, transparent: true, blending: AdditiveBlending, depthWrite: false }));
     this.eclat.visible = false; scene.add(this.eclat);
 
     // Légende (HTML) : nom du mouvement, coups de l'enchaînement.
@@ -330,12 +336,10 @@ export class Animation3D {
     };
     this.raf = requestAnimationFrame(boucle);
     if (!globalThis.claude && location.protocol !== "file:") {
-      const mannequin = corpsChoisi() === "mannequin";
-      chargerHumain(mannequin ? URL_MANNEQUIN : URL_HUMAIN).then((gltf) => {
+      chargerHumain(URL_HUMAIN).then((gltf) => {
         if (this.detruit) return;
-        this.humain = mannequin ? new Mannequin(gltf) : new Humain(gltf);
-        if (this.humain.gantsPropres) for (const g of Object.values(this.gants)) g.visible = false;
-        else for (const [k, g] of Object.entries(this.gants)) {
+        this.humain = new Humain(gltf);
+        for (const [k, g] of Object.entries(this.gants)) {
           const cuir = k === "gantAv" ? this.mat.gantOr : this.mat.gantBronze;
           g.traverse((o) => { if (o.isMesh && o.material === this.mat.gant) o.material = cuir; if (o.isMesh && o.material === this.mat.poignetAr) o.material = this.mat.chaussure; });
         }
@@ -379,8 +383,7 @@ export class Animation3D {
     if (this.humain) {
       this.humain.poser(P);
       mains = {};
-      if (this.humain.gantsPropres) mains = this.humain.poings;
-      else for (const c of ["Av", "Ar"]) {
+      for (const c of ["Av", "Ar"]) {
         const main = posMonde(this.humain.main(c));
         const coude = posMonde(this.humain.main(c).parent);
         const dir = new Vector3().subVectors(main, coude).normalize();
@@ -410,8 +413,8 @@ export class Animation3D {
       this.eclat.visible = true;
       this.eclat.position.copy(mains[gant].poing).add(new Vector3(0.05, 0, 0));
       this.eclat.lookAt(this.camera.position);
-      this.eclat.scale.setScalar(1 + u * 1.8);
-      this.eclat.material.opacity = 0.95 * (1 - u);
+      this.eclat.scale.setScalar(0.7 + u * 0.9);
+      this.eclat.material.opacity = 0.75 * (1 - u) * (1 - u);
     } else this.eclat.visible = false;
     this.rendu.render(this.scene, this.camera);
     const texte = jeton ? NOMS[jeton] ?? jeton : " ";

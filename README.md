@@ -215,8 +215,9 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Le fichier est à côté de la page (copié dans `dist/` par le build, gardé hors ligne par le service worker). En attendant qu'il charge, ou dans la copie artifact, c'est le corps modelé qui s'affiche.
 - 261 tests, e2e 171 vérifications.
 
-### Boxeur fourni par l'utilisateur
-`src/assets/mannequin.glb` (pièces rigides, sans squelette, fourni par l'utilisateur) est le corps affiché par défaut.
-`src/ui/mannequin.js` rattache chaque pièce à une articulation (bassin, buste, tête, bras, avant-bras + gant,
-cuisses, tibias, chaussures) et la fait suivre nos poses. Le poignet du gant avant est doré.
-Le corps MakeHuman (`boxeur.glb`) reste disponible : `globalThis.__corps = "humain"`.
+### Boxeur 3D (version finale de la 5.18)
+Corps athlétique MakeHuman (ara3d, réglages `src/assets/boxeur-ara3d.json` : détail moyen, carrure d'athlète,
+short noir, bottines) sans textures (1,2 Mo). `ui/humain.js` lui donne une seule matière (peau satinée chaude),
+cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
+avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
+`python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.
