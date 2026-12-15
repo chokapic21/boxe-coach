@@ -11,6 +11,10 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { PMREMGenerator } from "three";
 import { sequence, poseA, vivant, articulations, VUES, ORDRE_VUES } from "../domain/animation.js";
+import { chargerHumain, Humain } from "./humain.js";
+
+/** Fichier du corps humain, servi à côté de la page (absent dans la copie artifact : le corps modelé reste). */
+export const URL_HUMAIN = "boxeur.glb";
 
 const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
   "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
@@ -30,6 +34,7 @@ export function webglDisponible() {
 
 const Y = new Vector3(0, 1, 0);
 const V = (p) => new Vector3(p.x, p.y, p.z);
+const posMonde = (o) => o.getWorldPosition(new Vector3());
 
 // Matières : peau mate, cuir rouge verni, short noir, liserés or.
 const matieres = () => ({
@@ -236,6 +241,7 @@ export class Animation3D {
     const C = { bras: 0.3, avantBras: 0.28, cuisse: 0.45, tibia: 0.44 };
     const corps = new Group();
     scene.add(corps);
+    this.corps = corps;
     this.membres = {
       brasAv: membre(C.bras, [0.052, 0.053, 0.054, 0.052, 0.048, 0.044, 0.042], m.peau),
       brasAr: membre(C.bras, [0.052, 0.053, 0.054, 0.052, 0.048, 0.044, 0.042], m.peau),
@@ -270,7 +276,7 @@ export class Animation3D {
     this.ourlets = [0, 1].map(() => { const c = new Mesh(new CylinderGeometry(0.097, 0.097, 0.018, 28, 1, true), m.or); corps.add(c); return c; });
     this.tete = fabriquerTete(m); corps.add(this.tete);
     this.gants = { gantAv: fabriquerGant(m, true), gantAr: fabriquerGant(m, false) };
-    corps.add(this.gants.gantAv, this.gants.gantAr);
+    scene.add(this.gants.gantAv, this.gants.gantAr);
     this.pieds = [0, 1].map(() => {
       const g = new Group();
       const tige = new Mesh(new CylinderGeometry(0.045, 0.05, 0.13, 20), m.chaussure); tige.position.y = 0.0; tige.castShadow = true;
@@ -311,6 +317,16 @@ export class Animation3D {
       this.raf = requestAnimationFrame(boucle);
     };
     this.raf = requestAnimationFrame(boucle);
+    if (!globalThis.claude && location.protocol !== "file:") {
+      chargerHumain(URL_HUMAIN).then((gltf) => {
+        if (this.detruit) return;
+        this.humain = new Humain(gltf);
+        this.scene.add(this.humain.racine);
+        this.corps.visible = false;
+        this.hote.classList.add("anim-humain");
+        this.dessiner(this.horloge);
+      }).catch(() => { /* pas de fichier : on garde le corps modelé */ });
+    }
   }
 
   taille() {
@@ -340,6 +356,52 @@ export class Animation3D {
     const j = articulations(p);
     const P = Object.fromEntries(Object.entries(j).map(([k, v]) => [k, V(v)]));
     this.etat = { j, jeton, rang, impact };
+    // Le corps : humain réaliste quand il est chargé, sinon le corps modelé ici.
+    let mains;
+    if (this.humain) {
+      this.humain.poser(P);
+      mains = {};
+      for (const c of ["Av", "Ar"]) {
+        const main = posMonde(this.humain.main(c));
+        const coude = posMonde(this.humain.main(c).parent);
+        const dir = new Vector3().subVectors(main, coude).normalize();
+        mains[`gant${c}`] = { poing: main.addScaledVector(dir, 0.075), coude };
+      }
+    } else {
+      this.poserCorpsModele(P);
+      mains = { gantAv: { poing: P.gantAv, coude: P.coudeAv }, gantAr: { poing: P.gantAr, coude: P.coudeAr } };
+    }
+    this.mains = mains;
+    // Gants : manchette au poignet, poing dans l'axe de l'avant-bras.
+    for (const k of ["gantAv", "gantAr"]) {
+      const { poing, coude } = mains[k];
+      const g = this.gants[k];
+      const dir = new Vector3().subVectors(poing, coude).normalize();
+      g.position.copy(poing).addScaledVector(dir, -0.03);
+      // pouce vers le haut : l'axe x local suit le haut du monde
+      const xAxe = new Vector3().crossVectors(dir, new Vector3(0, 0, -1)).normalize();
+      if (xAxe.lengthSq() < 1e-6) xAxe.set(1, 0, 0);
+      const zAxe = new Vector3().crossVectors(xAxe, dir).normalize();
+      g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(xAxe, dir, zAxe));
+    }
+    // Éclat quand le coup arrive au bout.
+    const gant = GANT_DU_COUP[jeton];
+    if (impact && gant) {
+      const u = impact.ms / 260;
+      this.eclat.visible = true;
+      this.eclat.position.copy(mains[gant].poing).add(new Vector3(0.05, 0, 0));
+      this.eclat.lookAt(this.camera.position);
+      this.eclat.scale.setScalar(1 + u * 1.8);
+      this.eclat.material.opacity = 0.95 * (1 - u);
+    } else this.eclat.visible = false;
+    this.rendu.render(this.scene, this.camera);
+    const texte = jeton ? NOMS[jeton] ?? jeton : " ";
+    if (this.etiquette.textContent !== texte) this.etiquette.textContent = texte;
+    this.puces.forEach((x, i) => x.classList.toggle("actif", i === rang));
+  }
+
+  /** Corps modelé ici (en attendant le corps humain, ou s'il ne peut pas être chargé). */
+  poserCorpsModele(P) {
     const M = this.membres;
     orienter(M.brasAv, P.eAv, P.coudeAv); orienter(M.avantBrasAv, P.coudeAv, P.gantAv);
     orienter(M.brasAr, P.eAr, P.coudeAr); orienter(M.avantBrasAr, P.coudeAr, P.gantAr);
@@ -431,17 +493,6 @@ export class Animation3D {
     this.tete.position.copy(P.tete);
     const lacet = Math.atan2(-nT.av.z, nT.av.x) * 0.35;
     this.tete.rotation.set(0, lacet, -0.12 + (P.tete.x - P.cou.x - 0.03) * 0.8);
-    // Gants : manchette au poignet, poing dans l'axe de l'avant-bras.
-    for (const [k, coude] of [["gantAv", P.coudeAv], ["gantAr", P.coudeAr]]) {
-      const g = this.gants[k];
-      const dir = new Vector3().subVectors(P[k], coude).normalize();
-      g.position.copy(P[k]).addScaledVector(dir, -0.03);
-      // pouce vers le haut : l'axe x local suit le haut du monde
-      const xAxe = new Vector3().crossVectors(dir, new Vector3(0, 0, -1)).normalize();
-      if (xAxe.lengthSq() < 1e-6) xAxe.set(1, 0, 0);
-      const zAxe = new Vector3().crossVectors(xAxe, dir).normalize();
-      g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(xAxe, dir, zAxe));
-    }
     // Pieds : la chaussure suit la direction de la pointe.
     for (const [i, c, o] of [[0, P.chevilleAv, P.orteilAv], [1, P.chevilleAr, P.orteilAr]]) {
       const g = this.pieds[i];
@@ -452,20 +503,6 @@ export class Animation3D {
       g.rotation.set(0, yaw, -Math.atan2(leve, 0.13));
       g.position.y = Math.max(c.y, 0.085);
     }
-    // Éclat quand le coup arrive au bout.
-    const gant = GANT_DU_COUP[jeton];
-    if (impact && gant) {
-      const u = impact.ms / 260;
-      this.eclat.visible = true;
-      this.eclat.position.copy(P[gant]).add(new Vector3(0.05, 0, 0));
-      this.eclat.lookAt(this.camera.position);
-      this.eclat.scale.setScalar(1 + u * 1.8);
-      this.eclat.material.opacity = 0.95 * (1 - u);
-    } else this.eclat.visible = false;
-    this.rendu.render(this.scene, this.camera);
-    const texte = jeton ? NOMS[jeton] ?? jeton : " ";
-    if (this.etiquette.textContent !== texte) this.etiquette.textContent = texte;
-    this.puces.forEach((x, i) => x.classList.toggle("actif", i === rang));
   }
 
   basculer() { this.enMarche = !this.enMarche; this.hote.classList.toggle("en-pause", !this.enMarche); this.surChangement?.(); if (!this.enMarche) this.dessiner(this.horloge); return this.enMarche; }

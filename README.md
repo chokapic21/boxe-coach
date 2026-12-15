@@ -210,4 +210,7 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Sans WebGL : le dessin plat (SVG) prend le relais (`AnimationPlate`).
 - Le fichier dist/index.html passe à environ 1 Mo (three.js).
 - « Encore plus réaliste » : reflets d'une pièce éclairée (RoomEnvironment), peau satinée, short en satin à ourlets or, muscles posés sur les membres (biceps, triceps, avant-bras, quadriceps, mollets, pectoraux, abdos) orientés selon le pli du coude et du genou, articulations sans boules, yeux, sourcils, lèvres, chaussettes, gants plus gros.
-- 260 tests, e2e 170 vérifications.
+- **Corps humain réaliste** (`src/assets/boxeur.glb`, 1,3 Mo, `ui/humain.js`) : personnage fabriqué avec l'outil [ara3d](https://www.npmjs.com/package/ara3d) (code MIT) à partir des données MakeHuman (CC0, domaine public ; paquet npm `ara3d-data` 1.3.0), réglages dans `src/assets/boxeur-ara3d.json` (homme, muscle 1, short noir, chaussures noires, squelette `game_lite`, sans animations), textures réduites à 512 px. Pour le refaire : `ARA3D_DATA=<ara3d-data>/assets npx ara3d export --params src/assets/boxeur-ara3d.json --no-animations`, puis réduire les textures.
+- Nos poses pilotent ses os : bassin placé et tourné, colonne qui se tord en 3 vertèbres, tête qui regarde l'adversaire, bras et jambes par cinématique inverse aux longueurs du modèle, pieds orientés selon la pointe. Nos gants 3D suivent ses mains.
+- Le fichier est à côté de la page (copié dans `dist/` par le build, gardé hors ligne par le service worker). En attendant qu'il charge, ou dans la copie artifact, c'est le corps modelé qui s'affiche.
+- 261 tests, e2e 171 vérifications.

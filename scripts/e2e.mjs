@@ -206,6 +206,8 @@ await page.click("details.execution > summary");
 const txt = await page.locator(".etapes").innerText();
 verifier(!/\{(av|ar)_/.test(txt), "plus de marqueurs de garde dans la fiche");
 verifier(await page.locator("#anim-tech canvas.anim-toile").count() === 1, "fiche : le boxeur en 3D du jab est là");
+await page.waitForSelector("#anim-tech.anim-humain", { timeout: 20000 });
+verifier(true, "le corps humain réaliste (boxeur.glb) est chargé à la place du corps modelé");
 // 5.18 : l'animation passe juste sous le résumé, avant les points clés ; plus aucune vidéo.
 verifier(await page.evaluate(() => { const blocs = [...document.querySelectorAll("#vue section.bloc")]; return blocs.findIndex((b) => b.querySelector("#anim-tech")) === 1; }), "fiche : l'animation vient juste après le résumé");
 verifier(await page.locator(".videos, iframe, .video-vignette").count() === 0, "fiche : plus de vidéo");

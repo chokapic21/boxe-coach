@@ -1,0 +1,5 @@
+{"kind":"ara-character","version":1,"params":{"name":"boxeur","seed":7,"gender":1,"ageYears":25,"muscle":1,"weight":0.5,"height":0.5,"proportions":0.85,
+"african":0.35,"asian":0.05,"caucasian":0.6,"skin":"young_caucasian_male2","skinTint":"#e6c3a2","eyes":"darkbrown","eyebrows":"eyebrow002","eyelashes":"eyelashes01",
+"hair":"buzz","hairColor":"#1a120c","facialHair":"none","tattoos":[],"outfit":"none","top":"none","jacket":"none",
+"bottom":"resort_shorts","garmentStyles":{"resort_shorts":{"pattern":"solid","color":"#141110"},"sneakers":{"color":"#141110"}},"underwear":true,"shoes":"sneakers","hat":"none","accessories":[],
+"detail":"low","rig":"game_lite","faceBones":false,"animations":false,"expression":"determined","faceShapes":false,"teeth":"none","tongue":false}}
