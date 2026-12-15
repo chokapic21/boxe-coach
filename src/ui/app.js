@@ -71,6 +71,9 @@ const ctx = {
       reglages: { ...p.vocal },
       variables: techniquesData.gardes[p.garde].variables,
       surBascule: (actif) => store.majProfil({ vocal: { ...store.profil.vocal, actif } }),
+      // Pour revoir les derniers coups en pause : fiche adaptée à la garde, animation en miroir en fausse garde.
+      fiche: (id) => ctx.technique(id),
+      fausseGarde: p.garde === "fausse-garde",
     };
   },
   aller(route) {
@@ -139,7 +142,7 @@ function rendre({ garderDefilement = false } = {}) {
 function actionsDe() {
   return {
     aller: (el) => { ctx.aller(el.dataset.route); scrollTo(0, 0); },
-    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { express: el.dataset.express === "1", allege: el.dataset.normale || el.dataset.express ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil, logs: store.logs }) }),
+    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { express: el.dataset.express === "1", minutes: Number(el.dataset.minutes) || null, allege: el.dataset.normale || el.dataset.express ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil, logs: store.logs }) }),
     ...(vueActive?.actions ?? {}),
   };
 }

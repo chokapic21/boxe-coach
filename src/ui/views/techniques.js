@@ -97,7 +97,7 @@ const ctxVideos = new Map();
 const lus = new Map(); // vidéo → passage en cours
 
 /** Lance le lecteur intégré sur un passage (recréé à chaque fois : « revoir » repart du début du passage). */
-function lire(id, i) {
+export function lire(id, i) {
   const v = ctxVideos.get(id);
   const ecran = document.getElementById(`ecran-${id}`);
   if (!v || !ecran) return;
@@ -114,8 +114,14 @@ function lire(id, i) {
   if (revoir) revoir.hidden = false;
 }
 
+/** Lecture des vidéos, partagée avec la leçon avant les rounds (séance). */
+export const actionsVideo = {
+  "video-lire"(el) { lire(el.dataset.v, Number(el.dataset.p) || 0); },
+  "video-revoir"(el) { lire(el.dataset.v, lus.get(el.dataset.v) ?? 0); },
+};
+
 /** Vidéos de la fiche : vignette d'abord (rien n'est chargé depuis YouTube avant le toucher). */
-function sectionVideos(ctx, id) {
+export function sectionVideos(ctx, id) {
   const vs = videosDe(ctx.videos, id);
   if (!vs.length) return "";
   for (const v of vs) ctxVideos.set(v.id, { ...v, passages: passagesPour(v, id) });
@@ -208,8 +214,7 @@ export const ficheTechnique = {
   demonter() { anim?.detruire(); anim = null; },
   actions: {
     retour(el, e, ctx) { history.length > 1 ? history.back() : ctx.aller("techniques"); },
-    "video-lire"(el) { lire(el.dataset.v, Number(el.dataset.p) || 0); },
-    "video-revoir"(el) { lire(el.dataset.v, lus.get(el.dataset.v) ?? 0); },
+    ...actionsVideo,
     maitrise(el, e, ctx) {
       const id = el.dataset.t, n = Number(el.dataset.n);
       const m = ctx.store.enregistrerMaitrise(evaluer(ctx.store.maitrise[`m-${id}`], { technique_id: id, niveau: n }));

@@ -10,6 +10,10 @@ import { mettreAJourWidget } from "../widget.js";
 import { nouvelleSeance, dateDeFin } from "../../domain/etat.js";
 import { seancesAArchiver } from "../../domain/coach.js";
 import { alleger } from "../../domain/carnet.js";
+import { leconsAFaire, marquerVue } from "../../domain/lecons.js";
+import { JETONS_TECHNIQUE } from "../../domain/animation.js";
+import { AnimationTechnique } from "../animation.js";
+import { sectionVideos, actionsVideo } from "./techniques.js";
 
 const logEnCours = (ctx) => {
   const l = ctx.store.logs[ctx.store.profil.seance_en_cours];
@@ -23,6 +27,7 @@ function majBloc(ctx, i, patch) {
 }
 
 let chrono = null;
+let animLecon = null;
 // Séance qu'on vient de terminer : son bilan s'affiche une fois, avant de revenir à l'accueil.
 const vueSeance = { bilan: null };
 
@@ -101,8 +106,9 @@ function rendreBloc(ctx, l, b) {
   const pe = b.exercice_id && estAjustable(d) ? progressionExercice(ctx.store.logs, b.exercice_id) : null;
   const techs = (d.technique_ids ?? []).map((id) => ctx.technique(id)).filter(Boolean);
   const ex = d.exercice_id ? prog.exercicesParId[d.exercice_id] : null;
+  const lecons = ch ? leconsAAfficher(ctx, l, d) : [];
   return html`<article class="exo etape ${b.note != null ? "note" : ""}" id="bloc-${b.index}">
-    <p class="type">${TYPES_BLOC[d.type] ?? d.type}${d.allege ? " · allégé" : ""}${d.simulation ? " · prépa combat" : d.affute ? " · affûtage (moins de volume)" : d.format_combat ? " · format du combat" : ""}${d.intensifie ? " · un cran plus intense" : ""}${d.renfort ? ` · cycle ${(ctx.store.profil.cycle ?? 1)} : +${d.renfort}` : ""}${d.ajuste ? ` · ajusté ${d.ajuste > 0 ? "+" : "−"}${Math.abs(d.ajuste)} (coach de progression)` : ""}</p>
+    <p class="type">${TYPES_BLOC[d.type] ?? d.type}${d.allege ? " · allégé" : ""}${d.simulation ? " · prépa combat" : d.affute ? " · affûtage (moins de volume)" : d.format_combat ? " · format du combat" : ""}${d.express ? " · raccourci" : ""}${d.intensifie ? " · un cran plus intense" : ""}${d.renfort ? ` · cycle ${(ctx.store.profil.cycle ?? 1)} : +${d.renfort}` : ""}${d.ajuste ? ` · ajusté ${d.ajuste > 0 ? "+" : "−"}${Math.abs(d.ajuste)} (coach de progression)` : ""}</p>
     <h2>${nomBloc(d, ctx)}</h2>
     <p class="format gros">${d.format}</p>
     ${d.consigne ? html`<p class="consigne fort">${d.consigne}</p>` : ex ? html`<p class="consigne">${ex.consigne}</p>` : ""}
@@ -114,7 +120,8 @@ function rendreBloc(ctx, l, b) {
         ? html`<label class="interrupteur"><input type="checkbox" data-action="resultat-video" data-i="${b.index}" data-t="${id}" ${b.resultats?.[id] ? "checked" : ""}><span>${t.nom} : ${t.consigne}</span></label>`
         : html`<label class="champ"><span>${t.nom} <small class="discret">${t.consigne}</small></span><span class="avec-unite"><input type="number" inputmode="numeric" min="0" data-action="resultat" data-i="${b.index}" data-t="${id}" value="${b.resultats?.[id] ?? ""}"><small>${t.unite}</small></span></label>`;
     })}</div>` : ""}
-    ${ch ? html`<button class="btn principal large" data-action="chrono-bloc" data-i="${b.index}">⏱ Lancer le chrono</button>` : ""}
+    ${ch && lecons.length ? html`<p class="lecon-annonce">Nouveau cette semaine : <b>${lecons.map((id) => ctx.technique(id)?.nom ?? id).join(", ")}</b>. ${lecons.length > 1 ? "Une courte leçon par technique passe" : "Une courte leçon passe"} avant les rounds.</p>` : ""}
+    ${ch ? html`<button class="btn principal large" data-action="chrono-bloc" data-i="${b.index}">${lecons.length ? "▶ Leçon, puis le chrono" : "⏱ Lancer le chrono"}</button>` : ""}
     <div class="noter">
       <p>C'était dur ? <span class="discret">Vise environ ${b.cible}/10</span>${b.note ? html` <b>${b.note}/10 · ${echelle[b.note].libelle}</b>` : ""}</p>
       ${noteur({ action: "note", valeur: b.note, attrs: `data-i="${b.index}"`, echelle: true })}
@@ -122,6 +129,64 @@ function rendreBloc(ctx, l, b) {
     </div>
   </article>`;
 }
+
+/** Techniques nouvelles de cet exercice dont la leçon n'a pas encore été vue. */
+function leconsAAfficher(ctx, l, d) {
+  return leconsAFaire({ semaines: ctx.brut.semaines, semaine: l.semaine, ids: (d.technique_ids ?? []).filter((id) => ctx.technique(id)), vues: ctx.store.profil.lecons_vues, maitrise: ctx.store.maitrise });
+}
+
+function ouvrirCalque() {
+  const calque = document.getElementById("calque-chrono");
+  calque.hidden = false;
+  document.body.classList.add("sans-defilement");
+  return calque;
+}
+function fermerCalque() {
+  animLecon?.detruire(); animLecon = null;
+  chrono?.detruire(); chrono = null;
+  const calque = document.getElementById("calque-chrono");
+  if (calque) { calque.hidden = true; calque.innerHTML = ""; }
+  document.body.classList.remove("sans-defilement");
+}
+
+/** Leçon avant les rounds : animation, vidéo (passage choisi pour la fiche), 3 points clés. */
+function montrerLecon(ctx, b, ids, k) {
+  const id = ids[k], t = ctx.technique(id);
+  const calque = ouvrirCalque();
+  animLecon?.detruire(); animLecon = null;
+  calque.innerHTML = html`<section class="lecon">
+    <div class="seance-entete entete"><div><p class="surtitre">Leçon${ids.length > 1 ? ` ${k + 1}/${ids.length}` : ""} · avant les rounds</p><h1>${t.nom}</h1></div>
+      <button class="btn-icone" data-action="lecon-fermer" aria-label="Fermer la leçon">✕</button></div>
+    <p class="resume">${t.resume}</p>
+    ${JETONS_TECHNIQUE[id] ? html`<section class="bloc anim-bloc"><div id="anim-lecon" class="anim"></div>
+      <p class="discret petit">Vu de face, comme par ton adversaire${ctx.store.profil.garde === "fausse-garde" ? ", en fausse garde : ta main droite est devant (gant cerclé de blanc)" : " : ta main gauche est devant (gant cerclé de blanc)"}.</p></section>` : ""}
+    ${sectionVideos(ctx, id)}
+    <section class="bloc"><h3>À retenir</h3><ul class="coches">${t.points_cles.slice(0, 3).map((x) => html`<li>${x}</li>`)}</ul></section>
+    <button class="btn principal large" data-action="lecon-suite" data-i="${b.index}" data-k="${k}">${k + 1 < ids.length ? "Compris, leçon suivante" : "Compris, place aux rounds"}</button>
+    <button class="btn lien" data-action="lecon-passer" data-i="${b.index}">${ids.length - k > 1 ? "Passer les leçons" : "Passer la leçon"} et lancer le chrono</button>
+  </section>`.s;
+  calque.scrollTop = 0;
+  const hote = document.getElementById("anim-lecon");
+  if (hote) animLecon = new AnimationTechnique(hote, { jetons: JETONS_TECHNIQUE[id], fausseGarde: ctx.store.profil.garde === "fausse-garde" });
+}
+
+function lancerChrono(ctx, i) {
+  const b = logEnCours(ctx).blocs.find((x) => x.index === i);
+  fermerCalque();
+  const calque = ouvrirCalque();
+  const fermer = () => { fermerCalque(); ctx.rafraichir(); document.querySelector(".noter")?.scrollIntoView({ block: "center" }); };
+  const shadow = ["shadow", "sac"].includes(b.def.exercice_id) && ["technique", "combinaisons", "shadow"].includes(b.def.type);
+  chrono = new ChronoUI(calque, { config: chronoPourBloc(b.def), son: ctx.store.profil.son, titre: nomBloc(b.def, ctx), surFermer: fermer,
+    vocal: shadow ? ctx.vocal(b.def.technique_ids ?? []) : null });
+}
+
+/** Les leçons de l'exercice en cours (figées à l'ouverture : en marquer une vue ne décale pas les suivantes). */
+let leconsOuvertes = [];
+const marquerLecons = (ctx, ids) => {
+  let vues = ctx.store.profil.lecons_vues ?? [];
+  for (const id of ids) vues = marquerVue(vues, id);
+  ctx.store.majProfil({ lecons_vues: vues });
+};
 
 function rendreFin(ctx, l) {
   const sem = ctx.prog().semaines[l.semaine - 1];
@@ -168,7 +233,7 @@ export const seance = {
       </nav>
       <div id="calque-chrono" class="calque" hidden></div>`;
   },
-  demonter() { chrono?.detruire(); chrono = null; },
+  demonter() { chrono?.detruire(); chrono = null; animLecon?.detruire(); animLecon = null; },
   actions: {
     etape(el, e, ctx) {
       const l = logEnCours(ctx);
@@ -202,18 +267,20 @@ export const seance = {
     "chrono-bloc"(el, e, ctx) {
       const i = Number(el.dataset.i);
       const b = logEnCours(ctx).blocs.find((x) => x.index === i);
-      const calque = document.getElementById("calque-chrono");
-      calque.hidden = false;
-      document.body.classList.add("sans-defilement");
-      const fermer = () => {
-        chrono?.detruire(); chrono = null; calque.hidden = true; calque.innerHTML = "";
-        document.body.classList.remove("sans-defilement");
-        document.querySelector(".noter")?.scrollIntoView({ block: "center" });
-      };
-      const shadow = ["shadow", "sac"].includes(b.def.exercice_id) && ["technique", "combinaisons", "shadow"].includes(b.def.type);
-      chrono = new ChronoUI(calque, { config: chronoPourBloc(b.def), son: ctx.store.profil.son, titre: nomBloc(b.def, ctx), surFermer: fermer,
-        vocal: shadow ? ctx.vocal(b.def.technique_ids ?? []) : null });
+      leconsOuvertes = leconsAAfficher(ctx, logEnCours(ctx), b.def);
+      if (leconsOuvertes.length) montrerLecon(ctx, b, leconsOuvertes, 0);
+      else lancerChrono(ctx, i);
     },
+    "lecon-suite"(el, e, ctx) {
+      const i = Number(el.dataset.i), k = Number(el.dataset.k);
+      marquerLecons(ctx, [leconsOuvertes[k]]);
+      if (k + 1 < leconsOuvertes.length) montrerLecon(ctx, logEnCours(ctx).blocs.find((x) => x.index === i), leconsOuvertes, k + 1);
+      else lancerChrono(ctx, i);
+    },
+    // Passer : la leçon ne reviendra pas (la fiche reste dans Apprendre).
+    "lecon-passer"(el, e, ctx) { marquerLecons(ctx, leconsOuvertes); lancerChrono(ctx, Number(el.dataset.i)); },
+    "lecon-fermer"(el, e, ctx) { fermerCalque(); ctx.rafraichir(); },
+    ...actionsVideo,
     "widget-maj"(el, e, ctx) { mettreAJourWidget(ctx); },
     "fin-bilan"(el, e, ctx) { vueSeance.bilan = null; ctx.aller("accueil"); },
     "remplacer-par-c"(el, e, ctx) {
@@ -254,12 +321,14 @@ export const seance = {
 };
 
 /** Démarre une séance du programme (ou reprend celle en cours). */
-export async function commencerSeance(ctx, seanceId, { allege = null, express = false } = {}) {
+export async function commencerSeance(ctx, seanceId, { allege = null, express = false, minutes = null } = {}) {
   const { store } = ctx;
   const prog = ctx.prog();
   const sem = prog.semaines.find((s) => s.seances.some((se) => se.id === seanceId));
   const se0 = sem.seances.find((x) => x.id === seanceId);
-  const se = express ? seanceExpress(se0) ?? se0 : allege ? alleger(se0, allege) : se0;
+  // « J'ai X minutes » : la séance (allégée si le club l'a demandé) est taillée au temps choisi.
+  const base = allege ? alleger(se0, allege) : se0;
+  const se = minutes ? seanceExpress(base, minutes) ?? base : express ? seanceExpress(se0) ?? se0 : base;
   const cours = logEnCours(ctx);
   vueSeance.bilan = null;
   if (cours && cours.seance_id === seanceId) return ctx.aller("seance");

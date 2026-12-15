@@ -26,6 +26,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   mensurations: { ...MENSURATIONS_DEFAUT },
   ajustements: {},
   revisions: [],
+  lecons_vues: [],
   propositions_ignorees: {},
   derniere_sauvegarde: null,
   semaine_allegee: null,
@@ -57,6 +58,7 @@ export function reparer(brut) {
   e.profil.combat = lireCombat(e.profil.combat);
   for (const k of ["ajustements", "propositions_ignorees"]) if (!e.profil[k] || typeof e.profil[k] !== "object" || Array.isArray(e.profil[k])) e.profil[k] = {};
   if (!Array.isArray(e.profil.revisions)) e.profil.revisions = [];
+  e.profil.lecons_vues = (Array.isArray(e.profil.lecons_vues) ? e.profil.lecons_vues : []).filter((x) => typeof x === "string");
   e.profil.revisions = e.profil.revisions.filter((x) => typeof x === "string").slice(-3);
   for (const [c, a] of Object.entries(e.profil.ajustements)) if (!a || !Number.isInteger(a.delta) || Math.abs(a.delta) > 2 || !a.delta) delete e.profil.ajustements[c];
   e.profil.semaine = Math.min(8, Math.max(1, Number(e.profil.semaine) || 1));

@@ -48,19 +48,39 @@ export function reserveAppels({ techniques, semaines, semaine, combosClub = [], 
   }
   for (const id of focus) vues.add(id);
   const out = new Map();
-  const ajouter = (jetons, poids, source) => {
+  const ajouter = (jetons, poids, source, technique_id = null) => {
     if (!jetons.length) return;
     const k = cle(jetons);
     const ex = out.get(k);
-    if (!ex || ex.poids < poids) out.set(k, { jetons, poids, source: ex?.source === "club" ? "club" : source });
+    // La fiche d'une combinaison du programme reste attachée, même si le club l'a aussi notée.
+    const tid = ex?.technique_id ?? technique_id;
+    if (!ex || ex.poids < poids) out.set(k, { jetons, poids, source: ex?.source === "club" ? "club" : source, technique_id: tid });
+    else if (tid && !ex.technique_id) ex.technique_id = tid;
   };
   for (const id of vues) {
     const t = parId[id];
     if (!t) continue;
-    for (const j of appelsDeTechnique(t)) ajouter(j, deLaSemaine.has(id) ? 3 : 1, "programme");
+    for (const j of appelsDeTechnique(t)) ajouter(j, deLaSemaine.has(id) ? 3 : 1, "programme", t.sequence ? t.id : null);
   }
   for (const j of combosClub) ajouter(j, 3, "club");
   return [...out.values()];
+}
+
+/** Fiche de chaque jeton simple (« 3 » → crochet avant, « rotation » → esquive rotative). */
+export const FICHE_DU_JETON = Object.fromEntries(Object.entries(APPELS_TECHNIQUE).flatMap(([id, appels]) => appels.map(([j]) => [j, id])));
+
+/**
+ * Fiches à revoir pour un appel : la fiche de la combinaison quand elle existe,
+ * sinon celle de chaque coup ou défense, sans doublon (le texte libre du club n'a pas de fiche).
+ */
+export function fichesDeAppel(appel) {
+  if (appel.technique_id) return [appel.technique_id];
+  return [...new Set(appel.jetons.map((j) => FICHE_DU_JETON[j]).filter(Boolean))];
+}
+
+/** Derniers appels annoncés, le plus récent d'abord, sans doublon (pour les revoir en pause). */
+export function ajouterAuxDerniers(liste, appel, max = 3) {
+  return [appel, ...liste.filter((a) => cle(a.jetons) !== cle(appel.jetons))].slice(0, max);
 }
 
 /** Tirage pondéré, sans répéter l'appel précédent quand c'est possible. */

@@ -447,3 +447,21 @@ details.replie>summary::-webkit-details-marker{display:none}
 .bilan-combat .btn.principal{margin-top:22px}
 .combats-ligne{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;margin:6px 0}.combats-ligne b{font-weight:600}
 .ecart.mieux{color:var(--vert)}.ecart.moins{color:var(--jaune)}
+/* 5.17 : revoir les derniers coups en pause */
+.revoir-coups{margin:14px auto 0;max-width:420px;text-align:left;background:var(--s1);border:1px solid var(--trait);border-radius:8px;padding:12px 14px}
+.revoir-coups ul{list-style:none;margin:6px 0 0;padding:0}
+.revoir-coups li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid var(--trait)}
+.revoir-coups li:first-child{border-top:0}
+.revoir-coups li b{font-family:var(--titre);font-size:20px;letter-spacing:.03em;min-width:5.5em}
+.revoir-coups .puces{display:flex;flex-wrap:wrap;gap:6px}
+.revoir-coups .puce{min-height:36px;padding:6px 10px}
+.fiche-rapide{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:calc(var(--st) + 16px) 12px calc(var(--sb) + 12px)}
+.fiche-rapide-boite{background:var(--s1);border:1px solid var(--trait);border-radius:8px;padding:18px;max-width:480px;width:100%;max-height:100%;overflow-y:auto;text-align:left}
+.fiche-rapide-boite .anim-svg{max-height:34vh}
+/* 5.17 : « J'ai X minutes » et leçon avant les rounds */
+.temps-dispo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.temps-dispo span{color:var(--doux);font-size:14px;flex-basis:100%}
+.temps-dispo .puce{color:var(--ink);min-height:40px}
+.lecon-annonce{border-left:3px solid var(--rouge);padding:6px 0 6px 12px;margin:10px 0}
+.lecon .anim-svg{max-height:38vh}
+.lecon .surtitre{margin-bottom:4px}
