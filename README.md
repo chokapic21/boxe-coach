@@ -209,4 +209,5 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Mouvements plus naturels (`domain/animation.js`) : chaîne hanches → épaules → gant (`enchainer`), coups secs, petit rebond permanent sur les appuis et garde qui vit (`vivant`), pointe des pieds qui tourne (`pAv.rot`, `pAr.rot`).
 - Sans WebGL : le dessin plat (SVG) prend le relais (`AnimationPlate`).
 - Le fichier dist/index.html passe à environ 1 Mo (three.js).
+- « Encore plus réaliste » : reflets d'une pièce éclairée (RoomEnvironment), peau satinée, short en satin à ourlets or, muscles posés sur les membres (biceps, triceps, avant-bras, quadriceps, mollets, pectoraux, abdos) orientés selon le pli du coude et du genou, articulations sans boules, yeux, sourcils, lèvres, chaussettes, gants plus gros.
 - 260 tests, e2e 170 vérifications.

@@ -8,6 +8,8 @@ import {
   CircleGeometry, RingGeometry, BufferGeometry, BufferAttribute, Vector2, CanvasTexture, PCFSoftShadowMap, ACESFilmicToneMapping,
   SRGBColorSpace, AdditiveBlending, DoubleSide,
 } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { PMREMGenerator } from "three";
 import { sequence, poseA, vivant, articulations, VUES, ORDRE_VUES } from "../domain/animation.js";
 
 const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
@@ -31,12 +33,16 @@ const V = (p) => new Vector3(p.x, p.y, p.z);
 
 // Matières : peau mate, cuir rouge verni, short noir, liserés or.
 const matieres = () => ({
-  peau: new MeshStandardMaterial({ color: 0xb97a55, roughness: 0.52, metalness: 0.0 }),
-  cheveux: new MeshStandardMaterial({ color: 0x17110c, roughness: 0.9 }),
+  peau: new MeshPhysicalMaterial({ color: 0xa96d48, roughness: 0.5, sheen: 0.35, sheenRoughness: 0.6, sheenColor: 0xffc4a0, clearcoat: 0.08, clearcoatRoughness: 0.5 }),
+  yeux: new MeshPhysicalMaterial({ color: 0x1a120c, roughness: 0.15, clearcoat: 1 }),
+  blanc: new MeshStandardMaterial({ color: 0xece6dc, roughness: 0.35 }),
+  chaussette: new MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.95 }),
+  cheveux: new MeshStandardMaterial({ color: 0x120d09, roughness: 0.95 }),
+  sourcils: new MeshStandardMaterial({ color: 0x1d140d, roughness: 0.9 }),
   gant: new MeshPhysicalMaterial({ color: 0xa3161c, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
   poignetAv: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.6, clearcoat: 0.5 }),
   poignetAr: new MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.6 }),
-  short: new MeshStandardMaterial({ color: 0x15120e, roughness: 0.55, side: DoubleSide }),
+  short: new MeshPhysicalMaterial({ color: 0x141110, roughness: 0.38, sheen: 1, sheenRoughness: 0.35, sheenColor: 0x6a5a40, side: DoubleSide }),
   or: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.28, metalness: 0.7 }),
   chaussure: new MeshStandardMaterial({ color: 0x0f0d0b, roughness: 0.45 }),
   semelle: new MeshStandardMaterial({ color: 0xe9e2d6, roughness: 0.7 }),
@@ -113,9 +119,9 @@ class Torse {
 function fabriquerGant(m, avant) {
   const g = new Group();
   const poing = new Mesh(new SphereGeometry(1, 28, 20), m.gant);
-  poing.scale.set(0.066, 0.078, 0.072); poing.position.set(0, 0.07, 0.006);
+  poing.scale.set(0.072, 0.086, 0.078); poing.position.set(0, 0.074, 0.008);
   const dessus = new Mesh(new SphereGeometry(1, 24, 16), m.gant);
-  dessus.scale.set(0.058, 0.05, 0.06); dessus.position.set(0, 0.105, 0.028);
+  dessus.scale.set(0.064, 0.056, 0.066); dessus.position.set(0, 0.112, 0.03);
   const pouce = new Mesh(new CapsuleGeometry(0.02, 0.05, 6, 12), m.gant);
   pouce.position.set(0.05, 0.06, 0.03); pouce.rotation.set(0.5, 0, -0.35);
   const manchette = new Mesh(new CylinderGeometry(0.047, 0.044, 0.085, 24), avant ? m.poignetAv : m.poignetAr);
@@ -139,10 +145,16 @@ function fabriquerTete(m) {
   sourcils.position.set(0.078, 0.03, 0); sourcils.rotation.x = Math.PI / 2;
   const cheveux = new Mesh(new SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), m.cheveux);
   cheveux.scale.set(0.103, 0.118, 0.093); cheveux.position.set(-0.008, 0.006, 0); cheveux.rotation.z = 0.35;
-  const protege = new Mesh(new CapsuleGeometry(0.014, 0.04, 4, 8), m.protege);
-  protege.position.set(0.085, -0.052, 0); protege.rotation.x = Math.PI / 2;
+  const levres = new Mesh(new CapsuleGeometry(0.008, 0.026, 4, 8), m.levres);
+  levres.position.set(0.084, -0.056, 0); levres.rotation.x = Math.PI / 2;
+  const yeux = [-1, 1].flatMap((c) => {
+    const blanc = new Mesh(new SphereGeometry(0.0135, 14, 10), m.blanc); blanc.position.set(0.074, 0.012, c * 0.034);
+    const pupille = new Mesh(new SphereGeometry(0.0075, 12, 8), m.yeux); pupille.position.set(0.086, 0.012, c * 0.034);
+    const sourcil = new Mesh(new CapsuleGeometry(0.006, 0.026, 4, 8), m.sourcils); sourcil.position.set(0.086, 0.034, c * 0.034); sourcil.rotation.set(Math.PI / 2, 0, -0.2 * c);
+    return [blanc, pupille, sourcil];
+  });
   const oreilles = [-1, 1].map((c) => { const o = new Mesh(new SphereGeometry(1, 12, 10), m.peau); o.scale.set(0.016, 0.028, 0.012); o.position.set(-0.005, -0.005, c * 0.088); return o; });
-  for (const x of [crane, machoire, nez, sourcils, cheveux, protege, ...oreilles]) { x.castShadow = true; g.add(x); }
+  for (const x of [crane, machoire, nez, sourcils, cheveux, levres, ...yeux, ...oreilles]) { x.castShadow = true; g.add(x); }
   return g;
 }
 
@@ -195,7 +207,12 @@ export class Animation3D {
     this.camera = new PerspectiveCamera(30, 1, 0.1, 20);
 
     // Lumières : grande lumière chaude de face, contre-jour doré qui détache la silhouette, ambiance douce.
-    scene.add(new HemisphereLight(0xfff1dc, 0x2a2016, 1.1));
+    // Reflets réalistes : une pièce éclairée sert d'environnement (peau, cuir et satin réagissent comme en vrai).
+    const pmrem = new PMREMGenerator(r);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+    pmrem.dispose();
+    scene.add(new HemisphereLight(0xfff1dc, 0x2a2016, 0.55));
     const cle = new DirectionalLight(0xffe7c4, 2.6);
     cle.position.set(2.2, 3.4, 2.6); cle.castShadow = true;
     cle.shadow.mapSize.set(1024, 1024);
@@ -220,27 +237,37 @@ export class Animation3D {
     const corps = new Group();
     scene.add(corps);
     this.membres = {
-      brasAv: membre(C.bras, [0.05, 0.054, 0.058, 0.056, 0.05, 0.043], m.peau),
-      brasAr: membre(C.bras, [0.05, 0.054, 0.058, 0.056, 0.05, 0.043], m.peau),
-      avantBrasAv: membre(C.avantBras, [0.042, 0.046, 0.044, 0.038, 0.033], m.peau),
-      avantBrasAr: membre(C.avantBras, [0.042, 0.046, 0.044, 0.038, 0.033], m.peau),
-      cuisseAv: membre(C.cuisse, [0.088, 0.086, 0.08, 0.072, 0.062, 0.052], m.peau),
-      cuisseAr: membre(C.cuisse, [0.088, 0.086, 0.08, 0.072, 0.062, 0.052], m.peau),
-      tibiaAv: membre(C.tibia, [0.048, 0.056, 0.055, 0.047, 0.038, 0.032], m.peau),
-      tibiaAr: membre(C.tibia, [0.048, 0.056, 0.055, 0.047, 0.038, 0.032], m.peau),
+      brasAv: membre(C.bras, [0.052, 0.053, 0.054, 0.052, 0.048, 0.044, 0.042], m.peau),
+      brasAr: membre(C.bras, [0.052, 0.053, 0.054, 0.052, 0.048, 0.044, 0.042], m.peau),
+      avantBrasAv: membre(C.avantBras, [0.041, 0.044, 0.043, 0.039, 0.035, 0.032], m.peau),
+      avantBrasAr: membre(C.avantBras, [0.041, 0.044, 0.043, 0.039, 0.035, 0.032], m.peau),
+      cuisseAv: membre(C.cuisse, [0.088, 0.087, 0.082, 0.075, 0.066, 0.056, 0.05], m.peau),
+      cuisseAr: membre(C.cuisse, [0.088, 0.087, 0.082, 0.075, 0.066, 0.056, 0.05], m.peau),
+      tibiaAv: membre(C.tibia, [0.049, 0.05, 0.048, 0.042, 0.036, 0.031, 0.029], m.peau),
+      tibiaAr: membre(C.tibia, [0.049, 0.05, 0.048, 0.042, 0.036, 0.031, 0.029], m.peau),
       cou: membre(0.12, [0.05, 0.05, 0.052], m.peau),
     };
     for (const x of Object.values(this.membres)) corps.add(x);
     // Short : bas du tronc + deux jambes larges, ceinture or.
     this.shortCuisses = ["Av", "Ar"].map(() => { const s = membre(0.2, [0.102, 0.1, 0.097, 0.095], m.short); corps.add(s); return s; });
     this.torse = new Torse(m.peau);
-    this.bassin = new Torse(m.short, 6, 28);
+    this.bassin = new Torse(m.short, 7, 28);
     this.ceinture = new Torse(m.or, 3, 28);
     corps.add(this.torse.mesh, this.bassin.mesh, this.ceinture.mesh);
     this.deltoides = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(1, 20, 14), m.peau); d.scale.set(0.066, 0.095, 0.064); d.castShadow = true; corps.add(d); return d; });
     this.trapeze = new Mesh(new SphereGeometry(1, 20, 14), m.peau); this.trapeze.castShadow = true; corps.add(this.trapeze);
-    this.coudes = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(0.044, 16, 12), m.peau); corps.add(d); return d; });
-    this.genoux = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(0.056, 16, 12), m.peau); corps.add(d); return d; });
+    this.coudes = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(0.042, 20, 14), m.peau); corps.add(d); return d; });
+    this.genoux = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(0.05, 20, 14), m.peau); corps.add(d); return d; });
+    // Muscles posés sur les membres (biceps, triceps, avant-bras, quadriceps, mollets) : la silhouette n'est plus un tube.
+    const muscle = (sx, sy, sz) => { const d = new Mesh(new SphereGeometry(1, 22, 16), m.peau); d.scale.set(sx, sy, sz); d.castShadow = true; corps.add(d); return d; };
+    this.muscles = ["Av", "Ar"].map(() => ({
+      biceps: muscle(0.036, 0.085, 0.032), triceps: muscle(0.04, 0.1, 0.03), avantBras: muscle(0.04, 0.085, 0.034),
+      quadri: muscle(0.07, 0.15, 0.045), mollet: muscle(0.045, 0.1, 0.04),
+    }));
+    this.pecs = [0, 1].map(() => muscle(0.072, 0.052, 0.026));
+    this.abdos = muscle(0.08, 0.12, 0.018);
+    this.chaussettes = [0, 1].map(() => { const c = membre(0.07, [0.037, 0.036, 0.035], m.chaussette); corps.add(c); return c; });
+    this.ourlets = [0, 1].map(() => { const c = new Mesh(new CylinderGeometry(0.097, 0.097, 0.018, 28, 1, true), m.or); corps.add(c); return c; });
     this.tete = fabriquerTete(m); corps.add(this.tete);
     this.gants = { gantAv: fabriquerGant(m, true), gantAr: fabriquerGant(m, false) };
     corps.add(this.gants.gantAv, this.gants.gantAr);
@@ -320,6 +347,37 @@ export class Animation3D {
     orienter(M.cuisseAr, P.hAr, P.genouAr); orienter(M.tibiaAr, P.genouAr, P.chevilleAr);
     this.coudes[0].position.copy(P.coudeAv); this.coudes[1].position.copy(P.coudeAr);
     this.genoux[0].position.copy(P.genouAv); this.genoux[1].position.copy(P.genouAr);
+    // Muscles : orientés selon le pli du coude ou du genou.
+    const pli = (a, mi, b, defaut) => {
+      const axe = new Vector3().subVectors(b, a).normalize();
+      const e = new Vector3().subVectors(mi, new Vector3().addVectors(a, b).multiplyScalar(0.5));
+      e.addScaledVector(axe, -e.dot(axe));
+      return e.lengthSq() > 1e-6 ? e.normalize() : defaut.clone();
+    };
+    const poser = (mesh, a, b, t, normale, decal) => {
+      const y = new Vector3().subVectors(b, a).normalize();
+      const z = new Vector3().copy(normale).addScaledVector(y, -normale.dot(y)).normalize();
+      const x = new Vector3().crossVectors(y, z);
+      mesh.position.copy(a).lerp(b, t).addScaledVector(z, decal);
+      mesh.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, y, z));
+    };
+    for (const [i, e, c, g, h, k, ch] of [[0, P.eAv, P.coudeAv, P.gantAv, P.hAv, P.genouAv, P.chevilleAv], [1, P.eAr, P.coudeAr, P.gantAr, P.hAr, P.genouAr, P.chevilleAr]]) {
+      const mu = this.muscles[i];
+      const coude = pli(e, c, g, new Vector3(0, -1, 0));
+      const dedans = coude.clone().negate();
+      poser(mu.biceps, e, c, 0.55, dedans, 0.026);
+      poser(mu.triceps, e, c, 0.42, coude, 0.022);
+      poser(mu.avantBras, c, g, 0.3, dedans, 0.01);
+      const genou = pli(h, k, ch, new Vector3(1, 0, 0));
+      poser(mu.quadri, h, k, 0.6, genou, 0.028);
+      poser(mu.mollet, k, ch, 0.3, genou.clone().negate(), 0.02);
+      const haut = new Vector3().subVectors(k, ch).normalize();
+      const bas = new Vector3().copy(ch).addScaledVector(haut, 0.045);
+      orienter(this.chaussettes[i], bas, new Vector3().copy(bas).addScaledVector(haut, 0.07));
+      const dirC = new Vector3().subVectors(k, h).normalize();
+      this.ourlets[i].position.copy(h).addScaledVector(dirC, 0.2);
+      this.ourlets[i].quaternion.setFromUnitVectors(Y, dirC);
+    }
     orienter(this.shortCuisses[0], P.hAv, P.genouAv); orienter(this.shortCuisses[1], P.hAr, P.genouAr);
 
     // Repères du tronc : axe latéral (vers le côté avant) et avant, aux hanches et aux épaules.
@@ -343,7 +401,7 @@ export class Animation3D {
       [0.99, 0.145, 0.075, 0.95], [1.03, 0.115, 0.066, 0.9], [1.07, 0.08, 0.058, 0.9], [1.1, 0.05, 0.05, 0.9],
     ];
     this.torse.maj(coupe.map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 1.11));
-    const coupeShort = [[-0.24, 0.16, 0.11, 1.05], [-0.16, 0.162, 0.112, 1.05], [-0.08, 0.158, 0.11, 1.05], [0, 0.152, 0.106, 1.06], [0.07, 0.146, 0.1, 1.07], [0.13, 0.14, 0.098, 1.07]];
+    const coupeShort = [[-0.3, 0.15, 0.105, 1.05], [-0.24, 0.165, 0.114, 1.05], [-0.16, 0.164, 0.113, 1.05], [-0.08, 0.158, 0.11, 1.05], [0, 0.152, 0.106, 1.06], [0.07, 0.146, 0.1, 1.07], [0.13, 0.14, 0.098, 1.07]];
     this.bassin.maj(coupeShort.map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 0.13));
     this.ceinture.maj([[0.12, 0.142, 0.1, 1.07], [0.15, 0.141, 0.099, 1.07], [0.18, 0.139, 0.097, 1.07]].map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 0.18));
     // Épaules, pectoraux, trapèzes.
@@ -354,6 +412,14 @@ export class Animation3D {
       this.deltoides[i].position.copy(e).addScaledVector(d, 0.035).addScaledVector(dos, 0.005);
       this.deltoides[i].quaternion.setFromUnitVectors(Y, d);
     }
+    for (const [i, cote] of [[0, 1], [1, -1]]) {
+      const n = niveau(0.8, 0, 0, 1);
+      this.pecs[i].position.copy(n.centre).addScaledVector(n.lat, cote * 0.07).addScaledVector(n.av, 0.078);
+      this.pecs[i].quaternion.setFromRotationMatrix(new Matrix4().makeBasis(n.lat, dos, n.av));
+    }
+    const nA = niveau(0.42, 0, 0, 1);
+    this.abdos.position.copy(nA.centre).addScaledVector(nA.av, 0.074);
+    this.abdos.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(nA.lat, dos, nA.av));
     const nT = niveau(1.0, 0, 0, 1);
     this.trapeze.position.copy(centreE).addScaledVector(dos, 0.02).addScaledVector(nT.av, -0.02);
     this.trapeze.scale.set(0.15, 0.05, 0.07);
