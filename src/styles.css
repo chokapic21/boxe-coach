@@ -305,6 +305,7 @@ details.replie[open]>summary::after{content:"－"}
 .eclat-traits{stroke:#f2cf75;stroke-width:2;stroke-linecap:round}
 .anim.en-pause .anim-svg{opacity:.85}
 .anim.en-pause::after{content:"En pause · touche pour reprendre";position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--doux);background:rgba(13,11,8,.8);padding:3px 10px;border-radius:12px;white-space:nowrap}
+.anim-3d .anim-toile{background:radial-gradient(closest-side at 50% 45%,rgba(214,173,76,.2),rgba(214,173,76,.06) 60%,transparent)}
 .anim-toile{display:block;max-width:100%;margin:0 auto;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .anim.en-pause .anim-toile{opacity:.85}
 .anim-legende{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}

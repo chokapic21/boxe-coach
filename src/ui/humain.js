@@ -12,7 +12,9 @@ const Y = new Vector3(0, 1, 0);
 const promesses = new Map();
 /** Charge chaque modèle une seule fois (le service worker le garde ensuite pour le hors-ligne). */
 export function chargerHumain(url) {
-  if (!promesses.has(url)) promesses.set(url, new GLTFLoader().loadAsync(url).catch((e) => { promesses.delete(url); throw e; }));
+  // url peut aussi être le fichier déjà en mémoire (ArrayBuffer), pour une page qui l'embarque.
+  const charger = () => (url instanceof ArrayBuffer ? new GLTFLoader().parseAsync(url, "") : new GLTFLoader().loadAsync(url));
+  if (!promesses.has(url)) promesses.set(url, charger().catch((e) => { promesses.delete(url); throw e; }));
   return promesses.get(url);
 }
 
@@ -153,9 +155,9 @@ export class Humain {
     // Style « silhouette » : un corps humain lisse d'une seule matière, sans visage ni cheveux,
     // short noir satiné à ceinture or, chaussures noires.
     const M = {
-      peau: new MeshPhysicalMaterial({ vertexColors: true, color: 0x9a7a5c, roughness: 0.5, metalness: 0, sheen: 0.6, sheenRoughness: 0.5, sheenColor: 0xffc98a, clearcoat: 0.25, clearcoatRoughness: 0.45 }),
-      short: new MeshPhysicalMaterial({ color: 0x0e0c0a, roughness: 0.62, sheen: 1, sheenRoughness: 0.5, sheenColor: 0x5a4a30 }),
-      or: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.7 }),
+      peau: new MeshPhysicalMaterial({ vertexColors: true, color: 0x8f8e8b, roughness: 0.6, metalness: 0, sheen: 0.3, sheenRoughness: 0.6, sheenColor: 0xffffff, clearcoat: 0.08, clearcoatRoughness: 0.6 }),
+      short: new MeshPhysicalMaterial({ color: 0xb4862a, roughness: 0.38, metalness: 0.15, sheen: 1, sheenRoughness: 0.35, sheenColor: 0xffd890, clearcoat: 0.35, clearcoatRoughness: 0.3 }),
+      or: new MeshPhysicalMaterial({ color: 0x15120e, roughness: 0.5 }),
       chaussure: new MeshPhysicalMaterial({ color: 0x0c0a08, roughness: 0.5, sheen: 0.25, sheenColor: 0x5a4a30, clearcoat: 0.3, clearcoatRoughness: 0.5 }),
     };
     const matiere = (nom) => /^(Skin|Eyes)$/.test(nom) ? M.peau

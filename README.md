@@ -217,7 +217,7 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 
 ### Boxeur 3D (version finale de la 5.18)
 Corps athlétique MakeHuman (ara3d, réglages `src/assets/boxeur-ara3d.json` : détail moyen, carrure d'athlète,
-short noir, bottines) sans textures (1,2 Mo). `ui/humain.js` lui donne une seule matière (peau satinée chaude),
+short, pieds nus) sans textures (1,2 Mo). `ui/humain.js` en fait un mannequin gris mat, short et gants dorés,
 cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
 avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
 `python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.

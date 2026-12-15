@@ -47,7 +47,7 @@ const matieres = () => ({
   gant: new MeshPhysicalMaterial({ color: 0xa3161c, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
   // Gants du corps lisse : avant en or, arrière en bronze.
   gantOr: new MeshPhysicalMaterial({ color: 0xe0ac3c, roughness: 0.28, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.2 }),
-  gantBronze: new MeshPhysicalMaterial({ color: 0x6b4a1e, roughness: 0.32, metalness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
+  gantBronze: new MeshPhysicalMaterial({ color: 0xb8862a, roughness: 0.32, metalness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
   poignetAv: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.6, clearcoat: 0.5 }),
   poignetAr: new MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.6 }),
   short: new MeshPhysicalMaterial({ color: 0x141110, roughness: 0.38, sheen: 1, sheenRoughness: 0.35, sheenColor: 0x6a5a40, side: DoubleSide }),
@@ -346,8 +346,9 @@ export class Animation3D {
       this.raf = requestAnimationFrame(boucle);
     };
     this.raf = requestAnimationFrame(boucle);
-    if (!globalThis.claude && location.protocol !== "file:") {
-      chargerHumain(URL_HUMAIN).then((gltf) => {
+    // Page de démonstration : elle donne elle-même l'adresse du corps (globalThis.__boxeurUrl).
+    if (globalThis.__boxeurUrl || (!globalThis.claude && location.protocol !== "file:")) {
+      chargerHumain(globalThis.__boxeurUrl ?? URL_HUMAIN).then((gltf) => {
         if (this.detruit) return;
         this.humain = new Humain(gltf);
         for (const [k, g] of Object.entries(this.gants)) {
