@@ -236,6 +236,10 @@ export class Animation3D {
     const contre = new DirectionalLight(0xe0b45a, 2.2);
     contre.position.set(-2.5, 2.2, -2.2);
     scene.add(contre);
+    // Deuxième contre-jour or, de l'autre côté : un liseré doré dessine tout le contour du boxeur.
+    const contre2 = new DirectionalLight(0xffc860, 2.4);
+    contre2.position.set(-1.5, 2.6, 2.8);
+    scene.add(contre2);
     const appoint = new DirectionalLight(0x9fb3d9, 0.5);
     appoint.position.set(-1, 1, 3);
     scene.add(appoint);

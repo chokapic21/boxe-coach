@@ -73,8 +73,8 @@ export class Humain {
     // Style « silhouette » : un corps humain lisse d'une seule matière, sans visage ni cheveux,
     // short noir satiné à ceinture or, chaussures noires.
     const M = {
-      peau: new MeshPhysicalMaterial({ color: 0xa8824c, roughness: 0.36, metalness: 0.15, sheen: 0.8, sheenRoughness: 0.45, sheenColor: 0xffd890, clearcoat: 0.35, clearcoatRoughness: 0.35 }),
-      short: new MeshPhysicalMaterial({ color: 0x15120f, roughness: 0.38, sheen: 1, sheenRoughness: 0.35, sheenColor: 0x7a6440 }),
+      peau: new MeshPhysicalMaterial({ color: 0x3d3024, roughness: 0.34, metalness: 0.45, sheen: 1, sheenRoughness: 0.4, sheenColor: 0xc9a05a, clearcoat: 0.7, clearcoatRoughness: 0.25 }),
+      short: new MeshPhysicalMaterial({ color: 0x0e0c0a, roughness: 0.62, sheen: 1, sheenRoughness: 0.5, sheenColor: 0x5a4a30 }),
       or: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.7 }),
       chaussure: new MeshStandardMaterial({ color: 0x100e0b, roughness: 0.4 }),
     };
@@ -160,6 +160,12 @@ export class Humain {
     // Bras : la cible du gant est prise depuis l'épaule du modèle (même allonge relative que chez nous).
     for (const c of ["Av", "Ar"]) {
       const g = c === "Av" ? "Left" : "Right";
+      // La clavicule suit un peu le bras (épaule qui monte et avance) : pas d'épaule pointue quand le bras se lève.
+      if (os[`${g}Shoulder`]) {
+        const vers = new Vector3().subVectors(P[`coude${c}`], P[`e${c}`]).normalize();
+        const clav = new Vector3().subVectors(posMonde(os[`${g}Arm`]), posMonde(os[`${g}Shoulder`])).normalize();
+        viser(os[`${g}Shoulder`], os[`${g}Arm`], clav.lerp(vers, 0.35).normalize(), 0.5);
+      }
       const epaule = posMonde(os[`${g}Arm`]);
       const versGant = new Vector3().subVectors(P[`gant${c}`], P[`e${c}`]).multiplyScalar(kB);
       const coude = new Vector3().subVectors(P[`coude${c}`], new Vector3().addVectors(P[`e${c}`], P[`gant${c}`]).multiplyScalar(0.5));
@@ -170,6 +176,8 @@ export class Humain {
       const qAvantBras = os[`${g}ForeArm`].getWorldQuaternion(new Quaternion());
       const qpm = os[`${g}Hand`].parent.getWorldQuaternion(new Quaternion());
       os[`${g}Hand`].quaternion.copy(qpm.invert().multiply(qAvantBras));
+      // La main est cachée dans le gant : on la replie pour que les doigts ne percent pas le cuir.
+      os[`${g}Hand`].scale.setScalar(0.55);
       os[`${g}Hand`].updateMatrixWorld(true);
     }
     // Jambes : cheville posée où la nôtre est, genou plié vers l'avant.
