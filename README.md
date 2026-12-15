@@ -8,6 +8,7 @@ Application web installable (PWA) de coaching en boxe anglaise, pensée pour iPh
 - Programme de 8 semaines (contenu de `boxe-contenu/`), recalculé selon les jours de club et le matériel.
 - Séance guidée : fatigue avant, douleur, chaque exercice avec consigne, techniques liées, chrono intégré, note de difficulté /10, résultats des tests, critère de la semaine, notes.
 - Chrono de rounds : round, repos, nombre de rounds, préparation, alerte de fin ; cloche et bips ; écran gardé allumé quand possible.
+- Musique de l'utilisateur gardée sous la voix et la cloche : session audio « ambient » (iOS 16.4+) et son de l'app mis en veille entre deux annonces ; volume du coach réglable (src/domain/audio.js, src/ui/session-audio.js, src/ui/son.js).
 - Bibliothèque de 25 techniques, textes adaptés à la garde, recherche et filtres.
 - Suivi : statistiques, difficulté des dernières séances, tests physiques, historique détaillé.
 - Sauvegarde : localStorage + copie dans le compte Claude (base de l'artifact, privée), export/import par copier-coller.
@@ -189,3 +190,15 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Profil : un combat passé le dit (« mets la date du prochain »).
 - Accessibilité (axe-core, WCAG A/AA) : 0 problème sur accueil, profil, programme, bilan et récupération.
 - 248 tests, e2e 167 vérifications.
+
+## Version 5.17 (15 déc.) : trois idées tirées de Shadow Boxing
+- **Revoir les coups en pause** : pendant un chrono avec coach vocal, mettre en pause affiche les 3 derniers appels (le plus récent d'abord). Chaque appel mène à sa fiche : celle de la combinaison quand elle existe (`technique_id` gardé dans la réserve), sinon celle de chaque coup ou défense (`fichesDeAppel`, `domain/annonces.js`). La fiche s'ouvre par-dessus le chrono (animation, 3 points clés) et « Retour au chrono » le retrouve exactement où il était.
+- **« J'ai X minutes »** : dans « Autres choix » de la séance du jour, 10, 20, 30 ou 45 min (seulement les durées plus courtes que la séance, `tempsProposes`). `seanceExpress(se, minutes)` garde l'échauffement le plus court et le cœur de la séance (rounds en moins si besoin) ; à 10 min, échauffement 3 min et retour au calme 2 min pour garder un round de boxe ; s'il reste du temps, l'échauffement complet puis le retour au calme entier reviennent. Les exercices raccourcis sont marqués « raccourci ». Pas pour la séance C (course, facultative).
+- **Leçon avant un coup nouveau** (`domain/lecons.js`) : la semaine où une technique arrive dans le programme, l'exercice l'annonce et « Leçon, puis le chrono » montre d'abord l'animation, la vidéo (passage choisi pour la fiche) et 3 points à retenir. Vue ou passée, elle ne revient plus (`profil.lecons_vues`) ; une technique déjà évaluée dans sa fiche est considérée comme connue.
+- Tests : `tests/idees-9-11.test.mjs` ; parcours e2e : leçons de la semaine 1, pause avec les derniers coups et fiche, séance de 20 min.
+
+## Version 5.19 (15 déc.) : trois petites idées tirées des apps concurrentes
+- **« Ensuite : … »** : pendant un exercice de la séance, une ligne au-dessus des boutons dit ce qui vient après (nom et format de l'exercice suivant, ou « fin de la séance ») ; la même ligne s'affiche sous le chrono de l'exercice (`texteEnsuite`, `ui/views/seance.js` ; option `ensuite` de `ChronoUI`).
+- **Combo encadré** : le combo annoncé par le coach vocal s'affiche dans un cadre or sous le chrono. Le cadre reste invisible tant qu'il n'y a rien à lire, pour que rien ne bouge.
+- **Difficulté en petits gants** (`domain/difficulte.js`) : moyenne des difficultés visées des exercices, pondérée par leur durée (sans le retour au calme), puis 1 à 5 gants (moins de 3,5 → 1, 4,5 → 2, 5,5 → 3, 6,5 → 4, au-delà → 5) et un mot (très douce à dure). Affichée sur la séance du jour (version allégée comprise), dans Programme et avant de commencer.
+- Tests : `tests/difficulte.test.mjs` ; parcours e2e : gants dans Programme et avant la séance, « Ensuite » sur l'exercice et sous le chrono, cadre du combo.

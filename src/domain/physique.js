@@ -77,31 +77,54 @@ export function seanceMobiliteSeule(numero) {
  * (technique et shadow pour A, circuit et corde pour B), raccourci d'un ou plusieurs rounds s'il le faut,
  * et 3 minutes de retour au calme. Mieux vaut une petite séance que rien : elle compte comme faite dans la semaine.
  * La séance C (facultative) n'a pas de version express.
+ *
+ * « J'ai X minutes » (5.17, idée de Shadow Boxing) : même logique pour 10, 20, 30 ou 45 minutes.
+ * À 10 minutes, échauffement et retour au calme raccourcis (3 et 2 min) pour garder au moins un round de boxe.
+ * Quand il reste du temps une fois le cœur de séance placé, on rend l'échauffement complet puis le retour au calme entier.
  */
 export const EXPRESS_MIN = 15;
+export const TEMPS_DISPONIBLES = [10, 20, 30, 45];
 const PRIORITE_EXPRESS = { A: ["technique", "combinaisons", "shadow", "physique"], B: ["circuit", "cardio", "shadow", "physique"] };
+const duree = (b) => b?.duree_min ?? 0;
+
+/** Les choix « J'ai X minutes » utiles pour une séance : seulement ceux plus courts que la séance (5 min de marge). */
+export function tempsProposes(se) {
+  if (!PRIORITE_EXPRESS[se.code]) return [];
+  return TEMPS_DISPONIBLES.filter((m) => m <= se.duree_estimee_min - 5);
+}
+
 export function seanceExpress(se, minutes = EXPRESS_MIN) {
   const ordre = PRIORITE_EXPRESS[se.code];
   if (!ordre) return null;
-  const echauffement = [...se.blocs.filter((b) => b.type === "echauffement")].sort((a, b) => (a.duree_min ?? 0) - (b.duree_min ?? 0))[0];
+  const court = minutes <= 12;
+  const echauffements = se.blocs.filter((b) => b.type === "echauffement");
+  const plusCourt = [...echauffements].sort((a, b) => duree(a) - duree(b))[0];
+  const echauffement = plusCourt && court && duree(plusCourt) > 3 ? { ...plusCourt, format: "3 min (version courte)", duree_min: 3, express: true } : plusCourt;
   const calme = se.blocs.find((b) => b.type === "retour_calme");
-  let total = (echauffement?.duree_min ?? 0) + (calme ? 3 : 0);
+  const dureeCalme = court ? 2 : 3;
+  let total = duree(echauffement) + (calme ? dureeCalme : 0);
   const garde = new Map(); // bloc d'origine → version express
+  if (plusCourt) garde.set(plusCourt, echauffement);
   for (const type of ordre) for (const b of se.blocs) {
     if (b.type !== type || garde.has(b)) continue;
     // Trop long : on enlève des rounds (ou des tours) jusqu'à ce que ça tienne, jamais en dessous d'un.
     let r = b;
-    for (let k = 1; total + (r.duree_min ?? 0) > minutes && estAjustable(b); k++) {
+    for (let k = 1; total + duree(r) > minutes && estAjustable(b); k++) {
       const plus = ajusterBloc(b, -k);
       if (plus === r || plus.duree_min === r.duree_min) break;
       r = plus;
     }
-    if (total + (r.duree_min ?? 0) > minutes) continue;
+    if (total + duree(r) > minutes) continue;
     const { ajuste, format_programme, ...propre } = r;
     garde.set(b, r === b ? b : { ...propre, express: true });
-    total += r.duree_min ?? 0;
+    total += duree(r);
   }
-  const corps = se.blocs.filter((b) => garde.has(b)).map((b) => garde.get(b));
-  const blocs = [echauffement, ...corps, calme && { ...calme, format: "3 min", duree_min: 3 }].filter(Boolean);
-  return { ...se, id: se.id, blocs, express: true, titre: `${se.titre} (express)`, duree_estimee_min: pyRound(blocs.reduce((s, b) => s + (b.duree_min ?? 0), 0)) };
+  // Du temps en trop : les autres parties de l'échauffement, puis le retour au calme entier.
+  for (const b of echauffements) if (!garde.has(b) && total + duree(b) <= minutes) { garde.set(b, b); total += duree(b); }
+  let finCalme = calme && { ...calme, format: `${dureeCalme} min`, duree_min: dureeCalme };
+  if (calme && total - dureeCalme + duree(calme) <= minutes) { total += duree(calme) - dureeCalme; finCalme = calme; }
+  const corps = se.blocs.filter((b) => garde.has(b) && b.type !== "retour_calme").map((b) => garde.get(b));
+  const blocs = [...corps, finCalme].filter(Boolean);
+  const titre = minutes === EXPRESS_MIN ? `${se.titre} (express)` : `${se.titre} (${minutes} min)`;
+  return { ...se, id: se.id, blocs, express: true, minutes, titre, duree_estimee_min: pyRound(blocs.reduce((s, b) => s + duree(b), 0)) };
 }

@@ -2,12 +2,14 @@
 // Usage : node scripts/e2e.mjs <url> <dossier captures>
 import { chromium } from "playwright-core";
 const [url, dossier] = process.argv.slice(2);
-const navigateur = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
+const navigateur = await chromium.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
 const page = await navigateur.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const erreurs = [];
 // Espion de synthèse vocale : on note ce qui est dit au lieu de le prononcer.
 await page.addInitScript(() => {
   window.__dits = [];
+  // Session audio d'iPhone simulée (Chrome ne l'a pas) : on vérifie que l'app demande « ambient ».
+  if (!navigator.audioSession) Object.defineProperty(navigator, "audioSession", { value: { type: "auto" }, configurable: true });
   if (window.speechSynthesis) {
     window.speechSynthesis.speak = (u) => { if (u.text.trim()) window.__dits.push(u.text); };
     window.speechSynthesis.cancel = () => {};
@@ -52,6 +54,22 @@ await page.waitForTimeout(150);
 verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 0, "« pas de club finalement » retire le rappel");
 verifier(await page.locator(".conseil").count() <= 1, "un seul conseil à la fois");
 await shot("02b-accueil-simple");
+// 5.17 : « J'ai X minutes » dans les autres choix de la séance du jour.
+if (await page.locator(".carte-jour .temps-dispo").count()) {
+  await page.click(".carte-jour details.options-jour summary");
+  await shot("02d-temps-dispo");
+  await page.click('.carte-jour .temps-dispo [data-minutes="20"]');
+  await page.waitForSelector('[data-action="fatigue"]');
+  verifier((await page.locator(".seance-entete h1").textContent()).includes("(20 min)"), "5.17 : séance taillée pour 20 minutes");
+  const min = Number((await page.locator(".etape .discret", { hasText: "environ" }).innerText()).match(/environ (\d+) min/)[1]);
+  verifier(min <= 20 && min >= 15, `5.17 : ${min} min au programme`);
+  await page.click('[data-action="etape"][data-pas="1"]');
+  await page.click('[data-action="etape"][data-pas="-1"]');
+  await page.goto(url + "#seance"); await page.waitForSelector('[data-action="fatigue"]');
+  await page.click('[data-action="etape"][data-pas="1"]');
+  await page.evaluate(() => { const e = JSON.parse(localStorage.getItem("boxe.etat.v1")); delete e.logs[e.profil.seance_en_cours]; e.profil.seance_en_cours = null; localStorage.setItem("boxe.etat.v1", JSON.stringify(e)); });
+  await page.goto(url); await page.waitForSelector(".carte-jour");
+} else console.log("(pas de séance proposée aujourd'hui : « J'ai X minutes » non testé ici)");
 await page.click('#onglets [data-route="suivi"]');
 await page.waitForSelector(".bilan");
 verifier(await page.locator(".coach-prog, .famille, .test-mois").count() === 0, "Progrès d'un débutant : aucune carte vide");
@@ -66,10 +84,12 @@ verifier(await page.locator(".jcal .m.club.prevu").count() >= 1, "les jours de c
 await page.click('[data-action="onglet-prog"][data-o="semaines"]');
 await page.waitForSelector(".semaine-prog.courante");
 await shot("03-programme");
+verifier(await page.locator(".semaine-prog.courante .gants-difficulte").count() === 3, "5.19 : chaque séance de la semaine montre sa difficulté en gants");
 verifier(await page.locator(".semaine-prog.courante .badge").count() > 0, "les blocs de sac sont marqués « adapté »");
 await page.click('.semaine-prog.courante [data-seance="s1-a"]');
 await page.waitForSelector('[data-action="fatigue"]');
 await shot("04-seance-avant");
+verifier((await page.locator(".gants-difficulte").getAttribute("aria-label")).startsWith("Difficulté"), "5.19 : avant de commencer, la difficulté en gants");
 await page.click('[data-action="fatigue"][data-n="3"]');
 const nbBlocs = (await page.locator(".pas i").count()) - 2;
 verifier(nbBlocs === 7, `séance A semaine 1 : 7 exercices (${nbBlocs})`);
@@ -82,8 +102,19 @@ for (let i = 0; i < nbBlocs; i++) {
   await page.click(`#bloc-${i} [data-action="note"][data-n="${notes[i]}"]`);
   if (i === 3) {
     await shot("05-seance-etape");
+    verifier((await page.locator(".nav-etapes .ensuite").innerText()).includes("Shadow"), "5.19 : « Ensuite » annonce l'exercice suivant");
+    verifier((await page.locator("#bloc-3 .lecon-annonce").textContent()).includes("Le jab"), "5.17 : l'exercice annonce les techniques nouvelles de la semaine");
     await page.click('#bloc-3 [data-action="chrono-bloc"]');
+    // 5.17 : leçon avant un coup nouveau (animation, points clés), puis le chrono.
+    await page.waitForSelector("#calque-chrono .lecon #anim-lecon svg");
+    verifier((await page.locator("#calque-chrono .lecon .surtitre").innerText()).includes("1/3"), "5.17 : leçon 1/3 avant les rounds");
+    await shot("05b-lecon");
+    await page.click('#calque-chrono [data-action="lecon-suite"]');
+    await page.waitForSelector('#calque-chrono .lecon .surtitre >> text=/2\\/3/');
+    await page.click('#calque-chrono [data-action="lecon-passer"]');
     await page.waitForSelector("#calque-chrono .chrono");
+    const vues = await page.evaluate(() => JSON.parse(localStorage.getItem("boxe.etat.v1")).profil.lecons_vues);
+    verifier(vues.length === 3, "5.17 : leçon vue + leçons passées ne reviendront pas (" + vues.join(", ") + ")");
     await page.click('#calque-chrono [data-c="go"]');
     await page.waitForTimeout(1200);
     await shot("06-chrono-prep");
@@ -91,10 +122,12 @@ for (let i = 0; i < nbBlocs; i++) {
     await page.waitForTimeout(400);
     verifier((await page.locator("#calque-chrono .phase").innerText()).startsWith("Round 1/2"), "le chrono passe au round 1");
     await shot("07-chrono-round");
+    verifier(/ensuite/i.test(await page.locator("#calque-chrono .ensuite").innerText()), "5.19 : « Ensuite » aussi sous le chrono");
     await page.click('#calque-chrono [data-c="passer"]');
     await page.waitForTimeout(300);
     verifier((await page.locator("#calque-chrono .phase").innerText()) === "Repos", "puis au repos");
     await page.click('#calque-chrono [data-c="fermer"]');
+    verifier(await page.locator("#bloc-3 .lecon-annonce").count() === 0, "5.17 : une fois vues, plus d'annonce de leçon");
   }
   if (i === 1) {
     await page.click('[data-action="etape"][data-pas="-1"]');
@@ -271,6 +304,21 @@ verifier((await page.locator("#zone-chrono .round").innerText()).startsWith("3 �
 await page.click('[data-action="pas"][data-k="rounds"][data-d="1"]');
 verifier((await page.locator("#zone-chrono .round").innerText()).startsWith("4 × 3:00"), "réglage du nombre de rounds");
 await shot("11-chrono");
+// Musique : par défaut, l'app se mélange à la musique de l'utilisateur ; volume du coach réglable.
+verifier(await page.isChecked('[data-action="musique"]'), "musique : « garder ma musique » coché par défaut");
+verifier(await page.evaluate(() => navigator.audioSession.type) === "ambient", "musique : session audio « ambient » (se mélange à Spotify)");
+await page.locator("#volume-coach").fill("60");
+verifier((await page.textContent("#volume-coach-val")).trim() === "60 %", "volume du coach : affiché pendant le réglage");
+verifier(await page.evaluate(() => JSON.parse(localStorage.getItem("boxe.etat.v1")).profil.audio.volume) === 60, "volume du coach : enregistré");
+await page.click('[data-action="musique"]');
+verifier(await page.evaluate(() => navigator.audioSession.type) === "auto", "musique décochée : comportement normal du navigateur");
+await page.click('[data-action="musique"]');
+verifier(await page.evaluate(() => navigator.audioSession.type) === "ambient", "musique recochée");
+await page.locator("#volume-coach").evaluate((n) => n.scrollIntoView());
+await shot("11b-chrono-musique");
+await page.click('#zone-chrono [data-c="go"]');
+await page.waitForTimeout(300);
+await page.click('#zone-chrono [data-c="go"]');
 
 await page.click('#onglets [data-route="accueil"]');
 await page.click('[data-route="profil"]');
@@ -343,11 +391,27 @@ await page.waitForTimeout(6000);
 const dits = await page.evaluate(() => window.__dits);
 verifier(dits.length >= 1, "la voix annonce des combos pendant le round : " + dits.join(" / "));
 verifier((await page.locator("#zone-chrono .annonce").innerText()).length > 0, "l'annonce s'affiche en grand");
+verifier(await page.locator("#zone-chrono .annonce").evaluate((n) => getComputedStyle(n).borderTopColor !== "rgba(0, 0, 0, 0)"), "5.19 : le combo annoncé est encadré");
 await shot("17-chrono-annonce");
 await page.click('#zone-chrono [data-c="vocal"]');
 await page.evaluate(() => { window.__dits = []; });
 await page.waitForTimeout(4000);
 verifier((await page.evaluate(() => window.__dits)).length === 0, "voix coupée : plus rien n'est dit");
+await page.click('#zone-chrono [data-c="go"]');
+// 5.17 : en pause, les derniers coups annoncés et leur fiche, sans perdre le chrono.
+await page.waitForSelector("#zone-chrono .revoir-coups:not([hidden]) li");
+const nbRevoir = await page.locator("#zone-chrono .revoir-coups li").count();
+verifier(nbRevoir >= 1 && nbRevoir <= 3, `5.17 : en pause, les ${nbRevoir} derniers coups annoncés`);
+const tempsPause = await page.locator("#zone-chrono .temps").innerText();
+await page.locator("#zone-chrono .revoir-coups .puce").first().scrollIntoViewIfNeeded();
+await shot("17b-pause-derniers-coups");
+await page.locator("#zone-chrono .revoir-coups .puce").first().click();
+await page.waitForSelector("#zone-chrono .fiche-rapide:not([hidden]) .anim-svg");
+await shot("17c-pause-fiche");
+await page.click('#zone-chrono [data-c="fiche-fermer"]');
+verifier(await page.locator("#zone-chrono .fiche-rapide").isHidden() && (await page.locator("#zone-chrono .temps").innerText()) === tempsPause, "5.17 : la fiche se referme, le chrono n'a pas bougé");
+await page.click('#zone-chrono [data-c="go"]');
+verifier(await page.locator("#zone-chrono .revoir-coups").isHidden(), "5.17 : on reprend, la liste disparaît");
 await page.click('#zone-chrono [data-c="go"]');
 
 // ---------- V3 : exercices des pros ----------

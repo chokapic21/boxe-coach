@@ -21,6 +21,7 @@ import { bilanCombat } from "./views/bilan-combat.js";
 import { bilanAOuvrir } from "../domain/bilan-combat.js";
 import { prosListe, proFiche } from "./views/pros.js";
 import { html, deleguer } from "./dom.js";
+import { reglerAudio } from "./session-audio.js";
 import { icone } from "./commun.js";
 import { accueil } from "./views/accueil.js";
 import { programme } from "./views/programme.js";
@@ -71,6 +72,9 @@ const ctx = {
       reglages: { ...p.vocal },
       variables: techniquesData.gardes[p.garde].variables,
       surBascule: (actif) => store.majProfil({ vocal: { ...store.profil.vocal, actif } }),
+      // Pour revoir les derniers coups en pause : fiche adaptée à la garde, animation en miroir en fausse garde.
+      fiche: (id) => ctx.technique(id),
+      fausseGarde: p.garde === "fausse-garde",
     };
   },
   aller(route) {
@@ -139,12 +143,15 @@ function rendre({ garderDefilement = false } = {}) {
 function actionsDe() {
   return {
     aller: (el) => { ctx.aller(el.dataset.route); scrollTo(0, 0); },
-    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { express: el.dataset.express === "1", allege: el.dataset.normale || el.dataset.express ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil, logs: store.logs }) }),
+    commencer: (el) => commencerSeance(ctx, el.dataset.seance, { express: el.dataset.express === "1", minutes: Number(el.dataset.minutes) || null, allege: el.dataset.normale || el.dataset.express ? null : allegementDuJour({ carnet: store.carnet, profil: store.profil, logs: store.logs }) }),
     ...(vueActive?.actions ?? {}),
   };
 }
 
 function demarrer() {
+  // Musique de l'utilisateur sous la voix et la cloche : réglage appliqué au lancement et à chaque changement.
+  reglerAudio(store.profil.audio);
+  store.ecouter((e) => reglerAudio(e.profil.audio));
   document.getElementById("onglets").innerHTML = ONGLETS.map(([id, nom, ico]) => html`<button data-action="aller" data-route="${id}">${icone(ico)}<span>${nom}</span></button>`.s).join("");
   const racine = document.body;
   const appeler = (el, e) => { const fn = actionsDe()[el.dataset.action]; if (fn) fn(el, e, ctx); };

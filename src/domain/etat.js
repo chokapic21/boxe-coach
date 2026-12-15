@@ -6,6 +6,7 @@ import { JOURS } from "./jours.js";
 import { MENSURATIONS_DEFAUT, reparerMensurations } from "./mesures.js";
 import { lireObjectif } from "./objectif.js";
 import { lireCombat } from "./combat.js";
+import { AUDIO_DEFAUT, lireAudio } from "./audio.js";
 
 // Version 2 (V5, étape 6) : ajout des mensurations (profil), des mesures (pesées, test du mois) et de la maîtrise technique.
 // Migration purement additive : rien n'est transformé ni retiré, une copie « avant-v2 » est gardée.
@@ -22,10 +23,12 @@ export const PROFIL_DEFAUT = Object.freeze({
   semaine: 1,
   chrono: { ...CHRONO_DEFAUT },
   son: true,
+  audio: { ...AUDIO_DEFAUT },
   vocal: { actif: true, rythme: "moyen", mode: "noms", cotes: false },
   mensurations: { ...MENSURATIONS_DEFAUT },
   ajustements: {},
   revisions: [],
+  lecons_vues: [],
   propositions_ignorees: {},
   derniere_sauvegarde: null,
   semaine_allegee: null,
@@ -48,6 +51,7 @@ export function reparer(brut) {
   const p = brut.profil && typeof brut.profil === "object" ? brut.profil : {};
   e.profil = { ...e.profil, ...p, chrono: { ...CHRONO_DEFAUT, ...(p.chrono ?? {}) }, vocal: { ...PROFIL_DEFAUT.vocal, ...(p.vocal ?? {}) } };
   if (!["lent", "moyen", "rapide"].includes(e.profil.vocal.rythme)) e.profil.vocal.rythme = "moyen";
+  e.profil.audio = lireAudio(e.profil.audio);
   if (!["orthodoxe", "fausse-garde"].includes(e.profil.garde)) e.profil.garde = "fausse-garde";
   for (const k of ["jours_club", "jours_disponibles"]) e.profil[k] = (Array.isArray(e.profil[k]) ? e.profil[k] : []).filter((j) => JOURS.includes(j));
   if (!e.profil.jours_disponibles.length) e.profil.jours_disponibles = [...JOURS];
@@ -57,6 +61,7 @@ export function reparer(brut) {
   e.profil.combat = lireCombat(e.profil.combat);
   for (const k of ["ajustements", "propositions_ignorees"]) if (!e.profil[k] || typeof e.profil[k] !== "object" || Array.isArray(e.profil[k])) e.profil[k] = {};
   if (!Array.isArray(e.profil.revisions)) e.profil.revisions = [];
+  e.profil.lecons_vues = (Array.isArray(e.profil.lecons_vues) ? e.profil.lecons_vues : []).filter((x) => typeof x === "string");
   e.profil.revisions = e.profil.revisions.filter((x) => typeof x === "string").slice(-3);
   for (const [c, a] of Object.entries(e.profil.ajustements)) if (!a || !Number.isInteger(a.delta) || Math.abs(a.delta) > 2 || !a.delta) delete e.profil.ajustements[c];
   e.profil.semaine = Math.min(8, Math.max(1, Number(e.profil.semaine) || 1));

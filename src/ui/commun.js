@@ -1,6 +1,7 @@
 // Éléments d'interface partagés entre les écrans.
 import { html, brut } from "./dom.js";
 import { lireDate } from "../domain/jours.js";
+import { difficulteSeance } from "../domain/difficulte.js";
 
 export const ICONES = {
   accueil: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
@@ -13,6 +14,16 @@ export const ICONES = {
   profil: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/>',
 };
 export const icone = (nom, cls = "ico") => html`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${brut(ICONES[nom])}</svg>`;
+
+// Petit gant plein (poing, pouce, manchette) : lisible même à 14 px, contrairement à l'icône en trait fin.
+const GANT_PLEIN = '<path d="M6.5 9.5A5.5 5.5 0 0 1 12 4h1.5A5 5 0 0 1 18.5 9v4.5a3.5 3.5 0 0 1-3.5 3.5H9.5a3 3 0 0 1-3-3z"/><path class="pouce" d="M6.6 12.2c.4-1.4 1.5-2 3.1-1.9l2 .2"/><rect x="8.5" y="17.8" width="7.5" height="3" rx=".8"/>';
+
+/** Difficulté d'une séance en petits gants (5 au plus, les premiers allumés en or). Vide si on ne peut rien dire. */
+export function gantsSeance(seance) {
+  const d = difficulteSeance(seance);
+  if (!d) return "";
+  return html`<span class="gants-difficulte" role="img" aria-label="Difficulté ${d.gants} sur 5 : ${d.mot}" title="Difficulté ${d.mot}">${Array.from({ length: 5 }, (_, i) => html`<svg class="${i < d.gants ? "g-on" : "g-off"}" viewBox="0 0 24 24" aria-hidden="true">${brut(GANT_PLEIN)}</svg>`)}</span>`;
+}
 
 const fmtCourt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 const fmtLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });

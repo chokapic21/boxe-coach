@@ -4,6 +4,7 @@ import { normaliser, mmss } from "../../domain/chrono.js";
 import { ChronoUI } from "../chrono-ui.js";
 import { RYTHMES, enMots, enChiffres } from "../../domain/annonces.js";
 import { dire, debloquerVoix, voixDisponible } from "../voix.js";
+import { lireAudio, VOLUME_MIN } from "../../domain/audio.js";
 
 const PRESETS = [
   { nom: "Débutant", c: { round_s: 120, repos_s: 60, rounds: 3 } },
@@ -48,9 +49,10 @@ export const chronoVue = {
           </div></div>`)}</div>
         </details>
         <label class="interrupteur"><input type="checkbox" data-action="son" ${ctx.store.profil.son ? "checked" : ""}><span>Son (cloche et bips)</span></label>
+        ${audioReglages(ctx)}
       </section>
       ${vocalReglages(ctx)}
-      <p class="discret petit">Sur iPhone, laisse l'écran allumé et le mode silencieux coupé pour entendre la cloche.</p>`;
+      <p class="discret petit">Sur iPhone, laisse l'écran allumé et le mode silencieux coupé pour entendre la cloche et la voix.</p>`;
   },
   monter(ctx) { monterChrono(ctx); },
   demonter() { chrono?.detruire(); chrono = null; },
@@ -78,9 +80,28 @@ export const chronoVue = {
       debloquerVoix();
       if (!dire(enMots(a.jetons, { ...v.reglages, variables: v.variables }))) ctx.toast("La voix n'est pas disponible dans ce navigateur : les annonces s'affichent à l'écran.");
     },
+    musique(el, e, ctx) { ctx.store.majProfil({ audio: { ...lireAudio(ctx.store.profil.audio), musique: el.checked } }); ctx.rafraichir(); },
+    volume(el, e, ctx) {
+      // Pas de rafraîchissement de l'écran pendant que le doigt glisse : on met juste le chiffre à jour.
+      const volume = Number(el.value);
+      ctx.store.majProfil({ audio: { ...lireAudio(ctx.store.profil.audio), volume } });
+      const sortie = document.getElementById("volume-coach-val");
+      if (sortie) sortie.textContent = `${volume} %`;
+    },
     son(el, e, ctx) { ctx.store.majProfil({ son: el.checked }); if (chrono) chrono.o.son = el.checked; },
   },
 };
+
+function audioReglages(ctx) {
+  const a = lireAudio(ctx.store.profil.audio);
+  return html`<label class="interrupteur"><input type="checkbox" data-action="musique" ${a.musique ? "checked" : ""}><span>Garder ma musique (Spotify, Apple Music…) sous la voix et la cloche</span></label>
+    <div class="reglage-volume">
+      <label for="volume-coach">Volume du coach</label>
+      <output id="volume-coach-val" for="volume-coach">${a.volume} %</output>
+      <input type="range" id="volume-coach" min="${VOLUME_MIN}" max="100" step="10" value="${a.volume}" data-action="volume">
+    </div>
+    ${a.musique ? html`<p class="discret petit">Lance ta musique avant le chrono. Si elle couvre la voix, baisse-la dans Spotify ou monte le volume du coach.</p>` : ""}`;
+}
 
 function majVocal(ctx, patch) {
   if (chrono?.h.enMarche) return ctx.toast("Mets le chrono en pause pour changer de réglage.");
