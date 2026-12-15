@@ -447,3 +447,7 @@ details.replie>summary::-webkit-details-marker{display:none}
 .bilan-combat .btn.principal{margin-top:22px}
 .combats-ligne{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;margin:6px 0}.combats-ligne b{font-weight:600}
 .ecart.mieux{color:var(--vert)}.ecart.moins{color:var(--jaune)}
+/* Volume du coach (voix et cloche) : curseur sous les interrupteurs du chrono. */
+.reglage-volume{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:8px 0 4px;font-size:15px}
+.reglage-volume output{font-variant-numeric:tabular-nums;color:var(--rouge)}
+.reglage-volume input[type=range]{grid-column:1/-1;width:100%;min-height:44px;margin:0;accent-color:var(--rouge);background:transparent}
