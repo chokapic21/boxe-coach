@@ -12,9 +12,21 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { PMREMGenerator } from "three";
 import { sequence, poseA, vivant, articulations, VUES, ORDRE_VUES } from "../domain/animation.js";
 import { chargerHumain, Humain } from "./humain.js";
+import { decoder, programme, instant } from "../domain/mouvements.js";
 
 /** Fichier du corps humain, servi à côté de la page (absent dans la copie artifact : le corps modelé reste). */
 export const URL_HUMAIN = "boxeur.glb";
+/** Mouvements filmés (capture de mouvement), servis à côté de la page. */
+export const URL_MOUVEMENTS = "mouvements.json";
+
+let promesseMouvements = null;
+/** Charge une fois les mouvements filmés (ou ceux que la page embarque dans globalThis.__mouvements). */
+export function chargerMouvements() {
+  if (globalThis.__mouvements) return Promise.resolve(decoder(globalThis.__mouvements));
+  promesseMouvements ??= fetch(URL_MOUVEMENTS).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(decoder)
+    .catch((e) => { promesseMouvements = null; throw e; });
+  return promesseMouvements;
+}
 
 const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
   "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
@@ -348,8 +360,15 @@ export class Animation3D {
     this.raf = requestAnimationFrame(boucle);
     // Page de démonstration : elle donne elle-même l'adresse du corps (globalThis.__boxeurUrl).
     if (globalThis.__boxeurUrl || (!globalThis.claude && location.protocol !== "file:")) {
-      chargerHumain(globalThis.__boxeurUrl ?? URL_HUMAIN).then((gltf) => {
+      const mouvements = chargerMouvements().catch(() => null);
+      chargerHumain(globalThis.__boxeurUrl ?? URL_HUMAIN).then(async (gltf) => {
+        const lib = await mouvements;
         if (this.detruit) return;
+        // Mouvements filmés quand chaque mouvement de la fiche en a un ; sinon les poses calculées.
+        if (lib) {
+          const prog = programme(lib, jetons);
+          if (prog.jetons.length && prog.jetons.length === this.seq.jetons.length) { this.filme = { lib, prog }; this.t = 0; }
+        }
         this.humain = new Humain(gltf);
         for (const [k, g] of Object.entries(this.gants)) {
           const cuir = k === "gantAv" ? this.mat.gantOr : this.mat.gantBronze;
@@ -385,7 +404,9 @@ export class Animation3D {
   /** Construit le corps pour l'instant courant. `horloge` sert au rebond et à la traînée. */
   dessiner(horloge = 0) {
     this.placerCamera(horloge);
-    const { pose, jeton, rang, impact } = poseA(this.seq, this.t);
+    let { pose, jeton, rang, impact } = poseA(this.seq, this.t);
+    const film = this.filme && this.humain ? instant(this.filme.lib, this.filme.prog, this.t / 1000) : null;
+    if (film) ({ jeton, rang, impact } = film);
     // Le rebond ne s'arrête pas pendant un coup, il diminue seulement.
     const force = jeton && !["garde"].includes(jeton) ? 0.35 : 1;
     const p = vivant(pose, horloge, force);
@@ -395,7 +416,8 @@ export class Animation3D {
     // Le corps : humain réaliste quand il est chargé, sinon le corps modelé ici.
     let mains;
     if (this.humain) {
-      this.humain.poser(P);
+      if (film) this.humain.poserFilme(film.pose, this.filme.lib.os);
+      else this.humain.poser(P);
       mains = {};
       for (const c of ["Av", "Ar"]) {
         const main = posMonde(this.humain.main(c));

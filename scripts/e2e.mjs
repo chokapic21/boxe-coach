@@ -212,11 +212,12 @@ verifier(!/\{(av|ar)_/.test(txt), "plus de marqueurs de garde dans la fiche");
 verifier(await page.locator("#anim-tech canvas.anim-toile").count() === 1, "fiche : le boxeur en 3D du jab est là");
 await page.waitForSelector("#anim-tech.anim-humain", { timeout: 20000 });
 verifier(true, "le corps humain lisse (boxeur.glb) est chargé à la place du corps modelé");
+verifier(await page.evaluate(() => document.getElementById("anim-tech").__anim.filme?.prog.jetons.join(",")) === "1", "le jab est un vrai mouvement filmé (mouvements.json)");
 // 5.18 : l'animation passe juste sous le résumé, avant les points clés ; plus aucune vidéo.
 verifier(await page.evaluate(() => { const blocs = [...document.querySelectorAll("#vue section.bloc")]; return blocs.findIndex((b) => b.querySelector("#anim-tech")) === 1; }), "fiche : l'animation vient juste après le résumé");
 verifier(await page.locator(".videos, iframe, .video-vignette").count() === 0, "fiche : plus de vidéo");
 const positions = new Set();
-const gantAv = () => page.evaluate(() => document.getElementById("anim-tech").__anim.etat.j.gantAv.x.toFixed(2));
+const gantAv = () => page.evaluate(() => document.getElementById("anim-tech").__anim.mains.gantAv.poing.x.toFixed(2));
 for (let k = 0; k < 12; k++) { positions.add(await gantAv()); await page.waitForTimeout(90); }
 verifier(positions.size > 2, "l'animation bouge (le gant avant part vers l'adversaire)");
 verifier((await page.getAttribute("#anim-tech canvas", "style")).includes("scaleX(-1)"), "fausse garde : l'image est le reflet (le boxeur regarde vers la gauche)");

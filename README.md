@@ -226,3 +226,11 @@ avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : 
 - **Combo encadré** : le combo annoncé par le coach vocal s'affiche dans un cadre or sous le chrono. Le cadre reste invisible tant qu'il n'y a rien à lire, pour que rien ne bouge.
 - **Difficulté en petits gants** (`domain/difficulte.js`) : moyenne des difficultés visées des exercices, pondérée par leur durée (sans le retour au calme), puis 1 à 5 gants (moins de 3,5 → 1, 4,5 → 2, 5,5 → 3, 6,5 → 4, au-delà → 5) et un mot (très douce à dure). Affichée sur la séance du jour (version allégée comprise), dans Programme et avant de commencer.
 - Tests : `tests/difficulte.test.mjs` ; parcours e2e : gants dans Programme et avant la séance, « Ensuite » sur l'exercice et sous le chrono, cadre du combo.
+
+### Mouvements filmés (Mixamo)
+
+Depuis le 15 déc., le boxeur 3D rejoue de vrais mouvements de boxeurs (capture de mouvement de la bibliothèque Mixamo d'Adobe, utilisable gratuitement dans une app) au lieu des poses calculées.
+- `src/domain/mouvements.js` : quel clip pour chaque jeton (`MOUVEMENTS_FILMES`), décodage, enchaînement avec fondus de 0,14 s, pas et pivots qui déplacent vraiment le boxeur puis retour doux au centre pour boucler.
+- `src/assets/mouvements.json` (≈ 200 Ko, copié dans `dist/` et gardé hors ligne par le service worker) : rotations des os par image, 30 i/s.
+- Refaire le fichier : `node scripts/mouvements-mixamo.mjs <dossier des .fbx>` (FBX exportés de Mixamo sans peau, 30 i/s ; copie des 57 FBX dans `/mnt/project-files/mixamo-fbx/`).
+- Sans ce fichier (ou si un jeton n'a pas de clip), l'animation garde les poses calculées de `domain/animation.js`.

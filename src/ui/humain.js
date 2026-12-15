@@ -194,6 +194,18 @@ export class Humain {
     this.teteRepos = os.Head.getWorldQuaternion(new Quaternion());
   }
 
+  /**
+   * Pose filmée (domain/mouvements.js) : chaque os reçoit directement son orientation enregistrée.
+   * @param pose { q: Float32Array (x,y,z,w par os), h: [x,y,z] bassin } @param noms noms des os, dans l'ordre de q
+   */
+  poserFilme(pose, noms) {
+    const { os } = this;
+    noms.forEach((n, i) => { const b = os[n]; if (b) b.quaternion.set(pose.q[i * 4], pose.q[i * 4 + 1], pose.q[i * 4 + 2], pose.q[i * 4 + 3]); });
+    os.Hips.position.set(pose.h[0], pose.h[1], pose.h[2]);
+    for (const g of ["Left", "Right"]) os[`${g}Hand`].scale.setScalar(0.55);
+    this.racine.updateMatrixWorld(true);
+  }
+
   /** Main du modèle (pour y attacher un gant). */
   main(cote) { return this.os[cote === "Av" ? "LeftHand" : "RightHand"]; }
 
