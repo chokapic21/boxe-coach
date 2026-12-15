@@ -221,3 +221,8 @@ short, pieds nus) sans textures (1,2 Mo). `ui/humain.js` en fait un mannequin gr
 cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
 avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
 `python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.
+## Version 5.19 (15 déc.) : trois petites idées tirées des apps concurrentes
+- **« Ensuite : … »** : pendant un exercice de la séance, une ligne au-dessus des boutons dit ce qui vient après (nom et format de l'exercice suivant, ou « fin de la séance ») ; la même ligne s'affiche sous le chrono de l'exercice (`texteEnsuite`, `ui/views/seance.js` ; option `ensuite` de `ChronoUI`).
+- **Combo encadré** : le combo annoncé par le coach vocal s'affiche dans un cadre or sous le chrono. Le cadre reste invisible tant qu'il n'y a rien à lire, pour que rien ne bouge.
+- **Difficulté en petits gants** (`domain/difficulte.js`) : moyenne des difficultés visées des exercices, pondérée par leur durée (sans le retour au calme), puis 1 à 5 gants (moins de 3,5 → 1, 4,5 → 2, 5,5 → 3, 6,5 → 4, au-delà → 5) et un mot (très douce à dure). Affichée sur la séance du jour (version allégée comprise), dans Programme et avant de commencer.
+- Tests : `tests/difficulte.test.mjs` ; parcours e2e : gants dans Programme et avant la séance, « Ensuite » sur l'exercice et sous le chrono, cadre du combo.

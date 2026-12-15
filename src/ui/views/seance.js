@@ -1,5 +1,5 @@
 import { html } from "../dom.js";
-import { nomBloc, noteur, TYPES_BLOC } from "../commun.js";
+import { nomBloc, noteur, TYPES_BLOC, gantsSeance } from "../commun.js";
 import { conseilFatigue, progressionExercice, motDuCoach } from "../../domain/coach.js";
 import { chronoPourBloc } from "../../domain/chrono.js";
 import { estAjustable } from "../../domain/progression.js";
@@ -93,8 +93,17 @@ function rendreAvant(ctx, l) {
           ${cf.niveau === "alerte" && !l.mobilite_seule ? html`<button class="btn secondaire large" data-action="remplacer-par-c">Seulement la mobilité (10 min)</button>` : ""}
           <button class="btn secondaire large" data-action="decaler">${cf.niveau === "stop" ? "Arrêter pour aujourd'hui" : "Décaler à demain"}</button>
         </div>` : ""}
-      <p class="discret">${l.blocs.length} exercices, environ ${Math.round(l.blocs.reduce((s, b) => s + (b.def.duree_min ?? 0), 0))} min.</p>
+      <p class="discret ligne-gants">${gantsSeance({ blocs: l.blocs.map((b) => b.def) })}<span>${l.blocs.length} exercices, environ ${Math.round(l.blocs.reduce((s, b) => s + (b.def.duree_min ?? 0), 0))} min.</span></p>
     </section>`;
+}
+
+/** « Ensuite : … » : ce qui vient après l'exercice en cours (le suivant, ou la fin de la séance). */
+export function texteEnsuite(ctx, l, b) {
+  const k = l.blocs.findIndex((x) => x.index === b.index);
+  const suivant = k >= 0 ? l.blocs[k + 1] : null;
+  if (!suivant) return "fin de la séance";
+  const d = suivant.def;
+  return `${nomBloc(d, ctx)}${d.format ? ` · ${d.format}` : ""}`;
 }
 
 function rendreBloc(ctx, l, b) {
@@ -175,7 +184,7 @@ function lancerChrono(ctx, i) {
   const calque = ouvrirCalque();
   const fermer = () => { fermerCalque(); ctx.rafraichir(); document.querySelector(".noter")?.scrollIntoView({ block: "center" }); };
   const shadow = ["shadow", "sac"].includes(b.def.exercice_id) && ["technique", "combinaisons", "shadow"].includes(b.def.type);
-  chrono = new ChronoUI(calque, { config: chronoPourBloc(b.def), son: ctx.store.profil.son, titre: nomBloc(b.def, ctx), surFermer: fermer,
+  chrono = new ChronoUI(calque, { config: chronoPourBloc(b.def), son: ctx.store.profil.son, titre: nomBloc(b.def, ctx), ensuite: texteEnsuite(ctx, logEnCours(ctx), b), surFermer: fermer,
     vocal: shadow ? ctx.vocal(b.def.technique_ids ?? []) : null });
 }
 
@@ -227,6 +236,7 @@ export const seance = {
       })}</div>
       ${corps}
       <nav class="nav-etapes">
+        ${etape > 0 && etape < total - 1 ? html`<p class="ensuite"><span>Ensuite</span> ${texteEnsuite(ctx, l, l.blocs[etape - 1])}</p>` : ""}
         ${etape > 0 ? html`<button class="btn secondaire" data-action="etape" data-pas="-1">‹ Précédent</button>` : html`<span></span>`}
         ${etape < total - 1 ? html`<button class="btn principal" data-action="etape" data-pas="1">${etape === 0 ? "C'est parti" : "Suivant ›"}</button>` : ""}
       </nav>

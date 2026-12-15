@@ -1,6 +1,6 @@
 // Accueil volontairement épuré : UNE action principale, la semaine en un coup d'œil, UN conseil.
 import { html } from "../dom.js";
-import { enTete, icone, dateLongue, COURT_SEANCE, LEGENDE_SEANCES, noteur } from "../commun.js";
+import { enTete, icone, dateLongue, COURT_SEANCE, LEGENDE_SEANCES, noteur, gantsSeance } from "../commun.js";
 import { seanceSansApp } from "../../domain/etat.js";
 import { JOURS, nomJour, lundiDe, ajouterJours, dateISO } from "../../domain/jours.js";
 import { conseils, planDuJour, prochaineSeance } from "../../domain/coach.js";
@@ -131,7 +131,7 @@ export const accueil = {
       carte = html`<section class="carte-jour ${active ? "" : "calme"}">
         <p class="etiquette">${reportee ? "Décalée à demain, repose-toi" : prevue ? "Aujourd'hui" : rattrapage ? (ecoulee ? `À rattraper (semaine ${p.semaine})` : "À rattraper cette semaine") : "Jour de repos prévu"} · séance ${seance.code}</p>
         <h2>${seance.titre}</h2>
-        ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret">${allege ? "Version allégée · " : ""}${allege ? alleger(seance, allege).duree_estimee_min : seance.duree_estimee_min} min environ</p>
+        ${allege ? html`<p class="conseil info">${allege.texte}</p>` : ""}<p class="discret ligne-gants">${gantsSeance(allege ? alleger(seance, allege) : seance)}<span>${allege ? "Version allégée · " : ""}${allege ? alleger(seance, allege).duree_estimee_min : seance.duree_estimee_min} min environ</span></p>
         <button class="btn ${active ? "principal" : "secondaire"} large" data-action="commencer" data-seance="${seance.id}">${active ? "Commencer" : "La faire quand même"}</button>
         ${vueAccueil.sansApp === seance.id ? panneauSansApp(seance) : html`<details class="options-jour"><summary>Autres choix</summary>
           ${tempsProposes(seance).length ? html`<div class="temps-dispo" role="group" aria-label="Temps disponible"><span>J'ai seulement</span>${tempsProposes(seance).map((m) => html`<button class="puce" data-action="commencer" data-seance="${seance.id}" data-minutes="${m}">${m} min</button>`)}</div>` : ""}
