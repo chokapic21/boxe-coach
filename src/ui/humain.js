@@ -2,7 +2,7 @@
 // que l'on fait bouger avec les articulations calculées par domain/animation.js.
 // Les os du modèle sont orientés un par un : bassin, colonne qui se tord, tête qui regarde l'adversaire,
 // bras et jambes par cinématique inverse à deux segments (longueurs du modèle), pieds selon la pointe.
-import { Vector3, Quaternion, Group, Box3 } from "three";
+import { Vector3, Quaternion, Group, Box3, MeshPhysicalMaterial, MeshStandardMaterial } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils.js";
 
@@ -70,14 +70,27 @@ export class Humain {
     this.racine.add(modele);
     this.modele = modele;
     const os = {};
+    // Style « silhouette » : un corps humain lisse d'une seule matière, sans visage ni cheveux,
+    // short noir satiné à ceinture or, chaussures noires.
+    const M = {
+      peau: new MeshPhysicalMaterial({ color: 0xa8824c, roughness: 0.36, metalness: 0.15, sheen: 0.8, sheenRoughness: 0.45, sheenColor: 0xffd890, clearcoat: 0.35, clearcoatRoughness: 0.35 }),
+      short: new MeshPhysicalMaterial({ color: 0x15120f, roughness: 0.38, sheen: 1, sheenRoughness: 0.35, sheenColor: 0x7a6440 }),
+      or: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.7 }),
+      chaussure: new MeshStandardMaterial({ color: 0x100e0b, roughness: 0.4 }),
+    };
+    const matiere = (nom) => /^Skin$/.test(nom) ? M.peau
+      : /shorts fabric/i.test(nom) ? M.short
+      : /waistband|drawstring/i.test(nom) ? M.or
+      : /stitching/i.test(nom) ? M.short
+      : /Sneaker laces/i.test(nom) ? M.or
+      : /Sneaker/i.test(nom) ? M.chaussure : null;
     modele.traverse((o) => {
       if (o.isBone) os[o.name] = o;
       if (o.isMesh) {
         o.castShadow = true; o.frustumCulled = false;
-        const m = o.material;
-        // Short noir satiné, chaussures de boxe noires : on garde les textures, on règle juste la brillance.
-        if (/shorts fabric/i.test(m.name)) { m.roughness = 0.45; }
-        if (/Skin$/.test(m.name)) { m.roughness = 0.55; }
+        const m = matiere(o.material.name);
+        if (m) o.material = m;
+        else o.visible = false; // yeux, sourcils, cils, détails de peau
       }
     });
     this.os = os;

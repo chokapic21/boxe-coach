@@ -19,7 +19,7 @@ export const URL_HUMAIN = "boxeur.glb";
 /** Le boxeur fourni par l'utilisateur (pièces rigides). */
 export const URL_MANNEQUIN = "mannequin.glb";
 /** Corps affiché : "mannequin" (modèle de l'utilisateur) ou "humain" (MakeHuman). */
-const corpsChoisi = () => globalThis.__corps ?? "mannequin";
+const corpsChoisi = () => globalThis.__corps ?? "humain";
 
 const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
   "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
@@ -50,6 +50,9 @@ const matieres = () => ({
   cheveux: new MeshStandardMaterial({ color: 0x120d09, roughness: 0.95 }),
   sourcils: new MeshStandardMaterial({ color: 0x1d140d, roughness: 0.9 }),
   gant: new MeshPhysicalMaterial({ color: 0xa3161c, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
+  // Gants du corps lisse : avant en or, arrière en bronze.
+  gantOr: new MeshPhysicalMaterial({ color: 0xe0ac3c, roughness: 0.28, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.2 }),
+  gantBronze: new MeshPhysicalMaterial({ color: 0x6b4a1e, roughness: 0.32, metalness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
   poignetAv: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.6, clearcoat: 0.5 }),
   poignetAr: new MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.6 }),
   short: new MeshPhysicalMaterial({ color: 0x141110, roughness: 0.38, sheen: 1, sheenRoughness: 0.35, sheenColor: 0x6a5a40, side: DoubleSide }),
@@ -241,7 +244,7 @@ export class Animation3D {
     scene.add(sol);
 
     // Corps
-    const m = matieres();
+    const m = matieres(); this.mat = m;
     this.m = m;
     const C = { bras: 0.3, avantBras: 0.28, cuisse: 0.45, tibia: 0.44 };
     const corps = new Group();
@@ -328,6 +331,10 @@ export class Animation3D {
         if (this.detruit) return;
         this.humain = mannequin ? new Mannequin(gltf) : new Humain(gltf);
         if (this.humain.gantsPropres) for (const g of Object.values(this.gants)) g.visible = false;
+        else for (const [k, g] of Object.entries(this.gants)) {
+          const cuir = k === "gantAv" ? this.mat.gantOr : this.mat.gantBronze;
+          g.traverse((o) => { if (o.isMesh && o.material === this.mat.gant) o.material = cuir; if (o.isMesh && o.material === this.mat.poignetAr) o.material = this.mat.chaussure; });
+        }
         this.scene.add(this.humain.racine);
         this.corps.visible = false;
         this.hote.classList.add("anim-humain");
