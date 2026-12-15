@@ -1,6 +1,7 @@
 // Lecteur d'animation SVG (5.18) : un boxeur doré, articulé, vu de trois quarts, avec traînée des gants
 // et éclat à l'impact. Les calculs (poses, coudes, genoux, projection) sont dans domain/animation.js.
 import { sequence, poseA, articulations, projeter, VUES, ORDRE_VUES, CADRE } from "../domain/animation.js";
+import { Animation3D, webglDisponible } from "./animation-3d.js";
 
 const NS = "http://www.w3.org/2000/svg";
 export const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
@@ -38,7 +39,18 @@ let compteur = 0;
 let vueChoisie = (() => { try { return localStorage.getItem("boxe.anim.vue") || "trois-quarts"; } catch { return "trois-quarts"; } })();
 if (!VUES[vueChoisie]) vueChoisie = "trois-quarts";
 
+/** Animation d'une technique : boxeur en 3D quand le téléphone sait le dessiner, sinon le dessin plat. */
 export class AnimationTechnique {
+  constructor(hote, o) {
+    if (!globalThis.__animPlate && webglDisponible()) {
+      try { return new Animation3D(hote, o); } catch { /* WebGL refusé : dessin plat */ }
+    }
+    return new AnimationPlate(hote, o);
+  }
+}
+
+/** Dessin plat (SVG), utilisé si la 3D n'est pas possible. */
+export class AnimationPlate {
   /** @param {HTMLElement} hote @param {{ jetons: string[], fausseGarde: boolean }} o */
   constructor(hote, { jetons, fausseGarde }) {
     this.hote = hote;

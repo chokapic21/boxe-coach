@@ -205,4 +205,8 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Fiche : l'animation passe juste sous le résumé, avec Pause, Ralenti et « Vue 3/4 / profil / face » (l'angle est retenu, `localStorage boxe.anim.vue`). Même animation dans la leçon avant les rounds et dans la fiche rapide en pause.
 - 6 fiches V5 animées en plus (shadow, sac, échelle de rythme, carré boxe, contre-attaque, garde inverse) ; pas le renforcement.
 - Base : 5.17 + 5.16 (musique) fusionnées.
-- 258 tests, e2e 169 vérifications.
+- Retour de l'utilisateur (« comme un vrai humain ») : **boxeur en 3D** (`ui/animation-3d.js`, three.js 0.171 intégré au fichier unique). Corps modelé à partir des mêmes articulations : torse en anneaux qui se tord entre hanches et épaules, bras et jambes musclés (profils tournés), deltoïdes, tête (mâchoire, nez, oreilles, cheveux, protège-dents), gants de cuir avec pouce et manchette (poignet doré = gant avant), short à ceinture or, chaussures montantes qui pivotent sur la pointe. Lumière de ring (face chaude, contre-jour doré), ombres douces au sol. Fausse garde = image en reflet (CSS `scaleX(-1)`).
+- Mouvements plus naturels (`domain/animation.js`) : chaîne hanches → épaules → gant (`enchainer`), coups secs, petit rebond permanent sur les appuis et garde qui vit (`vivant`), pointe des pieds qui tourne (`pAv.rot`, `pAr.rot`).
+- Sans WebGL : le dessin plat (SVG) prend le relais (`AnimationPlate`).
+- Le fichier dist/index.html passe à environ 1 Mo (three.js).
+- 260 tests, e2e 170 vérifications.

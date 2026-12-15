@@ -1,0 +1,423 @@
+// Boxeur en 3D (5.18) : un corps humain modelé à partir des articulations calculées par domain/animation.js
+// (bassin, buste qui se tord, bras et jambes musclés, tête, gants de cuir, chaussures), éclairé comme sur un ring.
+// Pas d'effets de dessin animé : seul un éclat discret marque l'arrivée du coup.
+// Rendu WebGL avec three.js ; la fausse garde est le reflet exact de l'image (comme dans le dessin plat).
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Mesh, Group, Vector3, Quaternion, Matrix4,
+  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, LatheGeometry, SphereGeometry, CylinderGeometry, CapsuleGeometry,
+  CircleGeometry, RingGeometry, BufferGeometry, BufferAttribute, Vector2, CanvasTexture, PCFSoftShadowMap, ACESFilmicToneMapping,
+  SRGBColorSpace, AdditiveBlending, DoubleSide,
+} from "three";
+import { sequence, poseA, vivant, articulations, VUES, ORDRE_VUES } from "../domain/animation.js";
+
+const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
+  "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
+  rotation: "rotation", avance: "pas avant", recule: "pas arrière", "lateral-d": "pas de côté", "lateral-g": "pas de côté", pivot: "pivot", garde: "garde" };
+const CHIFFRES = { "1c": "1", "2c": "2" };
+const COURT = { blocage: "bloc", parade: "parade", retrait: "retrait", esquive: "esquive", rotation: "rotation", avance: "avance", recule: "recule",
+  "lateral-d": "côté", "lateral-g": "côté", pivot: "pivot", garde: "garde" };
+const GANT_DU_COUP = { "1": "gantAv", "3": "gantAv", "5": "gantAv", "1c": "gantAv", "2": "gantAr", "4": "gantAr", "6": "gantAr", "2c": "gantAr" };
+
+/** Le navigateur sait-il dessiner en 3D ? */
+export function webglDisponible() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(globalThis.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch { return false; }
+}
+
+const Y = new Vector3(0, 1, 0);
+const V = (p) => new Vector3(p.x, p.y, p.z);
+
+// Matières : peau mate, cuir rouge verni, short noir, liserés or.
+const matieres = () => ({
+  peau: new MeshStandardMaterial({ color: 0xb97a55, roughness: 0.52, metalness: 0.0 }),
+  cheveux: new MeshStandardMaterial({ color: 0x17110c, roughness: 0.9 }),
+  gant: new MeshPhysicalMaterial({ color: 0xa3161c, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
+  poignetAv: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.6, clearcoat: 0.5 }),
+  poignetAr: new MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.6 }),
+  short: new MeshStandardMaterial({ color: 0x15120e, roughness: 0.55, side: DoubleSide }),
+  or: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.28, metalness: 0.7 }),
+  chaussure: new MeshStandardMaterial({ color: 0x0f0d0b, roughness: 0.45 }),
+  semelle: new MeshStandardMaterial({ color: 0xe9e2d6, roughness: 0.7 }),
+  levres: new MeshStandardMaterial({ color: 0x8a4c3a, roughness: 0.6 }),
+  protege: new MeshStandardMaterial({ color: 0xd6ad4c, roughness: 0.4, metalness: 0.3 }),
+});
+
+/** Membre musclé : profil de rayons le long de l'os (0 → longueur), bouts arrondis. */
+function membre(longueur, profil, mat) {
+  const pts = [];
+  const r0 = profil[0], r1 = profil[profil.length - 1];
+  for (let i = 0; i <= 5; i++) { const a = (i / 5) * (Math.PI / 2); pts.push(new Vector2(Math.sin(a) * r0, -Math.cos(a) * r0 * 0.9)); }
+  profil.forEach((r, i) => pts.push(new Vector2(r, (i / (profil.length - 1)) * longueur)));
+  for (let i = 1; i <= 5; i++) { const a = (i / 5) * (Math.PI / 2); pts.push(new Vector2(Math.cos(a) * r1, longueur + Math.sin(a) * r1 * 0.9)); }
+  const m = new Mesh(new LatheGeometry(pts, 20), mat);
+  m.castShadow = true;
+  return m;
+}
+
+/** Place un objet dont l'axe local Y doit aller de a vers b. */
+function orienter(obj, a, b) {
+  const d = new Vector3().subVectors(b, a).normalize();
+  obj.position.copy(a);
+  obj.quaternion.setFromUnitVectors(Y, d);
+}
+
+/** Torse : anneaux elliptiques des hanches aux épaules, qui se tordent avec la rotation du buste. */
+class Torse {
+  constructor(mat, anneaux = 14, points = 28) {
+    this.A = anneaux; this.P = points;
+    const g = new BufferGeometry();
+    this.pos = new Float32Array((anneaux * points + 1) * 3);
+    g.setAttribute("position", new BufferAttribute(this.pos, 3));
+    const idx = [];
+    for (let i = 0; i < anneaux - 1; i++) for (let j = 0; j < points; j++) {
+      const a = i * points + j, b = i * points + ((j + 1) % points), c = a + points, d = b + points;
+      idx.push(a, c, b, b, c, d);
+    }
+    const haut = anneaux * points;
+    for (let j = 0; j < points; j++) idx.push((anneaux - 1) * points + j, haut, (anneaux - 1) * points + ((j + 1) % points));
+    g.setIndex(idx);
+    this.geo = g;
+    this.mesh = new Mesh(g, mat);
+    this.mesh.castShadow = true;
+    this.mesh.frustumCulled = false;
+  }
+  /**
+   * @param niveaux [{ s, centre, lat (vers le côté avant), larg, prof, avant (bombé devant) }]
+   */
+  maj(niveaux, sommet) {
+    const { P, pos } = this;
+    let k = 0;
+    for (const n of niveaux) {
+      const lat = n.lat, av = n.av;
+      for (let j = 0; j < P; j++) {
+        const t = (j / P) * Math.PI * 2;
+        const c = Math.cos(t), s = Math.sin(t);
+        // Super-ellipse un peu carrée (dos plat, poitrine bombée devant).
+        const ex = Math.sign(c) * Math.abs(c) ** 0.8, ez = Math.sign(s) * Math.abs(s) ** 0.9;
+        const pr = n.prof * (s > 0 ? n.avant : 1);
+        pos[k++] = n.centre.x + lat.x * n.larg * ex + av.x * pr * ez;
+        pos[k++] = n.centre.y + lat.y * n.larg * ex + av.y * pr * ez;
+        pos[k++] = n.centre.z + lat.z * n.larg * ex + av.z * pr * ez;
+      }
+    }
+    pos[k++] = sommet.x; pos[k++] = sommet.y; pos[k++] = sommet.z;
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.computeVertexNormals();
+    this.geo.computeBoundingSphere();
+  }
+}
+
+/** Gant de boxe : poing rembourré, pouce collé, manchette. Axe Y = direction de l'avant-bras. */
+function fabriquerGant(m, avant) {
+  const g = new Group();
+  const poing = new Mesh(new SphereGeometry(1, 28, 20), m.gant);
+  poing.scale.set(0.066, 0.078, 0.072); poing.position.set(0, 0.07, 0.006);
+  const dessus = new Mesh(new SphereGeometry(1, 24, 16), m.gant);
+  dessus.scale.set(0.058, 0.05, 0.06); dessus.position.set(0, 0.105, 0.028);
+  const pouce = new Mesh(new CapsuleGeometry(0.02, 0.05, 6, 12), m.gant);
+  pouce.position.set(0.05, 0.06, 0.03); pouce.rotation.set(0.5, 0, -0.35);
+  const manchette = new Mesh(new CylinderGeometry(0.047, 0.044, 0.085, 24), avant ? m.poignetAv : m.poignetAr);
+  manchette.position.set(0, -0.005, 0);
+  const lacet = new Mesh(new CylinderGeometry(0.0485, 0.0485, 0.012, 24), avant ? m.or : m.chaussure);
+  lacet.position.set(0, 0.018, 0);
+  for (const x of [poing, dessus, pouce, manchette, lacet]) { x.castShadow = true; g.add(x); }
+  return g;
+}
+
+/** Tête : crâne, mâchoire, nez, oreilles, cheveux courts, protège-dents. Regarde vers +x (l'adversaire). */
+function fabriquerTete(m) {
+  const g = new Group();
+  const crane = new Mesh(new SphereGeometry(1, 32, 24), m.peau);
+  crane.scale.set(0.098, 0.112, 0.088);
+  const machoire = new Mesh(new SphereGeometry(1, 24, 16), m.peau);
+  machoire.scale.set(0.072, 0.06, 0.07); machoire.position.set(0.026, -0.058, 0);
+  const nez = new Mesh(new CapsuleGeometry(0.012, 0.03, 4, 8), m.peau);
+  nez.position.set(0.094, -0.008, 0); nez.rotation.z = 0.35;
+  const sourcils = new Mesh(new CapsuleGeometry(0.012, 0.09, 4, 8), m.peau);
+  sourcils.position.set(0.078, 0.03, 0); sourcils.rotation.x = Math.PI / 2;
+  const cheveux = new Mesh(new SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), m.cheveux);
+  cheveux.scale.set(0.103, 0.118, 0.093); cheveux.position.set(-0.008, 0.006, 0); cheveux.rotation.z = 0.35;
+  const protege = new Mesh(new CapsuleGeometry(0.014, 0.04, 4, 8), m.protege);
+  protege.position.set(0.085, -0.052, 0); protege.rotation.x = Math.PI / 2;
+  const oreilles = [-1, 1].map((c) => { const o = new Mesh(new SphereGeometry(1, 12, 10), m.peau); o.scale.set(0.016, 0.028, 0.012); o.position.set(-0.005, -0.005, c * 0.088); return o; });
+  for (const x of [crane, machoire, nez, sourcils, cheveux, protege, ...oreilles]) { x.castShadow = true; g.add(x); }
+  return g;
+}
+
+/** Sol du ring : plancher sombre, halo et cercle or. */
+function texturesol() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const x = c.getContext("2d");
+  const r = x.createRadialGradient(256, 256, 10, 256, 256, 256);
+  r.addColorStop(0, "rgba(52,42,28,.95)"); r.addColorStop(0.5, "rgba(30,25,18,.75)"); r.addColorStop(1, "rgba(13,11,8,0)");
+  x.fillStyle = r; x.fillRect(0, 0, 512, 512);
+  x.strokeStyle = "rgba(214,173,76,.28)"; x.lineWidth = 2;
+  x.beginPath(); x.arc(256, 256, 170, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = "rgba(214,173,76,.1)"; x.lineWidth = 2;
+  x.beginPath(); x.arc(256, 256, 200, 0, Math.PI * 2); x.stroke();
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+let vueChoisie = (() => { try { return localStorage.getItem("boxe.anim.vue") || "trois-quarts"; } catch { return "trois-quarts"; } })();
+if (!VUES[vueChoisie]) vueChoisie = "trois-quarts";
+
+export class Animation3D {
+  /** @param {HTMLElement} hote @param {{ jetons: string[], fausseGarde: boolean }} o */
+  constructor(hote, { jetons, fausseGarde }) {
+    this.hote = hote;
+    this.seq = sequence(jetons);
+    this.fausseGarde = fausseGarde;
+    this.vue = vueChoisie;
+    this.vitesse = 1;
+    this.t = 0;
+    this.horloge = 0;
+    this.enMarche = !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    hote.innerHTML = "";
+    hote.classList.add("anim", "anim-3d");
+    const scene = new Scene();
+    this.scene = scene;
+    const toile = document.createElement("canvas");
+    toile.className = "anim-toile";
+    toile.setAttribute("role", "img");
+    toile.setAttribute("aria-label", `Animation : ${this.seq.jetons.map((j) => NOMS[j] ?? j).join(", ")}. Toucher pour mettre en pause.`);
+    if (fausseGarde) toile.style.transform = "scaleX(-1)";
+    const r = new WebGLRenderer({ canvas: toile, antialias: true, alpha: true, powerPreference: "low-power", preserveDrawingBuffer: true });
+    r.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
+    r.shadowMap.enabled = true; r.shadowMap.type = PCFSoftShadowMap;
+    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.outputColorSpace = SRGBColorSpace;
+    this.rendu = r;
+    this.camera = new PerspectiveCamera(30, 1, 0.1, 20);
+
+    // Lumières : grande lumière chaude de face, contre-jour doré qui détache la silhouette, ambiance douce.
+    scene.add(new HemisphereLight(0xfff1dc, 0x2a2016, 1.1));
+    const cle = new DirectionalLight(0xffe7c4, 2.6);
+    cle.position.set(2.2, 3.4, 2.6); cle.castShadow = true;
+    cle.shadow.mapSize.set(1024, 1024);
+    Object.assign(cle.shadow.camera, { left: -1.2, right: 1.2, top: 2.2, bottom: -0.2, near: 0.5, far: 8 });
+    cle.shadow.radius = 4; cle.shadow.bias = -0.0005;
+    cle.target.position.set(0.2, 0.8, 0);
+    scene.add(cle, cle.target);
+    const contre = new DirectionalLight(0xe0b45a, 2.2);
+    contre.position.set(-2.5, 2.2, -2.2);
+    scene.add(contre);
+    const appoint = new DirectionalLight(0x9fb3d9, 0.5);
+    appoint.position.set(-1, 1, 3);
+    scene.add(appoint);
+    const sol = new Mesh(new CircleGeometry(1.5, 64), new MeshStandardMaterial({ map: texturesol(), transparent: true, roughness: 0.9 }));
+    sol.rotation.x = -Math.PI / 2; sol.position.set(0.1, 0, 0); sol.receiveShadow = true;
+    scene.add(sol);
+
+    // Corps
+    const m = matieres();
+    this.m = m;
+    const C = { bras: 0.3, avantBras: 0.28, cuisse: 0.45, tibia: 0.44 };
+    const corps = new Group();
+    scene.add(corps);
+    this.membres = {
+      brasAv: membre(C.bras, [0.05, 0.054, 0.058, 0.056, 0.05, 0.043], m.peau),
+      brasAr: membre(C.bras, [0.05, 0.054, 0.058, 0.056, 0.05, 0.043], m.peau),
+      avantBrasAv: membre(C.avantBras, [0.042, 0.046, 0.044, 0.038, 0.033], m.peau),
+      avantBrasAr: membre(C.avantBras, [0.042, 0.046, 0.044, 0.038, 0.033], m.peau),
+      cuisseAv: membre(C.cuisse, [0.088, 0.086, 0.08, 0.072, 0.062, 0.052], m.peau),
+      cuisseAr: membre(C.cuisse, [0.088, 0.086, 0.08, 0.072, 0.062, 0.052], m.peau),
+      tibiaAv: membre(C.tibia, [0.048, 0.056, 0.055, 0.047, 0.038, 0.032], m.peau),
+      tibiaAr: membre(C.tibia, [0.048, 0.056, 0.055, 0.047, 0.038, 0.032], m.peau),
+      cou: membre(0.12, [0.05, 0.05, 0.052], m.peau),
+    };
+    for (const x of Object.values(this.membres)) corps.add(x);
+    // Short : bas du tronc + deux jambes larges, ceinture or.
+    this.shortCuisses = ["Av", "Ar"].map(() => { const s = membre(0.2, [0.102, 0.1, 0.097, 0.095], m.short); corps.add(s); return s; });
+    this.torse = new Torse(m.peau);
+    this.bassin = new Torse(m.short, 6, 28);
+    this.ceinture = new Torse(m.or, 3, 28);
+    corps.add(this.torse.mesh, this.bassin.mesh, this.ceinture.mesh);
+    this.deltoides = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(1, 20, 14), m.peau); d.scale.set(0.066, 0.095, 0.064); d.castShadow = true; corps.add(d); return d; });
+    this.trapeze = new Mesh(new SphereGeometry(1, 20, 14), m.peau); this.trapeze.castShadow = true; corps.add(this.trapeze);
+    this.coudes = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(0.044, 16, 12), m.peau); corps.add(d); return d; });
+    this.genoux = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(0.056, 16, 12), m.peau); corps.add(d); return d; });
+    this.tete = fabriquerTete(m); corps.add(this.tete);
+    this.gants = { gantAv: fabriquerGant(m, true), gantAr: fabriquerGant(m, false) };
+    corps.add(this.gants.gantAv, this.gants.gantAr);
+    this.pieds = [0, 1].map(() => {
+      const g = new Group();
+      const tige = new Mesh(new CylinderGeometry(0.045, 0.05, 0.13, 20), m.chaussure); tige.position.y = 0.0; tige.castShadow = true;
+      const pied = new Mesh(new CapsuleGeometry(0.042, 0.15, 6, 14), m.chaussure); pied.rotation.z = Math.PI / 2; pied.scale.set(1, 1, 0.92); pied.position.set(0.06, -0.045, 0); pied.castShadow = true;
+      const semelle = new Mesh(new CapsuleGeometry(0.044, 0.16, 6, 14), m.semelle); semelle.rotation.z = Math.PI / 2; semelle.scale.set(0.35, 1, 0.95); semelle.position.set(0.06, -0.078, 0);
+      const bande = new Mesh(new CylinderGeometry(0.0505, 0.0505, 0.014, 20), m.or); bande.position.y = 0.05;
+      g.add(tige, pied, semelle, bande); corps.add(g); return g;
+    });
+
+    // Éclat discret quand le coup arrive au bout.
+    this.eclat = new Mesh(new RingGeometry(0.085, 0.097, 40), new MeshBasicMaterial({ color: 0xf6d77f, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    this.eclat.visible = false; scene.add(this.eclat);
+
+    // Légende (HTML) : nom du mouvement, coups de l'enchaînement.
+    this.legende = document.createElement("div");
+    this.legende.className = "anim-legende";
+    const combo = this.seq.jetons.length > 1 && new Set(this.seq.jetons).size > 1;
+    this.legende.innerHTML = combo
+      ? `<div class="anim-jetons">${this.seq.jetons.map((j, i) => `<span data-i="${i}">${CHIFFRES[j] ?? (/^\d$/.test(j) ? j : COURT[j] ?? j)}</span>`).join("")}</div><p class="anim-etiquette"> </p>`
+      : `<p class="anim-etiquette"> </p>`;
+    this.etiquette = this.legende.querySelector(".anim-etiquette");
+    this.puces = [...this.legende.querySelectorAll(".anim-jetons span")];
+    toile.addEventListener("click", () => this.basculer());
+    this.toile = toile;
+    hote.__anim = this; // pour les tests de bout en bout
+    hote.append(toile, this.legende);
+    this.placerCamera();
+    this.taille();
+    this.surTaille = () => this.taille();
+    addEventListener("resize", this.surTaille);
+    this.dessiner(0);
+    this.dernier = performance.now();
+    const boucle = (now) => {
+      if (this.detruit) return;
+      const dt = Math.min(64, now - this.dernier);
+      if (this.enMarche) { this.t += dt * this.vitesse; this.horloge += dt * this.vitesse; this.dessiner(this.horloge); }
+      this.dernier = now;
+      this.raf = requestAnimationFrame(boucle);
+    };
+    this.raf = requestAnimationFrame(boucle);
+  }
+
+  taille() {
+    // Dans la leçon et la fiche rapide du chrono, le boxeur ne prend pas plus de 40 % de la hauteur.
+    const haut = this.hote.closest(".lecon, .fiche-rapide-boite") ? innerHeight * 0.4 / 1.05 : 340;
+    const l = Math.max(180, Math.min(340, haut, this.hote.clientWidth || 300));
+    const h = Math.round(l * 1.05);
+    this.rendu.setSize(l, h, false);
+    this.toile.style.width = `${l}px`; this.toile.style.height = `${h}px`;
+    this.camera.aspect = l / h; this.camera.updateProjectionMatrix();
+  }
+
+  placerCamera() {
+    const a = (VUES[this.vue].angle * Math.PI) / 180;
+    const vise = new Vector3(0.24, 0.96, 0);
+    const d = 3.8;
+    this.camera.position.set(vise.x + Math.sin(a) * d, 1.3, vise.z + Math.cos(a) * d);
+    this.camera.lookAt(vise);
+  }
+
+  /** Construit le corps pour l'instant courant. `horloge` sert au rebond et à la traînée. */
+  dessiner(horloge = 0) {
+    const { pose, jeton, rang, impact } = poseA(this.seq, this.t);
+    // Le rebond ne s'arrête pas pendant un coup, il diminue seulement.
+    const force = jeton && !["garde"].includes(jeton) ? 0.35 : 1;
+    const p = vivant(pose, horloge, force);
+    const j = articulations(p);
+    const P = Object.fromEntries(Object.entries(j).map(([k, v]) => [k, V(v)]));
+    this.etat = { j, jeton, rang, impact };
+    const M = this.membres;
+    orienter(M.brasAv, P.eAv, P.coudeAv); orienter(M.avantBrasAv, P.coudeAv, P.gantAv);
+    orienter(M.brasAr, P.eAr, P.coudeAr); orienter(M.avantBrasAr, P.coudeAr, P.gantAr);
+    orienter(M.cuisseAv, P.hAv, P.genouAv); orienter(M.tibiaAv, P.genouAv, P.chevilleAv);
+    orienter(M.cuisseAr, P.hAr, P.genouAr); orienter(M.tibiaAr, P.genouAr, P.chevilleAr);
+    this.coudes[0].position.copy(P.coudeAv); this.coudes[1].position.copy(P.coudeAr);
+    this.genoux[0].position.copy(P.genouAv); this.genoux[1].position.copy(P.genouAr);
+    orienter(this.shortCuisses[0], P.hAv, P.genouAv); orienter(this.shortCuisses[1], P.hAr, P.genouAr);
+
+    // Repères du tronc : axe latéral (vers le côté avant) et avant, aux hanches et aux épaules.
+    const latH = new Vector3().subVectors(P.hAv, P.hAr).normalize();
+    const latE = new Vector3().subVectors(P.eAv, P.eAr).normalize();
+    const centreH = new Vector3().addVectors(P.hAv, P.hAr).multiplyScalar(0.5);
+    const centreE = new Vector3().addVectors(P.eAv, P.eAr).multiplyScalar(0.5);
+    const dos = new Vector3().subVectors(centreE, centreH).normalize();
+    const avantDe = (lat) => new Vector3().crossVectors(lat, dos).normalize().multiplyScalar(-1);
+    const niveau = (s, larg, prof, bombe) => {
+      const lat = new Vector3().copy(latH).lerp(latE, Math.min(1, Math.max(0, s))).normalize();
+      const av = avantDe(lat);
+      // le côté « avant » doit regarder l'adversaire (+x)
+      if (av.x < 0) av.multiplyScalar(-1);
+      const centre = new Vector3().copy(centreH).lerp(centreE, s).addScaledVector(av, s > 0.4 && s < 1 ? 0.012 : 0);
+      return { centre, lat, av, larg, prof, avant: bombe };
+    };
+    const coupe = [
+      [-0.02, 0.135, 0.095, 1.05], [0.08, 0.13, 0.09, 1.05], [0.2, 0.122, 0.086, 1.08], [0.32, 0.126, 0.088, 1.1], [0.45, 0.14, 0.093, 1.15],
+      [0.57, 0.155, 0.1, 1.22], [0.68, 0.168, 0.106, 1.25], [0.78, 0.175, 0.104, 1.2], [0.87, 0.175, 0.095, 1.12], [0.94, 0.165, 0.085, 1.02],
+      [0.99, 0.145, 0.075, 0.95], [1.03, 0.115, 0.066, 0.9], [1.07, 0.08, 0.058, 0.9], [1.1, 0.05, 0.05, 0.9],
+    ];
+    this.torse.maj(coupe.map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 1.11));
+    const coupeShort = [[-0.24, 0.16, 0.11, 1.05], [-0.16, 0.162, 0.112, 1.05], [-0.08, 0.158, 0.11, 1.05], [0, 0.152, 0.106, 1.06], [0.07, 0.146, 0.1, 1.07], [0.13, 0.14, 0.098, 1.07]];
+    this.bassin.maj(coupeShort.map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 0.13));
+    this.ceinture.maj([[0.12, 0.142, 0.1, 1.07], [0.15, 0.141, 0.099, 1.07], [0.18, 0.139, 0.097, 1.07]].map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 0.18));
+    // Épaules, pectoraux, trapèzes.
+    this.deltoides[0].position.copy(P.eAv); this.deltoides[1].position.copy(P.eAr);
+    // Deltoïdes : un muscle allongé qui suit le haut du bras.
+    for (const [i, e, c] of [[0, P.eAv, P.coudeAv], [1, P.eAr, P.coudeAr]]) {
+      const d = new Vector3().subVectors(c, e).normalize();
+      this.deltoides[i].position.copy(e).addScaledVector(d, 0.035).addScaledVector(dos, 0.005);
+      this.deltoides[i].quaternion.setFromUnitVectors(Y, d);
+    }
+    const nT = niveau(1.0, 0, 0, 1);
+    this.trapeze.position.copy(centreE).addScaledVector(dos, 0.02).addScaledVector(nT.av, -0.02);
+    this.trapeze.scale.set(0.15, 0.05, 0.07);
+    this.trapeze.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(nT.lat, dos, nT.av));
+    // Cou et tête : le regard reste sur l'adversaire, menton rentré.
+    const baseCou = new Vector3().copy(centreE).addScaledVector(dos, 0.03);
+    const hautCou = new Vector3().copy(P.tete).add(new Vector3(-0.01, -0.08, 0));
+    orienter(M.cou, baseCou, hautCou);
+    this.tete.position.copy(P.tete);
+    const lacet = Math.atan2(-nT.av.z, nT.av.x) * 0.35;
+    this.tete.rotation.set(0, lacet, -0.12 + (P.tete.x - P.cou.x - 0.03) * 0.8);
+    // Gants : manchette au poignet, poing dans l'axe de l'avant-bras.
+    for (const [k, coude] of [["gantAv", P.coudeAv], ["gantAr", P.coudeAr]]) {
+      const g = this.gants[k];
+      const dir = new Vector3().subVectors(P[k], coude).normalize();
+      g.position.copy(P[k]).addScaledVector(dir, -0.03);
+      // pouce vers le haut : l'axe x local suit le haut du monde
+      const xAxe = new Vector3().crossVectors(dir, new Vector3(0, 0, -1)).normalize();
+      if (xAxe.lengthSq() < 1e-6) xAxe.set(1, 0, 0);
+      const zAxe = new Vector3().crossVectors(xAxe, dir).normalize();
+      g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(xAxe, dir, zAxe));
+    }
+    // Pieds : la chaussure suit la direction de la pointe.
+    for (const [i, c, o] of [[0, P.chevilleAv, P.orteilAv], [1, P.chevilleAr, P.orteilAr]]) {
+      const g = this.pieds[i];
+      g.position.copy(c);
+      // La pointe reste au sol, le talon se lève : la chaussure pivote autour de l'avant du pied.
+      const d = new Vector3().subVectors(o, c); const yaw = Math.atan2(-d.z, d.x);
+      const leve = Math.max(0, c.y - 0.085);
+      g.rotation.set(0, yaw, -Math.atan2(leve, 0.13));
+      g.position.y = Math.max(c.y, 0.085);
+    }
+    // Éclat quand le coup arrive au bout.
+    const gant = GANT_DU_COUP[jeton];
+    if (impact && gant) {
+      const u = impact.ms / 260;
+      this.eclat.visible = true;
+      this.eclat.position.copy(P[gant]).add(new Vector3(0.05, 0, 0));
+      this.eclat.lookAt(this.camera.position);
+      this.eclat.scale.setScalar(1 + u * 1.8);
+      this.eclat.material.opacity = 0.95 * (1 - u);
+    } else this.eclat.visible = false;
+    this.rendu.render(this.scene, this.camera);
+    const texte = jeton ? NOMS[jeton] ?? jeton : " ";
+    if (this.etiquette.textContent !== texte) this.etiquette.textContent = texte;
+    this.puces.forEach((x, i) => x.classList.toggle("actif", i === rang));
+  }
+
+  basculer() { this.enMarche = !this.enMarche; this.hote.classList.toggle("en-pause", !this.enMarche); this.surChangement?.(); if (!this.enMarche) this.dessiner(this.horloge); return this.enMarche; }
+  ralenti(oui) { this.vitesse = oui ? 0.35 : 1; }
+  angleSuivant() {
+    this.vue = ORDRE_VUES[(ORDRE_VUES.indexOf(this.vue) + 1) % ORDRE_VUES.length];
+    vueChoisie = this.vue;
+    try { localStorage.setItem("boxe.anim.vue", this.vue); } catch { /* stockage indisponible */ }
+    this.placerCamera();
+    this.dessiner(this.horloge);
+    return VUES[this.vue].nom;
+  }
+  get nomVue() { return VUES[this.vue].nom; }
+  detruire() {
+    this.detruit = true; cancelAnimationFrame(this.raf);
+    removeEventListener("resize", this.surTaille);
+    this.scene.traverse((o) => { o.geometry?.dispose?.(); });
+    this.rendu.dispose();
+    this.rendu.forceContextLoss?.();
+  }
+}

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GARDE, CORPS, sequence, poseA, pose, articulations, projeter, miroir, ik, JETONS_TECHNIQUE, animable, ORDRE_VUES, CADRE } from "../src/domain/animation.js";
+import { GARDE, CORPS, vivant, sequence, poseA, pose, articulations, projeter, miroir, ik, JETONS_TECHNIQUE, animable, ORDRE_VUES, CADRE } from "../src/domain/animation.js";
 
 const lire = (n) => JSON.parse(readFileSync(new URL(`../src/data/${n}`, import.meta.url)));
 const tech = lire("techniques.json"), v5 = lire("fiches-v5.json");
@@ -108,7 +108,7 @@ test("pas : les pieds bougent ; esquive : pieds plantés, la tête sort de l'axe
   const r = articulations(pose("rouleBas"));
   assert.ok(r.gantAv.y < g.gantAv.y - 0.1 && r.gantAv.y > r.tete.y - 0.3, "rotation : les gants descendent avec la tête");
   const pv = articulations(pose("pivot"));
-  assert.ok(dist(pv.chevilleAv, g.chevilleAv) < 1e-9, "pivot : le pied avant reste le centre");
+  assert.ok(Math.hypot(pv.chevilleAv.x - g.chevilleAv.x, pv.chevilleAv.z - g.chevilleAv.z) < 1e-9, "pivot : le pied avant reste le centre (sur la pointe)");
   assert.ok(dist(pv.chevilleAr, g.chevilleAr) > 0.3, "pivot : le pied arrière tourne autour");
 });
 
@@ -135,6 +135,24 @@ test("fausse garde : reflet exact à l'écran, le boxeur regarde vers la gauche"
   assert.ok(fg.gantAv.x < fg.tete.x);
   const mm = miroir(miroir(o));
   for (const k of Object.keys(o)) assert.ok(Math.abs(mm[k].x - o[k].x) < 1e-9);
+});
+
+test("chaîne du mouvement : hanches avant les épaules, gant en dernier ; coup sec", () => {
+  const s = sequence(["2"]);
+  const fin = s.cles.find((c) => c.frappe).t;
+  const p = poseA(s, fin * 0.3).pose, g = GARDE, d = pose("direct");
+  const part = (a, b, v) => (v - a) / (b - a);
+  const hanches = part(g.buste.hanches, d.buste.hanches, p.buste.hanches), epaules = part(g.buste.rot, d.buste.rot, p.buste.rot), gant = part(g.gAr.x, d.gAr.x, p.gAr.x);
+  assert.ok(hanches > epaules && epaules > gant, `${hanches.toFixed(2)} > ${epaules.toFixed(2)} > ${gant.toFixed(2)}`);
+  const tard = poseA(s, fin * 0.8).pose;
+  assert.ok(part(g.gAr.x, d.gAr.x, tard.gAr.x) > 0.85, "le gant arrive vite au bout (coup sec)");
+});
+
+test("vivant : petit rebond autour de la pose, rien qui dérive", () => {
+  const vals = [];
+  for (let t = 0; t < 2560; t += 40) vals.push(vivant(GARDE, t).bassin.y - GARDE.bassin.y);
+  assert.ok(Math.max(...vals) > 0.008 && Math.min(...vals) < -0.008 && Math.max(...vals.map(Math.abs)) < 0.02);
+  assert.deepEqual(vivant(GARDE, 1234, 0), GARDE);
 });
 
 test("les mouvements inconnus sont ignorés", () => {

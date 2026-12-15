@@ -27,26 +27,26 @@ export const GARDE = {
   gAr: { x: 0.21, y: 1.46, z: 0.06 },        // gant arrière, collé au menton
   cAv: { x: 0, y: -1, z: -0.5 },             // direction vers laquelle pointe le coude
   cAr: { x: 0, y: -1, z: 0.5 },
-  pAv: { x: 0.28, z: -0.13, talon: 0 },
-  pAr: { x: -0.3, z: 0.17, talon: 0.02 },    // talon arrière légèrement levé, comme en vrai
+  pAv: { x: 0.28, z: -0.13, talon: 0, rot: -12 }, // rot : direction de la pointe du pied (degrés)
+  pAr: { x: -0.3, z: 0.17, talon: 0.02, rot: 42 },  // talon arrière légèrement levé, comme en vrai
 };
 
 // Poses clés : seuls les champs qui changent par rapport à la garde.
 const P = {
   jab: { buste: { rot: 58, x: 0.09, z: 0.02 }, gAv: { x: 0.86, y: 1.5, z: -0.06 }, cAv: { x: 0, y: -1, z: -0.15 } },
-  direct: { buste: { rot: -8, hanches: 4, x: 0.13 }, bassin: { x: 0.04 }, gAr: { x: 0.9, y: 1.5, z: -0.02 }, gAv: { x: 0.22, y: 1.5, z: -0.1 }, cAr: { x: 0, y: -1, z: 0.1 }, pAr: { talon: 0.07 } },
+  direct: { buste: { rot: -8, hanches: 4, x: 0.13 }, bassin: { x: 0.04 }, gAr: { x: 0.9, y: 1.5, z: -0.02 }, gAv: { x: 0.22, y: 1.5, z: -0.1 }, cAr: { x: 0, y: -1, z: 0.1 }, pAr: { talon: 0.05, rot: 8 } },
   crochetAvArme: { buste: { rot: 50 }, gAv: { x: 0.4, y: 1.46, z: -0.36 }, cAv: { x: -0.2, y: 0.1, z: -1 } },
   crochetAvMi: { buste: { rot: 18, hanches: 18 }, gAv: { x: 0.6, y: 1.48, z: -0.18 }, cAv: { x: -0.3, y: 0.25, z: -1 } },
-  crochetAv: { buste: { rot: -12, hanches: 8, x: 0.07 }, gAv: { x: 0.48, y: 1.48, z: 0.12 }, cAv: { x: -0.4, y: 0.3, z: -1 }, pAv: { talon: 0.05 } },
+  crochetAv: { buste: { rot: -12, hanches: 8, x: 0.07 }, gAv: { x: 0.48, y: 1.48, z: 0.12 }, cAv: { x: -0.4, y: 0.3, z: -1 }, pAv: { talon: 0.05, rot: 18 } },
   crochetArArme: { buste: { rot: 15, hanches: 18 }, gAr: { x: 0.26, y: 1.46, z: 0.36 }, cAr: { x: -0.2, y: 0.1, z: 1 } },
   crochetArMi: { buste: { rot: 45, hanches: 35 }, gAr: { x: 0.6, y: 1.48, z: 0.16 }, cAr: { x: -0.3, y: 0.25, z: 1 } },
-  crochetAr: { buste: { rot: 72, hanches: 50, x: 0.09 }, gAr: { x: 0.5, y: 1.48, z: -0.14 }, gAv: { x: 0.26, y: 1.48, z: -0.16 }, cAr: { x: -0.4, y: 0.3, z: 1 }, pAr: { talon: 0.07 } },
+  crochetAr: { buste: { rot: 72, hanches: 50, x: 0.09 }, gAr: { x: 0.5, y: 1.48, z: -0.14 }, gAv: { x: 0.26, y: 1.48, z: -0.16 }, cAr: { x: -0.4, y: 0.3, z: 1 }, pAr: { talon: 0.05, rot: 10 } },
   uppercutAvArme: { bassin: { y: 0.83 }, buste: { rot: 52, z: -0.07 }, gAv: { x: 0.33, y: 1.17, z: -0.07 }, cAv: { x: -0.3, y: -1, z: -0.2 } },
   uppercutAv: { bassin: { y: 0.91 }, buste: { rot: 5, hanches: 12, x: 0.08 }, gAv: { x: 0.5, y: 1.56, z: -0.01 }, cAv: { x: 0.1, y: -1, z: -0.2 } },
   uppercutArArme: { bassin: { y: 0.83 }, buste: { rot: 20, z: 0.08 }, gAr: { x: 0.24, y: 1.17, z: 0.08 }, cAr: { x: -0.3, y: -1, z: 0.2 } },
-  uppercutAr: { bassin: { y: 0.91 }, buste: { rot: 66, hanches: 46, x: 0.09 }, gAr: { x: 0.5, y: 1.56, z: -0.04 }, cAr: { x: 0.1, y: -1, z: 0.2 }, pAr: { talon: 0.07 } },
+  uppercutAr: { bassin: { y: 0.91 }, buste: { rot: 66, hanches: 46, x: 0.09 }, gAr: { x: 0.5, y: 1.56, z: -0.04 }, cAr: { x: 0.1, y: -1, z: 0.2 }, pAr: { talon: 0.05, rot: 14 } },
   jabCorps: { bassin: { y: 0.72, x: 0.06 }, buste: { rot: 58, x: 0.12 }, gAv: { x: 0.75, y: 1.26, z: -0.05 }, cAv: { x: 0, y: -1, z: -0.15 } },
-  directCorps: { bassin: { y: 0.72, x: 0.08 }, buste: { rot: -6, hanches: 4, x: 0.14 }, gAr: { x: 0.75, y: 1.26, z: 0 }, gAv: { x: 0.2, y: 1.48, z: -0.1 }, cAr: { x: 0, y: -1, z: 0.1 }, pAr: { talon: 0.07 } },
+  directCorps: { bassin: { y: 0.72, x: 0.08 }, buste: { rot: -6, hanches: 4, x: 0.14 }, gAr: { x: 0.75, y: 1.26, z: 0 }, gAv: { x: 0.2, y: 1.48, z: -0.1 }, cAr: { x: 0, y: -1, z: 0.1 }, pAr: { talon: 0.05, rot: 10 } },
   blocage: { buste: { rot: 26 }, gAv: { x: 0.25, y: 1.63, z: -0.09 }, gAr: { x: 0.21, y: 1.63, z: 0.08 }, cAv: { x: 0.7, y: -1, z: -0.1 }, cAr: { x: 0.7, y: -1, z: 0.1 } },
   parade: { gAr: { x: 0.42, y: 1.48, z: -0.12 }, cAr: { x: 0.2, y: -1, z: 0.3 } },
   retrait: { bassin: { x: -0.05 }, buste: { x: -0.1, rot: 46 } },
@@ -61,7 +61,7 @@ const P = {
   lateralD: { pas: { z: 0.24 } },
   lateralG1: { pas: { z: -0.1 }, pAv: { z: -0.33 }, bassin: { y: 0.92 } },
   lateralG: { pas: { z: -0.24 } },
-  pivot: { pas: { rot: -65 }, pAr: { talon: 0.05 } },
+  pivot: { pas: { rot: -65 }, pAr: { talon: 0.05 }, pAv: { talon: 0.03 } },
   rebond: { bassin: { y: 0.94 }, pAv: { talon: 0.03 }, pAr: { talon: 0.05 } },
 };
 
@@ -140,12 +140,45 @@ export function sequence(jetons, { pause = 900 } = {}) {
 }
 
 const lisse = (u) => u * u * (3 - 2 * u); // départ et arrivée en douceur
+const borne = (u) => Math.min(1, Math.max(0, u));
+const sec = (u) => 1 - (1 - u) ** 3; // part vite, freine à l'arrivée : un coup sec
 const mix = (a, b, u) => {
   if (typeof a === "number") return a + (b - a) * u;
   const r = {};
   for (const k of Object.keys(a)) r[k] = mix(a[k], b[k], u);
   return r;
 };
+/**
+ * Chaîne du mouvement, comme un vrai boxeur : les jambes et les hanches partent en premier,
+ * les épaules suivent, le gant arrive en dernier (et sec quand c'est un coup).
+ */
+function enchainer(a, b, u, frappe) {
+  const hanches = lisse(borne(u * 1.4));
+  const epaules = lisse(u);
+  const gants = frappe ? sec(borne((u - 0.28) / 0.72)) : lisse(borne((u - 0.08) / 0.92));
+  const r = {};
+  for (const k of Object.keys(a)) {
+    const v = k === "bassin" || k === "pas" || k === "pAv" || k === "pAr" ? hanches : k === "buste" ? epaules : gants;
+    r[k] = mix(a[k], b[k], v);
+  }
+  r.buste.hanches = mix(a.buste.hanches, b.buste.hanches, hanches);
+  return r;
+}
+
+/** Un boxeur n'est jamais figé : léger rebond sur les appuis, respiration, garde qui vit. */
+export function vivant(p, t, force = 1) {
+  const r = structuredClone(p);
+  const w = (t / 640) * Math.PI * 2;
+  const rebond = Math.sin(w) * 0.011 * force;
+  r.bassin.y += rebond;
+  for (const g of ["gAv", "gAr"]) r[g].y += rebond * 0.5 + Math.sin(w * 0.5 + (g === "gAv" ? 0 : 1.7)) * 0.008 * force;
+  r.gAv.x += Math.sin(w * 0.5) * 0.012 * force;
+  r.buste.rot += Math.sin(w * 0.25) * 2.5 * force;
+  r.buste.z += Math.sin(w * 0.25 + 1) * 0.012 * force;
+  r.pAv.talon += Math.max(0, -Math.sin(w)) * 0.012 * force;
+  r.pAr.talon += Math.max(0, -Math.sin(w)) * 0.02 * force;
+  return r;
+}
 
 /**
  * Pose à l'instant t (bouclé sur la durée), le jeton en cours, son rang dans la suite,
@@ -165,7 +198,7 @@ export function poseA(seq, t) {
     if (c.jeton === null) dernier = null;
     if (c.frappe && c.t <= tt && tt - c.t < 260) impact = { ms: tt - c.t, gant: null };
   }
-  return { pose: mix(a.pose, b.pose, lisse(u)), jeton: b.jeton, rang: b.jeton === null ? -1 : rang, impact };
+  return { pose: enchainer(a.pose, b.pose, u, !!b.frappe), jeton: b.jeton, rang: b.jeton === null ? -1 : rang, impact };
 }
 
 /** Cinématique inverse à deux segments : où placer le coude (ou le genou). */
@@ -211,7 +244,7 @@ export function articulations(p) {
     tete, cou, bassin: pelvis, hAv, hAr, eAv, eAr,
     coudeAv: brasAv.milieu, gantAv: brasAv.bout, coudeAr: brasAr.milieu, gantAr: brasAr.bout,
     genouAv: jambeAv.milieu, chevilleAv: jambeAv.bout, genouAr: jambeAr.milieu, chevilleAr: jambeAr.bout,
-    orteilAv: orteil(jambeAv.bout, p.pAv, -10), orteilAr: orteil(jambeAr.bout, p.pAr, 40),
+    orteilAv: orteil(jambeAv.bout, p.pAv, p.pAv.rot), orteilAr: orteil(jambeAr.bout, p.pAr, p.pAr.rot),
   };
   // Déplacement global, puis pivot autour du pied avant.
   const pivotC = v3(p.pAv.x + pas.x, 0, p.pAv.z + pas.z);
