@@ -67,7 +67,7 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Écran Apprendre : raccourci « fiches de la semaine du programme », grille des 8 catégories (vides = « Bientôt »), liste par catégorie avec filtre de niveau (Débutant / Intermédiaire / Avancé).
 - Tests : `tests/bibliotheque.test.mjs` ; parcours e2e mis à jour (catégories, recherche, semaine, filtre niveau).
 
-## V5, étape 2 : vidéos (premier lot)
+## V5, étape 2 : vidéos (premier lot) — retirées en 5.18
 - `src/data/videos.json` : catalogue tenu à la main. Pour chaque vidéo : id YouTube, titre exact, chaîne, coach, langue, garde filmée, niveau, fiches liées, résumé en français, date et méthode de vérification. Pour chaque coach : sa qualité et un lien qui la prouve.
 - `src/domain/videos.js` : vidéos d'une fiche, adresses (lecteur `youtube-nocookie`, `playsinline`), rappel « inverse les côtés » en fausse garde, contrôle du catalogue (testé).
 - Fiche : vignette d'abord (rien n'est chargé depuis YouTube avant le toucher), lecteur intégré avec `referrerpolicy="strict-origin-when-cross-origin"` (évite l'erreur 153 sur iPhone), lien « Ouvrir dans YouTube », « Pourquoi cette source ? ». Hors connexion : message, le reste de la fiche reste lisible. Dans la copie Claude : lien seulement.
@@ -194,5 +194,15 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 ## Version 5.17 (15 déc.) : trois idées tirées de Shadow Boxing
 - **Revoir les coups en pause** : pendant un chrono avec coach vocal, mettre en pause affiche les 3 derniers appels (le plus récent d'abord). Chaque appel mène à sa fiche : celle de la combinaison quand elle existe (`technique_id` gardé dans la réserve), sinon celle de chaque coup ou défense (`fichesDeAppel`, `domain/annonces.js`). La fiche s'ouvre par-dessus le chrono (animation, 3 points clés) et « Retour au chrono » le retrouve exactement où il était.
 - **« J'ai X minutes »** : dans « Autres choix » de la séance du jour, 10, 20, 30 ou 45 min (seulement les durées plus courtes que la séance, `tempsProposes`). `seanceExpress(se, minutes)` garde l'échauffement le plus court et le cœur de la séance (rounds en moins si besoin) ; à 10 min, échauffement 3 min et retour au calme 2 min pour garder un round de boxe ; s'il reste du temps, l'échauffement complet puis le retour au calme entier reviennent. Les exercices raccourcis sont marqués « raccourci ». Pas pour la séance C (course, facultative).
-- **Leçon avant un coup nouveau** (`domain/lecons.js`) : la semaine où une technique arrive dans le programme, l'exercice l'annonce et « Leçon, puis le chrono » montre d'abord l'animation, la vidéo (passage choisi pour la fiche) et 3 points à retenir. Vue ou passée, elle ne revient plus (`profil.lecons_vues`) ; une technique déjà évaluée dans sa fiche est considérée comme connue.
+- **Leçon avant un coup nouveau** (`domain/lecons.js`) : la semaine où une technique arrive dans le programme, l'exercice l'annonce et « Leçon, puis le chrono » montre d'abord l'animation et 3 points à retenir. Vue ou passée, elle ne revient plus (`profil.lecons_vues`) ; une technique déjà évaluée dans sa fiche est considérée comme connue.
 - Tests : `tests/idees-9-11.test.mjs` ; parcours e2e : leçons de la semaine 1, pause avec les derniers coups et fiche, séance de 20 min.
+
+## Version 5.18 (15 déc.) : de belles animations à la place des vidéos
+- Demande de l'utilisateur : les vidéos YouTube (pubs, chargement lent) sont **toutes retirées** (catalogue `videos.json`, `domain/videos.js`, lecteur, filtre « Avec vidéo », script de vérification). Les sources écrites des fiches restent.
+- `domain/animation.js` refait : un boxeur articulé en 3D simple (bassin, buste qui tourne, épaules, coudes, genoux, pieds), poses clés interpolées, coudes et genoux calculés par cinématique inverse à deux segments (`ik`, longueurs des membres testées), gants qui suivent le haut du corps (esquives, rotation). Les coups ont leurs vrais gestes : rotation des épaules et talon arrière levé au direct, crochet en arc coude levé, uppercut armé jambes pliées, coups au corps en descendant sur les jambes, pas avec le pied qui part en premier, pivot autour du pied avant.
+- `projeter` : vue de trois quarts (par défaut), profil ou face, légère perspective ; la fausse garde est le reflet exact à l'écran (le boxeur regarde vers la gauche).
+- `ui/animation.js` : boxeur doré (thème Ceinture d'or), membres plus sombres quand ils sont loin, short noir à ceinture or, gants rouges (le gant avant cerclé d'or), traînée des gants et éclat à l'impact, ombre au sol. Sous l'animation : le nom du mouvement et, pour un enchaînement, les coups qui s'allument un par un. Toucher le boxeur = pause.
+- Fiche : l'animation passe juste sous le résumé, avec Pause, Ralenti et « Vue 3/4 / profil / face » (l'angle est retenu, `localStorage boxe.anim.vue`). Même animation dans la leçon avant les rounds et dans la fiche rapide en pause.
+- 6 fiches V5 animées en plus (shadow, sac, échelle de rythme, carré boxe, contre-attaque, garde inverse) ; pas le renforcement.
+- Base : 5.17 + 5.16 (musique) fusionnées.
+- 258 tests, e2e 169 vérifications.

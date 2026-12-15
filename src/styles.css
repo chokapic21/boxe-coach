@@ -285,17 +285,34 @@ details.replie[open]>summary::after{content:"－"}
 .repartition .jauge i{display:block;height:100%;background:#3aa876;border-radius:4px}
 .repartition li>span:last-child{text-align:right}
 /* Animations des techniques */
-.anim{display:flex;flex-direction:column;align-items:center}
-.anim-svg{width:100%;max-width:260px;height:auto;display:block}
-.anim-sol{fill:#1d1d23}
-.anim-membre{stroke:#cfc9bf;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.anim-torse{fill:#352d1f;stroke:#cfc9bf;stroke-width:3;stroke-linejoin:round}
-.anim-tete{fill:#cfc9bf}
-.anim-gant{fill:#c8373a;stroke:#0d0b08;stroke-width:2}
-.anim-gant.avant{stroke:#fff;stroke-width:3}
-.anim-etiquette{font-family:var(--titre);font-size:22px;text-transform:uppercase;letter-spacing:.04em;min-height:28px;margin:4px 0 0;color:var(--ink)}
-.anim-commandes{justify-content:center;gap:10px;margin:8px 0}
-.anim-commandes .btn.actif{background:var(--ink);color:#111}
+.anim{display:flex;flex-direction:column;align-items:center;position:relative}
+.anim-svg{width:100%;max-width:300px;height:auto;display:block;cursor:pointer;-webkit-user-select:none;user-select:none}
+.anim-ligne-sol{stroke:#d6ad4c;stroke-opacity:.18;stroke-width:1}
+.anim-ombre{fill:#000;opacity:.55}
+.anim-piece,.anim-tete{stroke:#0d0b08;stroke-width:1.2;stroke-linejoin:round}
+.anim-torse{stroke-linejoin:round}
+.anim-torse{stroke:#c9984a}
+.anim-short{fill:#241b12;stroke:#241b12;stroke-linejoin:round}
+.anim-short-bord{fill:#a87a32;stroke:#a87a32;stroke-linejoin:round}
+.anim-ceinture{stroke:#d6ad4c;stroke-linecap:round}
+.anim-visage{stroke:#3a2a10;stroke-linecap:round;opacity:.75}
+.anim-gant .boule{stroke:#2a0a0b;stroke-width:1.2}
+.anim-gant .poignet{stroke:#efe6d6;stroke-linecap:round}
+.anim-gant .reflet{fill:#fff;opacity:.35}
+.anim-gant.avant .boule{stroke:#f2cf75;stroke-width:2.6}
+.anim-traces .trace{fill:none;stroke:#f2cf75;stroke-linecap:round;stroke-linejoin:round}
+.eclat-anneau{fill:none;stroke:#f2cf75;stroke-width:2}
+.eclat-traits{stroke:#f2cf75;stroke-width:2;stroke-linecap:round}
+.anim.en-pause .anim-svg{opacity:.85}
+.anim.en-pause::after{content:"En pause · touche pour reprendre";position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--doux);background:rgba(13,11,8,.8);padding:3px 10px;border-radius:12px;white-space:nowrap}
+.anim-legende{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}
+.anim-jetons{display:flex;gap:6px}
+.anim-jetons span{min-width:34px;height:34px;padding:0 6px;border-radius:17px;display:grid;place-items:center;border:1px solid var(--trait);color:var(--doux);font-family:var(--titre);font-size:16px;transition:background .12s,color .12s,border-color .12s}
+.anim-jetons span.actif{background:var(--rouge);border-color:var(--rouge);color:var(--sur-or)}
+.anim-etiquette{font-family:var(--titre);font-size:22px;text-transform:uppercase;letter-spacing:.04em;min-height:28px;margin:0;color:var(--ink)}
+.anim-commandes{justify-content:center;gap:8px;margin:10px 0 6px;flex-wrap:nowrap;width:100%}
+.anim-commandes .btn{padding:0 10px;flex:1 1 0;min-width:0;white-space:nowrap}
+.anim-commandes .btn[aria-pressed=true]{background:var(--ink);color:#111}
 
 /* Raccourcis de l'accueil, façon rangées de Réglages iPhone */
 .liste-raccourcis{margin:12px 0;border-radius:8px;background:var(--s1);border:1px solid var(--trait);overflow:hidden}
@@ -321,22 +338,9 @@ details.replie[open]>summary::after{content:"－"}
 .filtres-niveau{margin:6px 0 12px}
 .tech-num.shadow{background:#22252c;color:#c9d2e3}.tech-num.sac{background:#3a1a14;color:#f0b49e}.tech-num.physique{background:#14283a;color:#9ec9f0}.tech-num.tactique{background:#2a1838;color:#d2b0ef}
 /* Vidéos (V5) */
-.videos .video{margin-top:14px;padding-top:14px;border-top:1px solid var(--trait)}.videos .video:first-of-type{border-top:0;padding-top:0}
-.video-vignette{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--s2);padding:0}
-.video-vignette img{width:100%;height:100%;object-fit:cover;display:block}
-.video-lecture{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--rouge);color:var(--sur-or);display:grid;place-items:center;font-size:26px;padding-left:4px;box-shadow:0 6px 20px -6px #000}
-.video-cadre{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}
-.video-resume{margin:10px 0 2px}
-.video-liens{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
-.source-video summary{color:var(--doux);font-size:14px;min-height:44px;display:flex;align-items:center;cursor:pointer}
-.source-video p{font-size:14px;margin:4px 0}
-.a-video{font-style:normal;color:var(--rouge);font-size:12px;vertical-align:middle}
 .hors-ligne{margin:8px 0}
-.source-video a{color:var(--rouge)}
-.video-passage{position:absolute;left:8px;bottom:8px;right:8px;padding:6px 10px;border-radius:6px;background:rgba(13,11,8,.82);color:var(--ink);font-size:13px;text-align:left}
 .passages{margin-top:10px}.passages .puce{color:var(--ink)}
 .revoir{display:block}.revoir[hidden]{display:none}
-.source-video .lien{display:inline-block;margin-top:4px}
 .passages .puce.active{color:#111}
 .niveaux-fiche .replie{margin-top:8px}.niveaux-fiche summary small{font-weight:400;margin-left:6px}
 .sources-fiche ul{margin:6px 0 0;padding-left:18px}.sources-fiche a{color:var(--rouge)}

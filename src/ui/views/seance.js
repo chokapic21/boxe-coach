@@ -13,7 +13,7 @@ import { alleger } from "../../domain/carnet.js";
 import { leconsAFaire, marquerVue } from "../../domain/lecons.js";
 import { JETONS_TECHNIQUE } from "../../domain/animation.js";
 import { AnimationTechnique } from "../animation.js";
-import { sectionVideos, actionsVideo } from "./techniques.js";
+import { legendeAnimation } from "./techniques.js";
 
 const logEnCours = (ctx) => {
   const l = ctx.store.logs[ctx.store.profil.seance_en_cours];
@@ -149,7 +149,7 @@ function fermerCalque() {
   document.body.classList.remove("sans-defilement");
 }
 
-/** Leçon avant les rounds : animation, vidéo (passage choisi pour la fiche), 3 points clés. */
+/** Leçon avant les rounds : animation, puis 3 points clés. */
 function montrerLecon(ctx, b, ids, k) {
   const id = ids[k], t = ctx.technique(id);
   const calque = ouvrirCalque();
@@ -159,8 +159,7 @@ function montrerLecon(ctx, b, ids, k) {
       <button class="btn-icone" data-action="lecon-fermer" aria-label="Fermer la leçon">✕</button></div>
     <p class="resume">${t.resume}</p>
     ${JETONS_TECHNIQUE[id] ? html`<section class="bloc anim-bloc"><div id="anim-lecon" class="anim"></div>
-      <p class="discret petit">Vu de face, comme par ton adversaire${ctx.store.profil.garde === "fausse-garde" ? ", en fausse garde : ta main droite est devant (gant cerclé de blanc)" : " : ta main gauche est devant (gant cerclé de blanc)"}.</p></section>` : ""}
-    ${sectionVideos(ctx, id)}
+      <p class="discret petit">${legendeAnimation(ctx.store.profil.garde)}</p></section>` : ""}
     <section class="bloc"><h3>À retenir</h3><ul class="coches">${t.points_cles.slice(0, 3).map((x) => html`<li>${x}</li>`)}</ul></section>
     <button class="btn principal large" data-action="lecon-suite" data-i="${b.index}" data-k="${k}">${k + 1 < ids.length ? "Compris, leçon suivante" : "Compris, place aux rounds"}</button>
     <button class="btn lien" data-action="lecon-passer" data-i="${b.index}">${ids.length - k > 1 ? "Passer les leçons" : "Passer la leçon"} et lancer le chrono</button>
@@ -280,7 +279,6 @@ export const seance = {
     // Passer : la leçon ne reviendra pas (la fiche reste dans Apprendre).
     "lecon-passer"(el, e, ctx) { marquerLecons(ctx, leconsOuvertes); lancerChrono(ctx, Number(el.dataset.i)); },
     "lecon-fermer"(el, e, ctx) { fermerCalque(); ctx.rafraichir(); },
-    ...actionsVideo,
     "widget-maj"(el, e, ctx) { mettreAJourWidget(ctx); },
     "fin-bilan"(el, e, ctx) { vueSeance.bilan = null; ctx.aller("accueil"); },
     "remplacer-par-c"(el, e, ctx) {

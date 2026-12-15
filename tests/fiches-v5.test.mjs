@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compterParCategorie, filtrer, CATEGORIES } from "../src/domain/bibliotheque.js";
 import { rendreTechnique } from "../src/domain/garde.js";
-import { videosDe } from "../src/domain/videos.js";
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url)));
-const tech = lire("techniques.json"), v5 = lire("fiches-v5.json"), videos = lire("videos.json");
+const tech = lire("techniques.json"), v5 = lire("fiches-v5.json");
 const toutes = [...tech.techniques, ...v5.fiches];
 const ids = new Set(toutes.map((t) => t.id));
 
@@ -41,11 +40,6 @@ test("fiches V5 : textes adaptés à la garde sans marqueur oublié, et trouvabl
   assert.ok(filtrer(toutes, { q: "contre attaque" }).some((t) => t.id === "contre-attaque"));
 });
 
-test("vidéos des nouvelles fiches", () => {
-  assert.ok(videosDe(videos, "sac-de-frappe").length);
-  assert.ok(videosDe(videos, "shadow-boxing").length);
-  assert.ok(videosDe(videos, "contre-attaque").length);
-});
 
 test("fiche garde inverse : s'adapte à la garde (fausse garde ↔ orthodoxe)", () => {
   const tech = lire("techniques.json");
