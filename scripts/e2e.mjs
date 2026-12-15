@@ -2,12 +2,14 @@
 // Usage : node scripts/e2e.mjs <url> <dossier captures>
 import { chromium } from "playwright-core";
 const [url, dossier] = process.argv.slice(2);
-const navigateur = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
+const navigateur = await chromium.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
 const page = await navigateur.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const erreurs = [];
 // Espion de synthèse vocale : on note ce qui est dit au lieu de le prononcer.
 await page.addInitScript(() => {
   window.__dits = [];
+  // Session audio d'iPhone simulée (Chrome ne l'a pas) : on vérifie que l'app demande « ambient ».
+  if (!navigator.audioSession) Object.defineProperty(navigator, "audioSession", { value: { type: "auto" }, configurable: true });
   if (window.speechSynthesis) {
     window.speechSynthesis.speak = (u) => { if (u.text.trim()) window.__dits.push(u.text); };
     window.speechSynthesis.cancel = () => {};
@@ -298,6 +300,21 @@ verifier((await page.locator("#zone-chrono .round").innerText()).startsWith("3 �
 await page.click('[data-action="pas"][data-k="rounds"][data-d="1"]');
 verifier((await page.locator("#zone-chrono .round").innerText()).startsWith("4 × 3:00"), "réglage du nombre de rounds");
 await shot("11-chrono");
+// Musique : par défaut, l'app se mélange à la musique de l'utilisateur ; volume du coach réglable.
+verifier(await page.isChecked('[data-action="musique"]'), "musique : « garder ma musique » coché par défaut");
+verifier(await page.evaluate(() => navigator.audioSession.type) === "ambient", "musique : session audio « ambient » (se mélange à Spotify)");
+await page.locator("#volume-coach").fill("60");
+verifier((await page.textContent("#volume-coach-val")).trim() === "60 %", "volume du coach : affiché pendant le réglage");
+verifier(await page.evaluate(() => JSON.parse(localStorage.getItem("boxe.etat.v1")).profil.audio.volume) === 60, "volume du coach : enregistré");
+await page.click('[data-action="musique"]');
+verifier(await page.evaluate(() => navigator.audioSession.type) === "auto", "musique décochée : comportement normal du navigateur");
+await page.click('[data-action="musique"]');
+verifier(await page.evaluate(() => navigator.audioSession.type) === "ambient", "musique recochée");
+await page.locator("#volume-coach").evaluate((n) => n.scrollIntoView());
+await shot("11b-chrono-musique");
+await page.click('#zone-chrono [data-c="go"]');
+await page.waitForTimeout(300);
+await page.click('#zone-chrono [data-c="go"]');
 
 await page.click('#onglets [data-route="accueil"]');
 await page.click('[data-route="profil"]');

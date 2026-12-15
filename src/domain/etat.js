@@ -6,6 +6,7 @@ import { JOURS } from "./jours.js";
 import { MENSURATIONS_DEFAUT, reparerMensurations } from "./mesures.js";
 import { lireObjectif } from "./objectif.js";
 import { lireCombat } from "./combat.js";
+import { AUDIO_DEFAUT, lireAudio } from "./audio.js";
 
 // Version 2 (V5, étape 6) : ajout des mensurations (profil), des mesures (pesées, test du mois) et de la maîtrise technique.
 // Migration purement additive : rien n'est transformé ni retiré, une copie « avant-v2 » est gardée.
@@ -22,6 +23,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   semaine: 1,
   chrono: { ...CHRONO_DEFAUT },
   son: true,
+  audio: { ...AUDIO_DEFAUT },
   vocal: { actif: true, rythme: "moyen", mode: "noms", cotes: false },
   mensurations: { ...MENSURATIONS_DEFAUT },
   ajustements: {},
@@ -49,6 +51,7 @@ export function reparer(brut) {
   const p = brut.profil && typeof brut.profil === "object" ? brut.profil : {};
   e.profil = { ...e.profil, ...p, chrono: { ...CHRONO_DEFAUT, ...(p.chrono ?? {}) }, vocal: { ...PROFIL_DEFAUT.vocal, ...(p.vocal ?? {}) } };
   if (!["lent", "moyen", "rapide"].includes(e.profil.vocal.rythme)) e.profil.vocal.rythme = "moyen";
+  e.profil.audio = lireAudio(e.profil.audio);
   if (!["orthodoxe", "fausse-garde"].includes(e.profil.garde)) e.profil.garde = "fausse-garde";
   for (const k of ["jours_club", "jours_disponibles"]) e.profil[k] = (Array.isArray(e.profil[k]) ? e.profil[k] : []).filter((j) => JOURS.includes(j));
   if (!e.profil.jours_disponibles.length) e.profil.jours_disponibles = [...JOURS];

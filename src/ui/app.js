@@ -21,6 +21,7 @@ import { bilanCombat } from "./views/bilan-combat.js";
 import { bilanAOuvrir } from "../domain/bilan-combat.js";
 import { prosListe, proFiche } from "./views/pros.js";
 import { html, deleguer } from "./dom.js";
+import { reglerAudio } from "./session-audio.js";
 import { icone } from "./commun.js";
 import { accueil } from "./views/accueil.js";
 import { programme } from "./views/programme.js";
@@ -148,6 +149,9 @@ function actionsDe() {
 }
 
 function demarrer() {
+  // Musique de l'utilisateur sous la voix et la cloche : réglage appliqué au lancement et à chaque changement.
+  reglerAudio(store.profil.audio);
+  store.ecouter((e) => reglerAudio(e.profil.audio));
   document.getElementById("onglets").innerHTML = ONGLETS.map(([id, nom, ico]) => html`<button data-action="aller" data-route="${id}">${icone(ico)}<span>${nom}</span></button>`.s).join("");
   const racine = document.body;
   const appeler = (el, e) => { const fn = actionsDe()[el.dataset.action]; if (fn) fn(el, e, ctx); };

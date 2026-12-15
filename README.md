@@ -8,6 +8,7 @@ Application web installable (PWA) de coaching en boxe anglaise, pensée pour iPh
 - Programme de 8 semaines (contenu de `boxe-contenu/`), recalculé selon les jours de club et le matériel.
 - Séance guidée : fatigue avant, douleur, chaque exercice avec consigne, techniques liées, chrono intégré, note de difficulté /10, résultats des tests, critère de la semaine, notes.
 - Chrono de rounds : round, repos, nombre de rounds, préparation, alerte de fin ; cloche et bips ; écran gardé allumé quand possible.
+- Musique de l'utilisateur gardée sous la voix et la cloche : session audio « ambient » (iOS 16.4+) et son de l'app mis en veille entre deux annonces ; volume du coach réglable (src/domain/audio.js, src/ui/session-audio.js, src/ui/son.js).
 - Bibliothèque de 25 techniques, textes adaptés à la garde, recherche et filtres.
 - Suivi : statistiques, difficulté des dernières séances, tests physiques, historique détaillé.
 - Sauvegarde : localStorage + copie dans le compte Claude (base de l'artifact, privée), export/import par copier-coller.
