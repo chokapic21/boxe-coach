@@ -9,11 +9,11 @@ import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils
 const NOS = { bras: 0.3, avantBras: 0.28, cuisse: 0.45, tibia: 0.44 };
 const Y = new Vector3(0, 1, 0);
 
-let promesse = null;
-/** Charge le modèle une seule fois (le service worker le garde ensuite pour le hors-ligne). */
+const promesses = new Map();
+/** Charge chaque modèle une seule fois (le service worker le garde ensuite pour le hors-ligne). */
 export function chargerHumain(url) {
-  if (!promesse) promesse = new GLTFLoader().loadAsync(url).catch((e) => { promesse = null; throw e; });
-  return promesse;
+  if (!promesses.has(url)) promesses.set(url, new GLTFLoader().loadAsync(url).catch((e) => { promesses.delete(url); throw e; }));
+  return promesses.get(url);
 }
 
 const tmpQ = new Quaternion(), tmpQ2 = new Quaternion(), tmpV = new Vector3(), tmpV2 = new Vector3();

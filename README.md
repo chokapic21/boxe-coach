@@ -214,3 +214,9 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Nos poses pilotent ses os : bassin placé et tourné, colonne qui se tord en 3 vertèbres, tête qui regarde l'adversaire, bras et jambes par cinématique inverse aux longueurs du modèle, pieds orientés selon la pointe. Nos gants 3D suivent ses mains.
 - Le fichier est à côté de la page (copié dans `dist/` par le build, gardé hors ligne par le service worker). En attendant qu'il charge, ou dans la copie artifact, c'est le corps modelé qui s'affiche.
 - 261 tests, e2e 171 vérifications.
+
+### Boxeur fourni par l'utilisateur
+`src/assets/mannequin.glb` (pièces rigides, sans squelette, fourni par l'utilisateur) est le corps affiché par défaut.
+`src/ui/mannequin.js` rattache chaque pièce à une articulation (bassin, buste, tête, bras, avant-bras + gant,
+cuisses, tibias, chaussures) et la fait suivre nos poses. Le poignet du gant avant est doré.
+Le corps MakeHuman (`boxeur.glb`) reste disponible : `globalThis.__corps = "humain"`.

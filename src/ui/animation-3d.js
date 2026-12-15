@@ -12,9 +12,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { PMREMGenerator } from "three";
 import { sequence, poseA, vivant, articulations, VUES, ORDRE_VUES } from "../domain/animation.js";
 import { chargerHumain, Humain } from "./humain.js";
+import { Mannequin } from "./mannequin.js";
 
 /** Fichier du corps humain, servi à côté de la page (absent dans la copie artifact : le corps modelé reste). */
 export const URL_HUMAIN = "boxeur.glb";
+/** Le boxeur fourni par l'utilisateur (pièces rigides). */
+export const URL_MANNEQUIN = "mannequin.glb";
+/** Corps affiché : "mannequin" (modèle de l'utilisateur) ou "humain" (MakeHuman). */
+const corpsChoisi = () => globalThis.__corps ?? "mannequin";
 
 const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
   "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
@@ -318,9 +323,11 @@ export class Animation3D {
     };
     this.raf = requestAnimationFrame(boucle);
     if (!globalThis.claude && location.protocol !== "file:") {
-      chargerHumain(URL_HUMAIN).then((gltf) => {
+      const mannequin = corpsChoisi() === "mannequin";
+      chargerHumain(mannequin ? URL_MANNEQUIN : URL_HUMAIN).then((gltf) => {
         if (this.detruit) return;
-        this.humain = new Humain(gltf);
+        this.humain = mannequin ? new Mannequin(gltf) : new Humain(gltf);
+        if (this.humain.gantsPropres) for (const g of Object.values(this.gants)) g.visible = false;
         this.scene.add(this.humain.racine);
         this.corps.visible = false;
         this.hote.classList.add("anim-humain");
@@ -361,7 +368,8 @@ export class Animation3D {
     if (this.humain) {
       this.humain.poser(P);
       mains = {};
-      for (const c of ["Av", "Ar"]) {
+      if (this.humain.gantsPropres) mains = this.humain.poings;
+      else for (const c of ["Av", "Ar"]) {
         const main = posMonde(this.humain.main(c));
         const coude = posMonde(this.humain.main(c).parent);
         const dir = new Vector3().subVectors(main, coude).normalize();

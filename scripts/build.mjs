@@ -27,6 +27,7 @@ writeFileSync(dist + "index.html", page);
 
 // Corps humain du boxeur (MakeHuman, domaine public) : fichier à part, gardé hors ligne par le service worker.
 copyFileSync("src/assets/boxeur.glb", dist + "boxeur.glb");
+copyFileSync("src/assets/mannequin.glb", dist + "mannequin.glb");
 
 const version = Date.now().toString(36);
 writeFileSync(dist + "manifest.webmanifest", JSON.stringify({
@@ -39,7 +40,7 @@ writeFileSync(dist + "sw.js", `// Hors ligne : l'app se met en cache à la premi
 // avec la copie en cache si le réseau ne répond pas en 4 secondes ou est coupé.
 const CACHE = "boxe-${version}";
 const DELAI_RESEAU = 4000;
-const FICHIERS = ["./", "index.html", "manifest.webmanifest", "icone-192.png", "icone-512.png", "boxeur.glb"];
+const FICHIERS = ["./", "index.html", "manifest.webmanifest", "icone-192.png", "icone-512.png", "boxeur.glb", "mannequin.glb"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
