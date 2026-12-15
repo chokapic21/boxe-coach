@@ -1,5 +1,6 @@
 import { html } from "../dom.js";
-import { enTeteRetour, nomBloc, TYPES_BLOC } from "../commun.js";
+import { difficulteSeance } from "../../domain/difficulte.js";
+import { enTeteRetour, nomBloc, TYPES_BLOC, gantsSeance } from "../commun.js";
 import { etatSemaine, seanceDuJour, semaineEcoulee } from "../../domain/coach.js";
 import { calendrierMois, resumeMois } from "../../domain/calendrier.js";
 import { dateCourte } from "../commun.js";
@@ -63,7 +64,7 @@ function detailJour(ctx, j, sem) {
   return html`<section class="bloc">
     <h3>${j.aujourdhui ? "Aujourd'hui" : dateCourte(j.iso)}</h3>
     ${lignes.length ? html`<ul class="histo-blocs">${lignes}</ul>` : ""}
-    ${se ? html`<p>${j.rattrapage ? "À rattraper" : "Prévu"} : <b>Séance ${se.code} : ${se.titre}</b> <span class="discret">· ${se.duree_estimee_min} min</span></p>
+    ${se ? html`<p>${j.rattrapage ? "À rattraper" : "Prévu"} : <b>Séance ${se.code} : ${se.titre}</b> <span class="discret">· ${se.duree_estimee_min} min</span> ${gantsSeance(se)}</p>
       ${j.aujourdhui ? html`<button class="btn principal large" data-action="commencer" data-seance="${se.id}">Commencer</button>` : ""}
       ${footing ? html`<button class="btn lien" data-action="commencer" data-seance="${footing.id}">Faire plutôt la course prévue (séance C)</button>` : ""}` : ""}
     ${!lignes.length && !se ? html`<p class="discret">${j.passe ? "Rien de noté ce jour-là." : "Repos."}</p>` : ""}
@@ -93,6 +94,7 @@ export const programme = {
           <p>${s.objectif}</p>
           ${s.seances.map((se) => html`<div class="seance-prog">
             <div class="titre-bloc"><h4>Séance ${se.code} : ${se.titre}${se.combat ? html` <span class="badge ajuste">prépa combat</span>` : ""}</h4><span class="discret">${se.duree_estimee_min} min</span></div>
+            <p class="ligne-gants discret petit">${gantsSeance(se)}<span>${difficulteSeance(se)?.mot ?? ""}</span></p>
             <ol>${se.blocs.map((b) => html`<li><span class="type">${TYPES_BLOC[b.type] ?? b.type}</span> ${nomBloc(b, ctx)} <span class="discret">· ${b.format} · cible ${b.difficulte_cible}/10</span>${b.remplace ? html` <span class="badge">adapté</span>` : ""}${b.affute ? html` <span class="badge">affûtage</span>` : ""}${b.renfort ? html` <span class="badge ajuste">cycle ${p.cycle ?? 1} +${b.renfort}</span>` : ""}${b.ajuste ? html` <span class="badge ajuste">ajusté ${b.ajuste > 0 ? "+" : "−"}${Math.abs(b.ajuste)}</span>` : ""}</li>`)}</ol>
             <button class="btn ${courante ? "principal" : "secondaire"}" data-action="commencer" data-seance="${se.id}">${es[se.code] ? "Refaire" : "Commencer"} la séance ${se.code}</button>
           </div>`)}

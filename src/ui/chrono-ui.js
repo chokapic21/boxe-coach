@@ -50,6 +50,7 @@ export class ChronoUI {
         <section class="revoir-coups" data-r="revoir" hidden></section>` : ""}
         <div class="pastilles" data-r="pastilles">${Array.from({ length: c.rounds }, (_, i) => html`<i data-i="${i + 1}"></i>`)}</div>
         <p class="total" data-r="total">Durée totale ${mmss(dureeTotale(c))}</p>
+        ${this.o.ensuite ? html`<p class="ensuite"><span>Ensuite</span> ${this.o.ensuite}</p>` : ""}
         <div class="chrono-boutons">
           <button class="btn-rond secondaire" data-c="reset" aria-label="Recommencer">↺</button>
           <button class="btn-rond principal" data-c="go" aria-label="Démarrer">▶</button>

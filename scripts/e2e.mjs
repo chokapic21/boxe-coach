@@ -84,10 +84,12 @@ verifier(await page.locator(".jcal .m.club.prevu").count() >= 1, "les jours de c
 await page.click('[data-action="onglet-prog"][data-o="semaines"]');
 await page.waitForSelector(".semaine-prog.courante");
 await shot("03-programme");
+verifier(await page.locator(".semaine-prog.courante .gants-difficulte").count() === 3, "5.19 : chaque séance de la semaine montre sa difficulté en gants");
 verifier(await page.locator(".semaine-prog.courante .badge").count() > 0, "les blocs de sac sont marqués « adapté »");
 await page.click('.semaine-prog.courante [data-seance="s1-a"]');
 await page.waitForSelector('[data-action="fatigue"]');
 await shot("04-seance-avant");
+verifier((await page.locator(".gants-difficulte").getAttribute("aria-label")).startsWith("Difficulté"), "5.19 : avant de commencer, la difficulté en gants");
 await page.click('[data-action="fatigue"][data-n="3"]');
 const nbBlocs = (await page.locator(".pas i").count()) - 2;
 verifier(nbBlocs === 7, `séance A semaine 1 : 7 exercices (${nbBlocs})`);
@@ -100,6 +102,7 @@ for (let i = 0; i < nbBlocs; i++) {
   await page.click(`#bloc-${i} [data-action="note"][data-n="${notes[i]}"]`);
   if (i === 3) {
     await shot("05-seance-etape");
+    verifier((await page.locator(".nav-etapes .ensuite").innerText()).includes("Shadow"), "5.19 : « Ensuite » annonce l'exercice suivant");
     verifier((await page.locator("#bloc-3 .lecon-annonce").textContent()).includes("Le jab"), "5.17 : l'exercice annonce les techniques nouvelles de la semaine");
     await page.click('#bloc-3 [data-action="chrono-bloc"]');
     // 5.17 : leçon avant un coup nouveau (animation, points clés), puis le chrono.
@@ -119,6 +122,7 @@ for (let i = 0; i < nbBlocs; i++) {
     await page.waitForTimeout(400);
     verifier((await page.locator("#calque-chrono .phase").innerText()).startsWith("Round 1/2"), "le chrono passe au round 1");
     await shot("07-chrono-round");
+    verifier(/ensuite/i.test(await page.locator("#calque-chrono .ensuite").innerText()), "5.19 : « Ensuite » aussi sous le chrono");
     await page.click('#calque-chrono [data-c="passer"]');
     await page.waitForTimeout(300);
     verifier((await page.locator("#calque-chrono .phase").innerText()) === "Repos", "puis au repos");
@@ -387,6 +391,7 @@ await page.waitForTimeout(6000);
 const dits = await page.evaluate(() => window.__dits);
 verifier(dits.length >= 1, "la voix annonce des combos pendant le round : " + dits.join(" / "));
 verifier((await page.locator("#zone-chrono .annonce").innerText()).length > 0, "l'annonce s'affiche en grand");
+verifier(await page.locator("#zone-chrono .annonce").evaluate((n) => getComputedStyle(n).borderTopColor !== "rgba(0, 0, 0, 0)"), "5.19 : le combo annoncé est encadré");
 await shot("17-chrono-annonce");
 await page.click('#zone-chrono [data-c="vocal"]');
 await page.evaluate(() => { window.__dits = []; });
