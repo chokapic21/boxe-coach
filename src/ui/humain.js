@@ -2,7 +2,7 @@
 // que l'on fait bouger avec les articulations calculées par domain/animation.js.
 // Les os du modèle sont orientés un par un : bassin, colonne qui se tord, tête qui regarde l'adversaire,
 // bras et jambes par cinématique inverse à deux segments (longueurs du modèle), pieds selon la pointe.
-import { Vector3, Quaternion, Group, Box3, MeshPhysicalMaterial, MeshStandardMaterial } from "three";
+import { Vector3, Quaternion, Group, Box3, MeshPhysicalMaterial, MeshStandardMaterial, BufferAttribute } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils.js";
 
@@ -106,6 +106,40 @@ function lisserTete(modele) {
   pos.needsUpdate = true; nor.needsUpdate = true;
 }
 
+/**
+ * Relief des muscles : les creux de la peau (entre pectoraux, abdos, bras et épaule…) sont un peu assombris,
+ * comme le ferait la lumière ambiante. Calculé une fois, sur la forme au repos, en couleurs de sommets.
+ */
+function ombrerCreux(modele) {
+  let peau = null;
+  modele.traverse((o) => { if (o.isSkinnedMesh && o.material.name === "Skin") peau = o; });
+  if (!peau) return;
+  const geo = peau.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, ix = geo.index;
+  const n = pos.count, somme = new Float32Array(n), nb = new Uint16Array(n);
+  const A = new Vector3(), B = new Vector3(), N = new Vector3();
+  const lien = (a, b) => {
+    A.fromBufferAttribute(pos, a); B.fromBufferAttribute(pos, b); N.fromBufferAttribute(nor, a);
+    const d = B.sub(A), l = d.length() || 1;
+    somme[a] += d.dot(N) / l; nb[a]++;
+  };
+  for (let f = 0; f < ix.count; f += 3) {
+    const a = ix.getX(f), b = ix.getX(f + 1), c = ix.getX(f + 2);
+    lien(a, b); lien(a, c); lien(b, a); lien(b, c); lien(c, a); lien(c, b);
+  }
+  let creux = Float32Array.from(somme, (v, i) => (nb[i] ? v / nb[i] : 0));
+  // lissage pour des ombres douces, pas des taches
+  const vois = Array.from({ length: n }, () => []);
+  for (let f = 0; f < ix.count; f += 3) { const t = [ix.getX(f), ix.getX(f + 1), ix.getX(f + 2)]; for (const a of t) for (const b of t) if (a !== b) vois[a].push(b); }
+  for (let it = 0; it < 6; it++) creux = Float32Array.from(creux, (v, i) => { const vs = vois[i]; if (!vs.length) return v; let m = v; for (const j of vs) m += creux[j]; return m / (vs.length + 1); });
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const k = 1 - Math.min(0.42, Math.max(0, creux[i]) * 7) + Math.min(0.06, Math.max(0, -creux[i]) * 0.6);
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k;
+  }
+  const attr = new BufferAttribute(col, 3);
+  modele.traverse((o) => { if (o.isMesh && o.geometry.attributes.position === pos) o.geometry.setAttribute("color", attr); });
+}
+
 export class Humain {
   /** @param gltf résultat de chargerHumain */
   constructor(gltf) {
@@ -119,10 +153,10 @@ export class Humain {
     // Style « silhouette » : un corps humain lisse d'une seule matière, sans visage ni cheveux,
     // short noir satiné à ceinture or, chaussures noires.
     const M = {
-      peau: new MeshPhysicalMaterial({ color: 0x8c6d52, roughness: 0.5, metalness: 0, sheen: 0.6, sheenRoughness: 0.5, sheenColor: 0xffc98a, clearcoat: 0.25, clearcoatRoughness: 0.45 }),
+      peau: new MeshPhysicalMaterial({ vertexColors: true, color: 0x9a7a5c, roughness: 0.5, metalness: 0, sheen: 0.6, sheenRoughness: 0.5, sheenColor: 0xffc98a, clearcoat: 0.25, clearcoatRoughness: 0.45 }),
       short: new MeshPhysicalMaterial({ color: 0x0e0c0a, roughness: 0.62, sheen: 1, sheenRoughness: 0.5, sheenColor: 0x5a4a30 }),
       or: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.7 }),
-      chaussure: new MeshStandardMaterial({ color: 0x100e0b, roughness: 0.68 }),
+      chaussure: new MeshPhysicalMaterial({ color: 0x0c0a08, roughness: 0.5, sheen: 0.25, sheenColor: 0x5a4a30, clearcoat: 0.3, clearcoatRoughness: 0.5 }),
     };
     const matiere = (nom) => /^(Skin|Eyes)$/.test(nom) ? M.peau
       : /shorts fabric/i.test(nom) ? M.short
@@ -131,6 +165,7 @@ export class Humain {
       : /Sneaker laces/i.test(nom) ? M.or
       : /Sneaker|Shoes|Boot/i.test(nom) ? M.chaussure : null;
     lisserTete(modele);
+    ombrerCreux(modele);
     modele.traverse((o) => {
       if (o.isBone) os[o.name] = o;
       if (o.isMesh) {

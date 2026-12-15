@@ -140,7 +140,7 @@ function fabriquerGant(m, avant) {
   const profil = [[0, 0.044], [0.03, 0.05], [0.06, 0.066], [0.095, 0.077], [0.125, 0.077], [0.15, 0.068], [0.168, 0.05], [0.178, 0.026], [0.181, 0]];
   const courbe = new CatmullRomCurve3(profil.map(([y, r]) => new Vector3(r, y, 0)));
   const poing = new Mesh(new LatheGeometry(courbe.getPoints(40).map((p) => new Vector2(Math.max(0, p.x), p.y)), 40), m.gant);
-  poing.scale.set(1, 1, 1.12); poing.position.set(0, 0.005, 0.008);
+  poing.scale.set(0.94, 1, 1.18); poing.position.set(0, 0.005, 0.012);
   const pouce = new Mesh(new CapsuleGeometry(0.022, 0.06, 8, 16), m.gant);
   pouce.position.set(0.058, 0.085, 0.034); pouce.rotation.set(0.35, 0, -0.18);
   const manchette = new Mesh(new CylinderGeometry(0.046, 0.044, 0.075, 32), avant ? m.poignetAv : m.poignetAr);
@@ -232,18 +232,18 @@ export class Animation3D {
     scene.environmentIntensity = 0.45;
     pmrem.dispose();
     scene.add(new HemisphereLight(0xfff1dc, 0x2a2016, 0.55));
-    const cle = new DirectionalLight(0xffe7c4, 2.6);
+    const cle = new DirectionalLight(0xffe7c4, 2.3);
     cle.position.set(2.2, 3.4, 2.6); cle.castShadow = true;
-    cle.shadow.mapSize.set(1024, 1024);
-    Object.assign(cle.shadow.camera, { left: -1.2, right: 1.2, top: 2.2, bottom: -0.2, near: 0.5, far: 8 });
+    cle.shadow.mapSize.set(2048, 2048);
+    Object.assign(cle.shadow.camera, { left: -1, right: 1.1, top: 2, bottom: -0.15, near: 1, far: 7 });
     cle.shadow.radius = 4; cle.shadow.bias = -0.0005;
     cle.target.position.set(0.2, 0.8, 0);
     scene.add(cle, cle.target);
-    const contre = new DirectionalLight(0xe0b45a, 2.2);
+    const contre = new DirectionalLight(0xe8b552, 3.6);
     contre.position.set(-2.5, 2.2, -2.2);
     scene.add(contre);
     // Deuxième contre-jour or, de l'autre côté : un liseré doré dessine tout le contour du boxeur.
-    const contre2 = new DirectionalLight(0xffc860, 2.4);
+    const contre2 = new DirectionalLight(0xffc860, 2.8);
     contre2.position.set(-1.5, 2.6, 2.8);
     scene.add(contre2);
     const appoint = new DirectionalLight(0x9fb3d9, 0.5);
@@ -252,6 +252,17 @@ export class Animation3D {
     const sol = new Mesh(new CircleGeometry(1.5, 64), new MeshStandardMaterial({ map: texturesol(), transparent: true, roughness: 0.9 }));
     sol.rotation.x = -Math.PI / 2; sol.position.set(0.1, 0, 0); sol.receiveShadow = true;
     scene.add(sol);
+    // Ombres de contact sous les pieds : le boxeur est posé au sol, pas flottant.
+    const texContact = (() => {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const x = c.getContext("2d"); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, "rgba(0,0,0,0.75)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new CanvasTexture(c);
+    })();
+    this.contacts = [0, 1].map(() => {
+      const m = new Mesh(new PlaneGeometry(0.34, 0.2), new MeshBasicMaterial({ map: texContact, transparent: true, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.003; scene.add(m); return m;
+    });
 
     // Corps
     const m = matieres(); this.mat = m;
@@ -361,16 +372,18 @@ export class Animation3D {
     this.camera.aspect = l / h; this.camera.updateProjectionMatrix();
   }
 
-  placerCamera() {
-    const a = (VUES[this.vue].angle * Math.PI) / 180;
-    const vise = new Vector3(0.24, 0.96, 0);
-    const d = 3.8;
-    this.camera.position.set(vise.x + Math.sin(a) * d, 1.3, vise.z + Math.cos(a) * d);
+  placerCamera(horloge = 0) {
+    // Caméra qui « respire » : elle tourne et monte très lentement de quelques degrés, comme un caméraman.
+    const a = (VUES[this.vue].angle * Math.PI) / 180 + Math.sin(horloge * 0.00035) * 0.06;
+    const vise = new Vector3(0.24, 0.96 + Math.sin(horloge * 0.00023) * 0.015, 0);
+    const d = 3.7;
+    this.camera.position.set(vise.x + Math.sin(a) * d, 1.28 + Math.sin(horloge * 0.00027) * 0.04, vise.z + Math.cos(a) * d);
     this.camera.lookAt(vise);
   }
 
   /** Construit le corps pour l'instant courant. `horloge` sert au rebond et à la traînée. */
   dessiner(horloge = 0) {
+    this.placerCamera(horloge);
     const { pose, jeton, rang, impact } = poseA(this.seq, this.t);
     // Le rebond ne s'arrête pas pendant un coup, il diminue seulement.
     const force = jeton && !["garde"].includes(jeton) ? 0.35 : 1;
@@ -394,6 +407,16 @@ export class Animation3D {
       mains = { gantAv: { poing: P.gantAv, coude: P.coudeAv }, gantAr: { poing: P.gantAr, coude: P.coudeAr } };
     }
     this.mains = mains;
+    // Ombres de contact : sous chaque pied, plus pâles quand le talon se lève.
+    const pieds = this.humain
+      ? [["Left", 0], ["Right", 1]].map(([g]) => [posMonde(this.humain.os[`${g}Foot`]), posMonde(this.humain.os[`${g}ToeBase`])])
+      : [[P.chevilleAv, P.orteilAv], [P.chevilleAr, P.orteilAr]];
+    pieds.forEach(([c, o], i) => {
+      const m = this.contacts[i];
+      m.position.set((c.x + o.x) / 2, 0.003, (c.z + o.z) / 2);
+      m.rotation.z = Math.atan2(-(o.z - c.z), o.x - c.x);
+      m.material.opacity = Math.max(0.25, 1 - Math.max(0, Math.min(c.y, o.y) - 0.06) * 6);
+    });
     // Gants : manchette au poignet, poing dans l'axe de l'avant-bras.
     for (const k of ["gantAv", "gantAr"]) {
       const { poing, coude } = mains[k];
