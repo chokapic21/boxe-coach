@@ -197,6 +197,16 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - **Leçon avant un coup nouveau** (`domain/lecons.js`) : la semaine où une technique arrive dans le programme, l'exercice l'annonce et « Leçon, puis le chrono » montre d'abord l'animation, la vidéo (passage choisi pour la fiche) et 3 points à retenir. Vue ou passée, elle ne revient plus (`profil.lecons_vues`) ; une technique déjà évaluée dans sa fiche est considérée comme connue.
 - Tests : `tests/idees-9-11.test.mjs` ; parcours e2e : leçons de la semaine 1, pause avec les derniers coups et fiche, séance de 20 min.
 
+## Version 5.20 (16 déc.) : médaillons de progression sur le profil
+
+Idée de l'utilisateur : gagner des médaillons en progressant, visibles sur le profil. Style choisi parmi 8 propositions : **écusson ailé**, en 5 raretés de couleur.
+
+- `src/domain/medailles.js` (pur, `tests/medailles.test.mjs`) : 7 familles × 5 raretés (commun, rare, épique, légendaire, mythique) = 35 médaillons, calculés depuis les données déjà enregistrées, avec la date de gain. Un médaillon ne se perd pas (la régularité compte la meilleure série).
+  - Séances terminées 1/5/15/40/100 · heures d'entraînement 1/5/15/30/60 · semaines d'affilée 2/4/8/12/26 · cours de club notés 1/5/15/40/80 · techniques « Maîtrisé » 1/3/6/12/20 · exercices des pros 1/5/15/30/60 · programme (rang = semaine + 8 par cycle) 2/4/8/12/16.
+- `src/ui/medailles.js` : écusson SVG (ailes dès épique, couronne et rayons dès légendaire, étincelles en mythique, gemme dès rare), bloc « Tes médaillons » en haut du profil (une rangée de 7, détail de la famille touchée, prochain objectif).
+- Annonce : un message quand un nouveau médaillon est gagné (hors séance et chrono). `profil.medailles_vues` ; à la première ouverture après la mise à jour, l'historique est marqué vu sans annonce.
+- **Octogone des capacités** (même version, demande du 16 déc., pack « Boxeur complet » choisi parmi 4) : `src/domain/capacites.js` (pur, `tests/capacites.test.mjs`) note sur 100 Attaque, Défense, Enchaînements, Jeu de jambes, Cardio, Force, Ring, Régularité, à partir de la maîtrise des fiches (à la date, via l'historique), des minutes par type de bloc, des tests chiffrés (pompes 40 = 100, gainage 180 s, corde 0 faute, burpees 50) et des travaux du carnet. `ficheBoxeur` : notes d'aujourd'hui et d'il y a 30 jours, note globale, point faible + conseil. `src/ui/capacites.js` : radar SVG en haut du profil, au-dessus des médaillons.
+
 ## Version 5.19 (15 déc.) : trois petites idées tirées des apps concurrentes
 - **« Ensuite : … »** : pendant un exercice de la séance, une ligne au-dessus des boutons dit ce qui vient après (nom et format de l'exercice suivant, ou « fin de la séance ») ; la même ligne s'affiche sous le chrono de l'exercice (`texteEnsuite`, `ui/views/seance.js` ; option `ensuite` de `ChronoUI`).
 - **Combo encadré** : le combo annoncé par le coach vocal s'affiche dans un cadre or sous le chrono. Le cadre reste invisible tant qu'il n'y a rien à lire, pour que rien ne bouge.

@@ -23,6 +23,7 @@ import { prosListe, proFiche } from "./views/pros.js";
 import { html, deleguer } from "./dom.js";
 import { reglerAudio } from "./session-audio.js";
 import { icone } from "./commun.js";
+import { annoncerMedailles } from "./medailles.js";
 import { accueil } from "./views/accueil.js";
 import { programme } from "./views/programme.js";
 import { seance, commencerSeance } from "./views/seance.js";
@@ -138,6 +139,10 @@ function rendre({ garderDefilement = false } = {}) {
   document.body.classList.toggle("sans-onglets", sansOnglets);
   document.querySelectorAll("#onglets button").forEach((b) => b.setAttribute("aria-current", b.dataset.route === onglet ? "page" : "false"));
   if (garderDefilement) scrollTo(0, y);
+  // Nouveau médaillon gagné : annoncé une fois, hors séance et hors chrono (pour ne pas gêner l'effort).
+  if (!["bienvenue", "seance", "chrono", "tuto"].includes(r.nom)) {
+    try { annoncerMedailles(ctx); } catch (err) { console.error(err); }
+  }
 }
 
 function actionsDe() {
