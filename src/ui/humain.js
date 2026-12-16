@@ -2,7 +2,7 @@
 // que l'on fait bouger avec les articulations calculées par domain/animation.js.
 // Les os du modèle sont orientés un par un : bassin, colonne qui se tord, tête qui regarde l'adversaire,
 // bras et jambes par cinématique inverse à deux segments (longueurs du modèle), pieds selon la pointe.
-import { Vector3, Quaternion, Group, Box3, MeshPhysicalMaterial, MeshStandardMaterial, BufferAttribute } from "three";
+import { Vector3, Quaternion, Group, Box3, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, BufferAttribute } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils.js";
 
@@ -166,8 +166,12 @@ export class Humain {
       : /stitching/i.test(nom) ? M.short
       : /Sneaker laces/i.test(nom) ? M.or
       : /Sneaker|Shoes|Boot/i.test(nom) ? M.chaussure : null;
+    // Corps avec ses propres textures (Quaternius : relief des muscles dans la carte de normales) ou corps lisse (MakeHuman).
+    let texture = null;
+    modele.traverse((o) => { if (o.isMesh && o.material.name === "Skin" && o.material.map) texture = o.material; });
+    if (texture) M.peau = new MeshPhysicalMaterial({ map: texture.map, normalMap: texture.normalMap, roughness: 0.62, metalness: 0, sheen: 0.15, sheenRoughness: 0.6, sheenColor: 0xffffff, clearcoat: 0.06, clearcoatRoughness: 0.5 });
     lisserTete(modele);
-    ombrerCreux(modele);
+    if (!texture) ombrerCreux(modele);
     modele.traverse((o) => {
       if (o.isBone) os[o.name] = o;
       if (o.isMesh) {
@@ -179,6 +183,11 @@ export class Humain {
     });
     this.os = os;
     for (const b of Object.values(os)) b.userData.repos = b.quaternion.clone();
+    // Passage du repère du modèle à celui du parent du bassin (fixe : ce parent ne bouge jamais).
+    modele.updateMatrixWorld(true);
+    const mParent = new Matrix4().copy(modele.matrixWorld).invert().multiply(os.Hips.parent.matrixWorld);
+    const qParent = new Quaternion(); mParent.decompose(new Vector3(), qParent, new Vector3());
+    this.parentBassin = { m: mParent.clone().invert(), q: qParent.invert() };
     this.racine.updateMatrixWorld(true);
     const L = (a, b) => posMonde(os[a]).distanceTo(posMonde(os[b]));
     this.long = {
@@ -201,8 +210,10 @@ export class Humain {
   poserFilme(pose, noms) {
     const { os } = this;
     noms.forEach((n, i) => { const b = os[n]; if (b) b.quaternion.set(pose.q[i * 4], pose.q[i * 4 + 1], pose.q[i * 4 + 2], pose.q[i * 4 + 3]); });
-    os.Hips.position.set(pose.h[0], pose.h[1], pose.h[2]);
-    for (const g of ["Left", "Right"]) os[`${g}Hand`].scale.setScalar(0.55);
+    // Le bassin est donné dans le repère du modèle : on le ramène dans celui de son parent.
+    os.Hips.quaternion.premultiply(this.parentBassin.q);
+    os.Hips.position.set(pose.h[0], pose.h[1], pose.h[2]).applyMatrix4(this.parentBassin.m);
+    for (const g of ["Left", "Right"]) os[`${g}Hand`].scale.setScalar(0.45);
     this.racine.updateMatrixWorld(true);
   }
 
@@ -273,7 +284,7 @@ export class Humain {
       const qpm = os[`${g}Hand`].parent.getWorldQuaternion(new Quaternion());
       os[`${g}Hand`].quaternion.copy(qpm.invert().multiply(qAvantBras));
       // La main est cachée dans le gant : on la replie pour que les doigts ne percent pas le cuir.
-      os[`${g}Hand`].scale.setScalar(0.55);
+      os[`${g}Hand`].scale.setScalar(0.45);
       os[`${g}Hand`].updateMatrixWorld(true);
     }
     // Jambes : cheville posée où la nôtre est, genou plié vers l'avant.

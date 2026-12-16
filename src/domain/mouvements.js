@@ -4,6 +4,7 @@
 //
 // Format du fichier (src/assets/mouvements.json) :
 //   { fps, os: [noms des os], clips: { nom: { n (images), q (base64 Int16 x,y,z,w par os et par image), h (base64 Int16 bassin x,y,z en 1/10 000 m) } } }
+//   Le bassin (os 0) est donné dans le repère du modèle (y en haut, face vers +z) ; les autres os, par rapport à leur parent.
 
 /**
  * Quel mouvement filmé pour chaque jeton, et quelle partie garder (secondes dans le clip).
@@ -149,7 +150,7 @@ function poseSegment(lib, seg, tt, vitesse) {
   if (Math.abs(a) < 1e-6 && Math.abs(px - ref.x) < 1e-6 && Math.abs(pz - ref.z) < 1e-6) return p;
   const cs = Math.cos(a), sn = Math.sin(a), dx = p.h[0] - ref.x, dz = p.h[2] - ref.z;
   p.h = [px + cs * dx + sn * dz, p.h[1], pz - sn * dx + cs * dz];
-  // rotation autour de la verticale appliquée au bassin (os 0, parent sans rotation)
+  // rotation autour de la verticale appliquée au bassin (os 0, noté dans le repère du modèle)
   const qy = [0, Math.sin(a / 2), 0, Math.cos(a / 2)], q = p.q.slice(0, 4);
   p.q[0] = qy[3] * q[0] + qy[0] * q[3] + qy[1] * q[2] - qy[2] * q[1];
   p.q[1] = qy[3] * q[1] - qy[0] * q[2] + qy[1] * q[3] + qy[2] * q[0];

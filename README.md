@@ -234,3 +234,7 @@ Depuis le 15 déc., le boxeur 3D rejoue de vrais mouvements de boxeurs (capture 
 - `src/assets/mouvements.json` (≈ 200 Ko, copié dans `dist/` et gardé hors ligne par le service worker) : rotations des os par image, 30 i/s.
 - Refaire le fichier : `node scripts/mouvements-mixamo.mjs <dossier des .fbx>` (FBX exportés de Mixamo sans peau, 30 i/s ; copie des 57 FBX dans `/mnt/project-files/mixamo-fbx/`).
 - Sans ce fichier (ou si un jeton n'a pas de clip), l'animation garde les poses calculées de `domain/animation.js`.
+
+### Corps du boxeur (16 déc.)
+
+`src/assets/boxeur.glb` vient désormais du kit « Universal Base Characters » de Quaternius (corps « Superhero Male », licence CC0), refait par `scripts/corps-quaternius.py` : os renommés comme Mixamo, yeux et sourcils retirés, texture repeinte (gris mat, short or, visage effacé, relief des muscles gardé dans la carte de normales), 0,9 Mo. Pour refaire les mouvements sur ce corps, il faut la version sans images (`--sans-images`) : `CORPS=<squelette.glb> node scripts/mouvements-mixamo.mjs <dossier des .fbx>`. Les prises gratuites Rokoko (shadow boxing, boxe, garde) ont été essayées puis écartées : gestes libres, mains basses, changements de garde.

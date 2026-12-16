@@ -8,9 +8,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Vector3, Quaternion, AnimationMixer } from "three";
 import { MOUVEMENTS_FILMES, ATTENTE } from "../src/domain/mouvements.js";
 const DOSSIER = process.argv[2], SORTIE = process.argv[3] ?? "src/assets/mouvements.json";
-const CLIPS = [...new Set([ATTENTE, ...Object.values(MOUVEMENTS_FILMES).map((m) => m.clip)])];
+const CLIPS = process.env.CLIPS ? process.env.CLIPS.split(",") : [...new Set([ATTENTE, ...Object.values(MOUVEMENTS_FILMES).map((m) => m.clip)])];
 const ab = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-const glb = await new GLTFLoader().parseAsync(ab(fs.readFileSync("src/assets/boxeur.glb")), "");
+const glb = await new GLTFLoader().parseAsync(ab(fs.readFileSync(process.env.CORPS ?? "src/assets/boxeur.glb")), "");
 const T = glb.scene; T.updateMatrixWorld(true);
 const OS = ["Hips","Spine","Spine1","Spine2","Neck","Head","LeftShoulder","LeftArm","LeftForeArm","LeftHand","RightShoulder","RightArm","RightForeArm","RightHand","LeftUpLeg","LeftLeg","LeftFoot","LeftToeBase","RightUpLeg","RightLeg","RightFoot","RightToeBase"];
 const ENFANT = { Spine:"Spine1", Spine1:"Spine2", Spine2:"Neck", Neck:"Head", LeftShoulder:"LeftArm", LeftArm:"LeftForeArm", LeftForeArm:"LeftHand", RightShoulder:"RightArm", RightArm:"RightForeArm", RightForeArm:"RightHand", LeftUpLeg:"LeftLeg", LeftLeg:"LeftFoot", LeftFoot:"LeftToeBase", LeftToeBase:"LeftToe_End", RightUpLeg:"RightLeg", RightLeg:"RightFoot", RightFoot:"RightToeBase", RightToeBase:"RightToe_End" };
@@ -54,10 +54,11 @@ for (const slug of CLIPS) {
     OS.forEach((nm, i) => {
       const q = wq(sb[nm]).multiply(sRest[nm].clone().invert()).multiply(tRest[nm]);
       setWorldQ(tb[nm], q);
-      const l = tb[nm].quaternion; const o = (f * OS.length + i) * 4;
+      // Le bassin est noté dans le repère du modèle (son parent peut être tourné, ex. Z en haut) ; les autres os, en local.
+      const l = i === 0 ? wq(tb[nm]) : tb[nm].quaternion; const o = (f * OS.length + i) * 4;
       Q[o] = Math.round(l.x * 32767); Q[o + 1] = Math.round(l.y * 32767); Q[o + 2] = Math.round(l.z * 32767); Q[o + 3] = Math.round(l.w * 32767);
     });
-    const p = tb.Hips.position; H[f * 3] = Math.round(p.x * 10000); H[f * 3 + 1] = Math.round(p.y * 10000); H[f * 3 + 2] = Math.round(p.z * 10000);
+    const p = wp(tb.Hips); H[f * 3] = Math.round(p.x * 10000); H[f * 3 + 1] = Math.round(p.y * 10000); H[f * 3 + 2] = Math.round(p.z * 10000);
   }
   out.clips[slug] = { n, q: b64(Q), h: b64(H) };
   process.stderr.write(`${slug} ${n}\n`);
