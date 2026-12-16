@@ -504,3 +504,14 @@ details.replie>summary::-webkit-details-marker{display:none}
 .paliers li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;opacity:.5}
 .paliers li.obtenu{opacity:1}
 .rarete{display:block;color:var(--met);font-family:var(--titre);text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+/* Fiche de boxeur : octogone des capacités (profil) */
+.radar{width:100%;height:auto;display:block;margin:4px 0}
+.radar .cadre{fill:#14110c;stroke:var(--trait);stroke-width:1.4}.radar .anneau{fill:none;stroke:var(--trait)}.radar .rayon{stroke:#2a241a}
+.radar .avant{fill:none;stroke:var(--doux);stroke-width:1.2;stroke-dasharray:4 4;opacity:.7}
+.radar .forme{fill:url(#radar-or);stroke:#e3b445;stroke-width:2.2;stroke-linejoin:round}
+.radar .sommet{fill:#fff3c2;stroke:#7d5210}
+.radar .axe{font-family:var(--titre);font-size:12.5px;letter-spacing:.06em;fill:#d8cfbd}
+.radar .val{font-family:var(--titre);font-size:14px;font-weight:600;fill:#e3b445}.radar .val.faible{fill:var(--alerte)}
+.capacites .globale{font-family:var(--titre);font-size:20px;color:var(--ink)}.capacites .hausse{color:var(--vert);font-size:13px}
+.legende-radar{display:flex;gap:16px;font-size:12px;color:var(--doux);margin:0 0 6px}.legende-radar i{display:inline-block;width:16px;border-top:2px solid #e3b445;vertical-align:middle;margin-right:6px}.legende-radar i.d{border-top:2px dashed var(--doux)}
+.sources-capacites{margin:6px 0 0;font-size:13px}.sources-capacites dt{font-family:var(--titre);text-transform:uppercase;letter-spacing:.05em;color:var(--rouge);margin-top:9px}.sources-capacites dd{margin:2px 0 0;color:#cfc6b4}

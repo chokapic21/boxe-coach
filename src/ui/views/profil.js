@@ -1,6 +1,7 @@
 import { html } from "../dom.js";
 import { enTete } from "../commun.js";
 import { blocMedailles, actionsMedailles } from "../medailles.js";
+import { blocCapacites } from "../capacites.js";
 import { JOURS, dateISO } from "../../domain/jours.js";
 import { placerEnSemaine, texteChangementSemaine } from "./seance.js";
 import { VERSION_ETAT } from "../../domain/etat.js";
@@ -229,6 +230,7 @@ export const profil = {
     const sync = { local: "Données enregistrées sur cet appareil.", sync: "Synchronisation en cours…", ok: "Données enregistrées sur cet appareil et dans ton compte Claude.", erreur: "Données enregistrées sur cet appareil. La copie dans ton compte n'a pas pu se faire." }[ctx.store.statutSync];
     return html`
       ${enTete("Profil", "Réglages du coach")}
+      ${blocCapacites(ctx)}
       ${blocMedailles(ctx)}
       <section class="bloc">
         <label class="champ"><span>Prénom (facultatif)</span><input type="text" autocomplete="given-name" value="${p.prenom}" data-action="prenom" maxlength="30"></label>
