@@ -1,12 +1,12 @@
-// Médaillons de progression : 7 familles, 3 paliers chacune (bronze, argent, or).
+// Médaillons de progression : 7 familles, 5 raretés chacune (commun, rare, épique, légendaire, mythique).
 // Tout est calculé à partir des données déjà enregistrées (séances, carnet du club, exercices des pros,
 // avis de maîtrise) : rien de nouveau à saisir, et un médaillon gagné ne se perd pas (les séries
 // comptent la meilleure série, pas la série en cours).
 import { ajouterJours, dateISO, lireDate, lundiDe } from "./jours.js";
 import { seancesTerminees } from "./coach.js";
 
-export const PALIERS = ["bronze", "argent", "or"];
-export const NOMS_PALIERS = { bronze: "Bronze", argent: "Argent", or: "Or" };
+export const PALIERS = ["commun", "rare", "epique", "legendaire", "mythique"];
+export const NOMS_PALIERS = { commun: "Commun", rare: "Rare", epique: "Épique", legendaire: "Légendaire", mythique: "Mythique" };
 
 const actifs = (objs) => Object.values(objs ?? {}).filter((o) => o && !o.supprime && o.date);
 const parDate = (xs) => [...xs].sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -21,19 +21,19 @@ const duree = (min) => {
  * valeur croissante ; un palier est gagné à la première étape qui atteint son seuil.
  */
 export const FAMILLES = [
-  { id: "seances", icone: "gant", nom: "Séances", seuils: [1, 10, 40], titres: ["Premier round", "Habitué", "Acharné"],
+  { id: "seances", icone: "gant", nom: "Séances", seuils: [1, 5, 15, 40, 100], titres: ["Premier round", "Lancé", "Habitué", "Acharné", "Machine de guerre"],
     unite: (n) => pluriel(n, "séance"), explication: "Séances perso terminées dans l'app." },
-  { id: "temps", icone: "chrono", nom: "Heures d'entraînement", seuils: [60, 600, 1800], titres: ["Première heure", "Dix heures de sueur", "Trente heures"],
+  { id: "temps", icone: "chrono", nom: "Heures d'entraînement", seuils: [60, 300, 900, 1800, 3600], titres: ["Première heure", "Cinq heures de sueur", "Quinze heures", "Trente heures", "Soixante heures"],
     unite: duree, explication: "Temps passé dans tes séances perso." },
-  { id: "regularite", icone: "flamme", nom: "Régularité", seuils: [2, 4, 12], titres: ["Deux semaines d'affilée", "Un mois sans lâcher", "Trois mois sans lâcher"],
+  { id: "regularite", icone: "flamme", nom: "Régularité", seuils: [2, 4, 8, 12, 26], titres: ["Deux semaines d'affilée", "Un mois sans lâcher", "Deux mois sans lâcher", "Trois mois sans lâcher", "Six mois sans lâcher"],
     unite: (n) => pluriel(n, "semaine"), explication: "Semaines d'affilée avec au moins un entraînement (séance, club ou exercice de pro)." },
-  { id: "club", icone: "club", nom: "Club", seuils: [1, 10, 40], titres: ["Premier cours noté", "Pilier du club", "Fidèle du club"],
+  { id: "club", icone: "club", nom: "Club", seuils: [1, 5, 15, 40, 80], titres: ["Premier cours noté", "Visage connu", "Fidèle du club", "Pilier du club", "Âme du club"],
     unite: (n) => pluriel(n, "cours", "cours"), explication: "Cours de club notés dans le carnet." },
-  { id: "technique", icone: "techniques", nom: "Technique", seuils: [1, 5, 12], titres: ["Premier coup maîtrisé", "Boîte à outils", "Technicien"],
+  { id: "technique", icone: "techniques", nom: "Technique", seuils: [1, 3, 6, 12, 20], titres: ["Premier coup maîtrisé", "Les bases", "Boîte à outils", "Technicien", "Styliste"],
     unite: (n) => pluriel(n, "technique"), explication: "Techniques que tu as marquées « Maîtrisé » dans leur fiche." },
-  { id: "pros", icone: "etoile", nom: "Exercices des pros", seuils: [1, 10, 30], titres: ["Dans les pas des pros", "Élève des champions", "École des champions"],
+  { id: "pros", icone: "etoile", nom: "Exercices des pros", seuils: [1, 5, 15, 30, 60], titres: ["Dans les pas des pros", "Apprenti", "Élève des champions", "École des champions", "Héritier"],
     unite: (n) => pluriel(n, "exercice"), explication: "Exercices des boxeurs pros faits et notés." },
-  { id: "programme", icone: "programme", nom: "Programme", seuils: [4, 8, 16], titres: ["Mi-parcours", "Programme bouclé", "Deuxième cycle bouclé"],
+  { id: "programme", icone: "programme", nom: "Programme", seuils: [2, 4, 8, 12, 16], titres: ["En route", "Mi-parcours", "Programme bouclé", "Cycle 2 lancé", "Deuxième cycle bouclé"],
     unite: (n) => `semaine ${((n - 1) % 8) + 1}${n > 8 ? ` du cycle ${Math.ceil(n / 8)}` : ""}`, explication: "Avancée dans le programme de 8 semaines, d'après tes séances terminées." },
 ];
 

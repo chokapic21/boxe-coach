@@ -490,18 +490,17 @@ details.replie>summary::-webkit-details-marker{display:none}
 .seance-prog .ligne-gants{margin:2px 0 6px}
 /* Médaillons de progression (profil) */
 .defs-medailles{position:absolute;width:0;height:0;overflow:hidden}
-.rangee-medailles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 4px}
+.rangee-medailles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:10px -6px 4px}
 .case-medaille{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:6px 0;border-radius:8px;color:inherit;cursor:pointer}
 .case-medaille.active{background:var(--s2)}
-.case-medaille .medaillon{width:100%;max-width:52px;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.case-medaille .medaillon{width:100%;max-width:56px;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
 .case-medaille .medaillon.verrou{opacity:.75}
-.case-medaille.active .medaillon.p-or{filter:drop-shadow(0 0 8px rgba(214,173,76,.45))}
-.pips{display:flex;gap:3px}.pips i{width:5px;height:5px;border-radius:50%;background:var(--trait)}
-.p-bronze{--met:#b4743f}.p-argent{--met:#c4c9d0}.p-or{--met:#d6ad4c}
+.pips{display:flex;gap:2px}.pips i{width:4px;height:4px;border-radius:50%;background:var(--trait)}
+.p-commun{--met:#a3aab2}.p-rare{--met:#3b8ee8}.p-epique{--met:#a35ae6}.p-legendaire{--met:#e3b445}.p-mythique{--met:#ea3f2c}
 .pips i:not([class=""]){background:var(--met)}
 .detail-medaille{border-top:1px solid var(--trait);margin-top:8px;padding-top:12px}
 .detail-medaille h4{margin:0 0 8px;font-family:var(--titre);text-transform:uppercase;letter-spacing:.06em;font-size:15px}
-.paliers{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.paliers{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
 .paliers li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;opacity:.5}
 .paliers li.obtenu{opacity:1}
-.pastille{width:12px;height:12px;border-radius:50%;background:var(--met);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+.rarete{display:block;color:var(--met);font-family:var(--titre);text-transform:uppercase;letter-spacing:.06em;font-size:11px}
