@@ -2,7 +2,7 @@
 //  - index.html : l'app complète en UN fichier (JS, CSS, données et icône inclus) → publiable comme artifact ;
 //  - manifest.webmanifest, sw.js, icônes → pour un hébergement classique avec installation et mode hors ligne.
 import { build } from "esbuild";
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const dist = new URL("../dist/", import.meta.url).pathname;
@@ -25,6 +25,10 @@ page = page.replaceAll("/*ICONE180*/", icone180).replace("/*CSS*/", () => police
 // Les icônes extérieures ne servent qu'en hébergement classique : on les garde dans un fichier.
 writeFileSync(dist + "index.html", page);
 
+// Corps humain du boxeur (MakeHuman, domaine public) : fichier à part, gardé hors ligne par le service worker.
+copyFileSync("src/assets/boxeur.glb", dist + "boxeur.glb");
+copyFileSync("src/assets/mouvements.json", dist + "mouvements.json");
+
 const version = Date.now().toString(36);
 writeFileSync(dist + "manifest.webmanifest", JSON.stringify({
   name: "Boxe Coach", short_name: "Boxe", lang: "fr", start_url: "./", scope: "./", display: "standalone",
@@ -36,7 +40,7 @@ writeFileSync(dist + "sw.js", `// Hors ligne : l'app se met en cache à la premi
 // avec la copie en cache si le réseau ne répond pas en 4 secondes ou est coupé.
 const CACHE = "boxe-${version}";
 const DELAI_RESEAU = 4000;
-const FICHIERS = ["./", "index.html", "manifest.webmanifest", "icone-192.png", "icone-512.png"];
+const FICHIERS = ["./", "index.html", "manifest.webmanifest", "icone-192.png", "icone-512.png", "boxeur.glb", "mouvements.json"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

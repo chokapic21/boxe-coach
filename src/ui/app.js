@@ -2,7 +2,6 @@
 import programmeBrut from "../data/programme.json";
 import techniquesData from "../data/techniques.json";
 import prosData from "../data/pros.json";
-import videosData from "../data/videos.json";
 import fichesV5 from "../data/fiches-v5.json";
 import fichesPhysique from "../data/fiches-physique.json";
 import { Store, stockageLocal } from "../store/store.js";
@@ -46,7 +45,7 @@ const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniq
 let cacheProg = { cle: null, val: null };
 let cacheTech = { garde: null, map: new Map() };
 const ctx = {
-  store, brut: programmeBrut, tech: bibliotheque, pros: prosData, videos: videosData,
+  store, brut: programmeBrut, tech: bibliotheque, pros: prosData,
   prog() {
     const p = store.profil;
     // Préparation combat : la semaine en cours dépend de la date du jour (jours restants avant le combat).
@@ -181,10 +180,6 @@ function demarrer() {
   };
   proposerBilan();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && proposerBilan()) rendre(); });
-  // Les vidéos ont besoin d'Internet : on met à jour la fiche ouverte quand la connexion change.
-  const surReseau = () => { if (routeCourante().nom === "fiche") rendre({ garderDefilement: true }); };
-  addEventListener("online", surReseau);
-  addEventListener("offline", surReseau);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("dialogue").hidden) document.getElementById("dialogue").click(); });
   rendre();
   // Copie dans le compte Claude quand l'app tourne comme artifact (sinon : local seulement).

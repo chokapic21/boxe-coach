@@ -67,7 +67,7 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 - Écran Apprendre : raccourci « fiches de la semaine du programme », grille des 8 catégories (vides = « Bientôt »), liste par catégorie avec filtre de niveau (Débutant / Intermédiaire / Avancé).
 - Tests : `tests/bibliotheque.test.mjs` ; parcours e2e mis à jour (catégories, recherche, semaine, filtre niveau).
 
-## V5, étape 2 : vidéos (premier lot)
+## V5, étape 2 : vidéos (premier lot) — retirées en 5.18
 - `src/data/videos.json` : catalogue tenu à la main. Pour chaque vidéo : id YouTube, titre exact, chaîne, coach, langue, garde filmée, niveau, fiches liées, résumé en français, date et méthode de vérification. Pour chaque coach : sa qualité et un lien qui la prouve.
 - `src/domain/videos.js` : vidéos d'une fiche, adresses (lecteur `youtube-nocookie`, `playsinline`), rappel « inverse les côtés » en fausse garde, contrôle du catalogue (testé).
 - Fiche : vignette d'abord (rien n'est chargé depuis YouTube avant le toucher), lecteur intégré avec `referrerpolicy="strict-origin-when-cross-origin"` (évite l'erreur 153 sur iPhone), lien « Ouvrir dans YouTube », « Pourquoi cette source ? ». Hors connexion : message, le reste de la fiche reste lisible. Dans la copie Claude : lien seulement.
@@ -194,11 +194,47 @@ scripts/      génération des données, build, test de bout en bout (Chrome)
 ## Version 5.17 (15 déc.) : trois idées tirées de Shadow Boxing
 - **Revoir les coups en pause** : pendant un chrono avec coach vocal, mettre en pause affiche les 3 derniers appels (le plus récent d'abord). Chaque appel mène à sa fiche : celle de la combinaison quand elle existe (`technique_id` gardé dans la réserve), sinon celle de chaque coup ou défense (`fichesDeAppel`, `domain/annonces.js`). La fiche s'ouvre par-dessus le chrono (animation, 3 points clés) et « Retour au chrono » le retrouve exactement où il était.
 - **« J'ai X minutes »** : dans « Autres choix » de la séance du jour, 10, 20, 30 ou 45 min (seulement les durées plus courtes que la séance, `tempsProposes`). `seanceExpress(se, minutes)` garde l'échauffement le plus court et le cœur de la séance (rounds en moins si besoin) ; à 10 min, échauffement 3 min et retour au calme 2 min pour garder un round de boxe ; s'il reste du temps, l'échauffement complet puis le retour au calme entier reviennent. Les exercices raccourcis sont marqués « raccourci ». Pas pour la séance C (course, facultative).
-- **Leçon avant un coup nouveau** (`domain/lecons.js`) : la semaine où une technique arrive dans le programme, l'exercice l'annonce et « Leçon, puis le chrono » montre d'abord l'animation, la vidéo (passage choisi pour la fiche) et 3 points à retenir. Vue ou passée, elle ne revient plus (`profil.lecons_vues`) ; une technique déjà évaluée dans sa fiche est considérée comme connue.
+- **Leçon avant un coup nouveau** (`domain/lecons.js`) : la semaine où une technique arrive dans le programme, l'exercice l'annonce et « Leçon, puis le chrono » montre d'abord l'animation et 3 points à retenir. Vue ou passée, elle ne revient plus (`profil.lecons_vues`) ; une technique déjà évaluée dans sa fiche est considérée comme connue.
 - Tests : `tests/idees-9-11.test.mjs` ; parcours e2e : leçons de la semaine 1, pause avec les derniers coups et fiche, séance de 20 min.
 
+## Version 5.18 (15 déc.) : de belles animations à la place des vidéos
+- Demande de l'utilisateur : les vidéos YouTube (pubs, chargement lent) sont **toutes retirées** (catalogue `videos.json`, `domain/videos.js`, lecteur, filtre « Avec vidéo », script de vérification). Les sources écrites des fiches restent.
+- `domain/animation.js` refait : un boxeur articulé en 3D simple (bassin, buste qui tourne, épaules, coudes, genoux, pieds), poses clés interpolées, coudes et genoux calculés par cinématique inverse à deux segments (`ik`, longueurs des membres testées), gants qui suivent le haut du corps (esquives, rotation). Les coups ont leurs vrais gestes : rotation des épaules et talon arrière levé au direct, crochet en arc coude levé, uppercut armé jambes pliées, coups au corps en descendant sur les jambes, pas avec le pied qui part en premier, pivot autour du pied avant.
+- `projeter` : vue de trois quarts (par défaut), profil ou face, légère perspective ; la fausse garde est le reflet exact à l'écran (le boxeur regarde vers la gauche).
+- `ui/animation.js` : boxeur doré (thème Ceinture d'or), membres plus sombres quand ils sont loin, short noir à ceinture or, gants rouges (le gant avant cerclé d'or), traînée des gants et éclat à l'impact, ombre au sol. Sous l'animation : le nom du mouvement et, pour un enchaînement, les coups qui s'allument un par un. Toucher le boxeur = pause.
+- Fiche : l'animation passe juste sous le résumé, avec Pause, Ralenti et « Vue 3/4 / profil / face » (l'angle est retenu, `localStorage boxe.anim.vue`). Même animation dans la leçon avant les rounds et dans la fiche rapide en pause.
+- 6 fiches V5 animées en plus (shadow, sac, échelle de rythme, carré boxe, contre-attaque, garde inverse) ; pas le renforcement.
+- Base : 5.17 + 5.16 (musique) fusionnées.
+- Retour de l'utilisateur (« comme un vrai humain ») : **boxeur en 3D** (`ui/animation-3d.js`, three.js 0.171 intégré au fichier unique). Corps modelé à partir des mêmes articulations : torse en anneaux qui se tord entre hanches et épaules, bras et jambes musclés (profils tournés), deltoïdes, tête (mâchoire, nez, oreilles, cheveux, protège-dents), gants de cuir avec pouce et manchette (poignet doré = gant avant), short à ceinture or, chaussures montantes qui pivotent sur la pointe. Lumière de ring (face chaude, contre-jour doré), ombres douces au sol. Fausse garde = image en reflet (CSS `scaleX(-1)`).
+- Mouvements plus naturels (`domain/animation.js`) : chaîne hanches → épaules → gant (`enchainer`), coups secs, petit rebond permanent sur les appuis et garde qui vit (`vivant`), pointe des pieds qui tourne (`pAv.rot`, `pAr.rot`).
+- Sans WebGL : le dessin plat (SVG) prend le relais (`AnimationPlate`).
+- Le fichier dist/index.html passe à environ 1 Mo (three.js).
+- « Encore plus réaliste » : reflets d'une pièce éclairée (RoomEnvironment), peau satinée, short en satin à ourlets or, muscles posés sur les membres (biceps, triceps, avant-bras, quadriceps, mollets, pectoraux, abdos) orientés selon le pli du coude et du genou, articulations sans boules, yeux, sourcils, lèvres, chaussettes, gants plus gros.
+- **Corps humain réaliste** (`src/assets/boxeur.glb`, 1,3 Mo, `ui/humain.js`) : personnage fabriqué avec l'outil [ara3d](https://www.npmjs.com/package/ara3d) (code MIT) à partir des données MakeHuman (CC0, domaine public ; paquet npm `ara3d-data` 1.3.0), réglages dans `src/assets/boxeur-ara3d.json` (homme, muscle 1, short noir, chaussures noires, squelette `game_lite`, sans animations), textures réduites à 512 px. Pour le refaire : `ARA3D_DATA=<ara3d-data>/assets npx ara3d export --params src/assets/boxeur-ara3d.json --no-animations`, puis réduire les textures.
+- Nos poses pilotent ses os : bassin placé et tourné, colonne qui se tord en 3 vertèbres, tête qui regarde l'adversaire, bras et jambes par cinématique inverse aux longueurs du modèle, pieds orientés selon la pointe. Nos gants 3D suivent ses mains.
+- Le fichier est à côté de la page (copié dans `dist/` par le build, gardé hors ligne par le service worker). En attendant qu'il charge, ou dans la copie artifact, c'est le corps modelé qui s'affiche.
+- 261 tests, e2e 171 vérifications.
+
+### Boxeur 3D (version finale de la 5.18)
+Corps athlétique MakeHuman (ara3d, réglages `src/assets/boxeur-ara3d.json` : détail moyen, carrure d'athlète,
+short, pieds nus) sans textures (1,2 Mo). `ui/humain.js` en fait un mannequin gris mat, short et gants dorés,
+cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
+avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
+`python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.
 ## Version 5.19 (15 déc.) : trois petites idées tirées des apps concurrentes
 - **« Ensuite : … »** : pendant un exercice de la séance, une ligne au-dessus des boutons dit ce qui vient après (nom et format de l'exercice suivant, ou « fin de la séance ») ; la même ligne s'affiche sous le chrono de l'exercice (`texteEnsuite`, `ui/views/seance.js` ; option `ensuite` de `ChronoUI`).
 - **Combo encadré** : le combo annoncé par le coach vocal s'affiche dans un cadre or sous le chrono. Le cadre reste invisible tant qu'il n'y a rien à lire, pour que rien ne bouge.
 - **Difficulté en petits gants** (`domain/difficulte.js`) : moyenne des difficultés visées des exercices, pondérée par leur durée (sans le retour au calme), puis 1 à 5 gants (moins de 3,5 → 1, 4,5 → 2, 5,5 → 3, 6,5 → 4, au-delà → 5) et un mot (très douce à dure). Affichée sur la séance du jour (version allégée comprise), dans Programme et avant de commencer.
 - Tests : `tests/difficulte.test.mjs` ; parcours e2e : gants dans Programme et avant la séance, « Ensuite » sur l'exercice et sous le chrono, cadre du combo.
+
+### Mouvements filmés (Mixamo)
+
+Depuis le 15 déc., le boxeur 3D rejoue de vrais mouvements de boxeurs (capture de mouvement de la bibliothèque Mixamo d'Adobe, utilisable gratuitement dans une app) au lieu des poses calculées.
+- `src/domain/mouvements.js` : quel clip pour chaque jeton (`MOUVEMENTS_FILMES`), décodage, enchaînement avec fondus de 0,14 s, pas et pivots qui déplacent vraiment le boxeur puis retour doux au centre pour boucler.
+- `src/assets/mouvements.json` (≈ 200 Ko, copié dans `dist/` et gardé hors ligne par le service worker) : rotations des os par image, 30 i/s.
+- Refaire le fichier : `node scripts/mouvements-mixamo.mjs <dossier des .fbx>` (FBX exportés de Mixamo sans peau, 30 i/s ; copie des 57 FBX dans `/mnt/project-files/mixamo-fbx/`).
+- Sans ce fichier (ou si un jeton n'a pas de clip), l'animation garde les poses calculées de `domain/animation.js`.
+
+### Corps du boxeur (16 déc.)
+
+`src/assets/boxeur.glb` vient désormais du kit « Universal Base Characters » de Quaternius (corps « Superhero Male », licence CC0), refait par `scripts/corps-quaternius.py` : os renommés comme Mixamo, yeux et sourcils retirés, texture repeinte (gris mat, short or, visage effacé, relief des muscles gardé dans la carte de normales), 0,9 Mo. Pour refaire les mouvements sur ce corps, il faut la version sans images (`--sans-images`) : `CORPS=<squelette.glb> node scripts/mouvements-mixamo.mjs <dossier des .fbx>`. Les prises gratuites Rokoko (shadow boxing, boxe, garde) ont été essayées puis écartées : gestes libres, mains basses, changements de garde.

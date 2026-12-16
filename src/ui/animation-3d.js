@@ -1,0 +1,594 @@
+// Boxeur en 3D (5.18) : un corps humain modelé à partir des articulations calculées par domain/animation.js
+// (bassin, buste qui se tord, bras et jambes musclés, tête, gants de cuir, chaussures), éclairé comme sur un ring.
+// Pas d'effets de dessin animé : seul un éclat discret marque l'arrivée du coup.
+// Rendu WebGL avec three.js ; la fausse garde est le reflet exact de l'image (comme dans le dessin plat).
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Mesh, Group, Vector3, Quaternion, Matrix4,
+  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, LatheGeometry, SphereGeometry, CylinderGeometry, CapsuleGeometry,
+  CircleGeometry, RingGeometry, BufferGeometry, BufferAttribute, Vector2, CanvasTexture, PCFSoftShadowMap, ACESFilmicToneMapping,
+  SRGBColorSpace, AdditiveBlending, DoubleSide, CatmullRomCurve3, TorusGeometry, PlaneGeometry,
+} from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { PMREMGenerator } from "three";
+import { sequence, poseA, vivant, articulations, VUES, ORDRE_VUES } from "../domain/animation.js";
+import { chargerHumain, Humain } from "./humain.js";
+import { decoder, programme, instant } from "../domain/mouvements.js";
+
+/** Fichier du corps humain, servi à côté de la page (absent dans la copie artifact : le corps modelé reste). */
+export const URL_HUMAIN = "boxeur.glb";
+/** Mouvements filmés (capture de mouvement), servis à côté de la page. */
+export const URL_MOUVEMENTS = "mouvements.json";
+
+let promesseMouvements = null;
+/** Charge une fois les mouvements filmés (ou ceux que la page embarque dans globalThis.__mouvements). */
+export function chargerMouvements() {
+  if (globalThis.__mouvements) return Promise.resolve(decoder(globalThis.__mouvements));
+  promesseMouvements ??= fetch(URL_MOUVEMENTS).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(decoder)
+    .catch((e) => { promesseMouvements = null; throw e; });
+  return promesseMouvements;
+}
+
+const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
+  "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
+  rotation: "rotation", avance: "pas avant", recule: "pas arrière", "lateral-d": "pas de côté", "lateral-g": "pas de côté", pivot: "pivot", garde: "garde" };
+const CHIFFRES = { "1c": "1", "2c": "2" };
+const COURT = { blocage: "bloc", parade: "parade", retrait: "retrait", esquive: "esquive", rotation: "rotation", avance: "avance", recule: "recule",
+  "lateral-d": "côté", "lateral-g": "côté", pivot: "pivot", garde: "garde" };
+const GANT_DU_COUP = { "1": "gantAv", "3": "gantAv", "5": "gantAv", "1c": "gantAv", "2": "gantAr", "4": "gantAr", "6": "gantAr", "2c": "gantAr" };
+
+/** Le navigateur sait-il dessiner en 3D ? */
+export function webglDisponible() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(globalThis.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch { return false; }
+}
+
+const Y = new Vector3(0, 1, 0);
+const V = (p) => new Vector3(p.x, p.y, p.z);
+const posMonde = (o) => o.getWorldPosition(new Vector3());
+
+// Matières : peau mate, cuir rouge verni, short noir, liserés or.
+const matieres = () => ({
+  peau: new MeshPhysicalMaterial({ color: 0xa96d48, roughness: 0.5, sheen: 0.35, sheenRoughness: 0.6, sheenColor: 0xffc4a0, clearcoat: 0.08, clearcoatRoughness: 0.5 }),
+  yeux: new MeshPhysicalMaterial({ color: 0x1a120c, roughness: 0.15, clearcoat: 1 }),
+  blanc: new MeshStandardMaterial({ color: 0xece6dc, roughness: 0.35 }),
+  chaussette: new MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.95 }),
+  cheveux: new MeshStandardMaterial({ color: 0x120d09, roughness: 0.95 }),
+  sourcils: new MeshStandardMaterial({ color: 0x1d140d, roughness: 0.9 }),
+  gant: new MeshPhysicalMaterial({ color: 0xa3161c, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
+  // Gants du corps lisse : avant en or, arrière en bronze.
+  gantOr: new MeshPhysicalMaterial({ color: 0xe0ac3c, roughness: 0.28, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.2 }),
+  gantBronze: new MeshPhysicalMaterial({ color: 0xb8862a, roughness: 0.32, metalness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
+  poignetAv: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.3, metalness: 0.6, clearcoat: 0.5 }),
+  poignetAr: new MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.6 }),
+  short: new MeshPhysicalMaterial({ color: 0x141110, roughness: 0.38, sheen: 1, sheenRoughness: 0.35, sheenColor: 0x6a5a40, side: DoubleSide }),
+  or: new MeshPhysicalMaterial({ color: 0xd6ad4c, roughness: 0.28, metalness: 0.7 }),
+  chaussure: new MeshStandardMaterial({ color: 0x0f0d0b, roughness: 0.45 }),
+  semelle: new MeshStandardMaterial({ color: 0xe9e2d6, roughness: 0.7 }),
+  levres: new MeshStandardMaterial({ color: 0x8a4c3a, roughness: 0.6 }),
+  protege: new MeshStandardMaterial({ color: 0xd6ad4c, roughness: 0.4, metalness: 0.3 }),
+});
+
+/** Membre musclé : profil de rayons le long de l'os (0 → longueur), bouts arrondis. */
+function membre(longueur, profil, mat) {
+  const pts = [];
+  const r0 = profil[0], r1 = profil[profil.length - 1];
+  for (let i = 0; i <= 5; i++) { const a = (i / 5) * (Math.PI / 2); pts.push(new Vector2(Math.sin(a) * r0, -Math.cos(a) * r0 * 0.9)); }
+  profil.forEach((r, i) => pts.push(new Vector2(r, (i / (profil.length - 1)) * longueur)));
+  for (let i = 1; i <= 5; i++) { const a = (i / 5) * (Math.PI / 2); pts.push(new Vector2(Math.cos(a) * r1, longueur + Math.sin(a) * r1 * 0.9)); }
+  const m = new Mesh(new LatheGeometry(pts, 20), mat);
+  m.castShadow = true;
+  return m;
+}
+
+/** Place un objet dont l'axe local Y doit aller de a vers b. */
+function orienter(obj, a, b) {
+  const d = new Vector3().subVectors(b, a).normalize();
+  obj.position.copy(a);
+  obj.quaternion.setFromUnitVectors(Y, d);
+}
+
+/** Torse : anneaux elliptiques des hanches aux épaules, qui se tordent avec la rotation du buste. */
+class Torse {
+  constructor(mat, anneaux = 14, points = 28) {
+    this.A = anneaux; this.P = points;
+    const g = new BufferGeometry();
+    this.pos = new Float32Array((anneaux * points + 1) * 3);
+    g.setAttribute("position", new BufferAttribute(this.pos, 3));
+    const idx = [];
+    for (let i = 0; i < anneaux - 1; i++) for (let j = 0; j < points; j++) {
+      const a = i * points + j, b = i * points + ((j + 1) % points), c = a + points, d = b + points;
+      idx.push(a, c, b, b, c, d);
+    }
+    const haut = anneaux * points;
+    for (let j = 0; j < points; j++) idx.push((anneaux - 1) * points + j, haut, (anneaux - 1) * points + ((j + 1) % points));
+    g.setIndex(idx);
+    this.geo = g;
+    this.mesh = new Mesh(g, mat);
+    this.mesh.castShadow = true;
+    this.mesh.frustumCulled = false;
+  }
+  /**
+   * @param niveaux [{ s, centre, lat (vers le côté avant), larg, prof, avant (bombé devant) }]
+   */
+  maj(niveaux, sommet) {
+    const { P, pos } = this;
+    let k = 0;
+    for (const n of niveaux) {
+      const lat = n.lat, av = n.av;
+      for (let j = 0; j < P; j++) {
+        const t = (j / P) * Math.PI * 2;
+        const c = Math.cos(t), s = Math.sin(t);
+        // Super-ellipse un peu carrée (dos plat, poitrine bombée devant).
+        const ex = Math.sign(c) * Math.abs(c) ** 0.8, ez = Math.sign(s) * Math.abs(s) ** 0.9;
+        const pr = n.prof * (s > 0 ? n.avant : 1);
+        pos[k++] = n.centre.x + lat.x * n.larg * ex + av.x * pr * ez;
+        pos[k++] = n.centre.y + lat.y * n.larg * ex + av.y * pr * ez;
+        pos[k++] = n.centre.z + lat.z * n.larg * ex + av.z * pr * ez;
+      }
+    }
+    pos[k++] = sommet.x; pos[k++] = sommet.y; pos[k++] = sommet.z;
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.computeVertexNormals();
+    this.geo.computeBoundingSphere();
+  }
+}
+
+/** Halo doux de l'impact (dégradé radial, sans contour). */
+function textureEclat() {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const x = c.getContext("2d");
+  const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, "rgba(255,240,200,1)"); gr.addColorStop(0.25, "rgba(255,210,120,0.55)"); gr.addColorStop(1, "rgba(255,190,80,0)");
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
+}
+
+/** Gant de boxe : poing rembourré, pouce collé, manchette. Axe Y = direction de l'avant-bras. */
+function fabriquerGant(m, avant) {
+  const g = new Group();
+  // Corps du gant d'un seul tenant (profil tourné puis lissé) : poignet → paume rembourrée → bout arrondi.
+  const profil = [[0, 0.044], [0.03, 0.05], [0.06, 0.066], [0.095, 0.077], [0.125, 0.077], [0.15, 0.068], [0.168, 0.05], [0.178, 0.026], [0.181, 0]];
+  const courbe = new CatmullRomCurve3(profil.map(([y, r]) => new Vector3(r, y, 0)));
+  const poing = new Mesh(new LatheGeometry(courbe.getPoints(40).map((p) => new Vector2(Math.max(0, p.x), p.y)), 40), m.gant);
+  poing.scale.set(0.94, 1, 1.18); poing.position.set(0, 0.005, 0.012);
+  const pouce = new Mesh(new CapsuleGeometry(0.022, 0.06, 8, 16), m.gant);
+  pouce.position.set(0.058, 0.085, 0.034); pouce.rotation.set(0.35, 0, -0.18);
+  const manchette = new Mesh(new CylinderGeometry(0.046, 0.044, 0.075, 32), avant ? m.poignetAv : m.poignetAr);
+  manchette.position.set(0, -0.01, 0);
+  const lisere = new Mesh(new TorusGeometry(0.047, 0.004, 8, 40), m.or);
+  lisere.rotation.x = Math.PI / 2; lisere.position.set(0, 0.026, 0);
+  for (const x of [poing, pouce, manchette, lisere]) { x.castShadow = true; g.add(x); }
+  return g;
+}
+
+/** Tête : crâne, mâchoire, nez, oreilles, cheveux courts, protège-dents. Regarde vers +x (l'adversaire). */
+function fabriquerTete(m) {
+  const g = new Group();
+  const crane = new Mesh(new SphereGeometry(1, 32, 24), m.peau);
+  crane.scale.set(0.098, 0.112, 0.088);
+  const machoire = new Mesh(new SphereGeometry(1, 24, 16), m.peau);
+  machoire.scale.set(0.072, 0.06, 0.07); machoire.position.set(0.026, -0.058, 0);
+  const nez = new Mesh(new CapsuleGeometry(0.012, 0.03, 4, 8), m.peau);
+  nez.position.set(0.094, -0.008, 0); nez.rotation.z = 0.35;
+  const sourcils = new Mesh(new CapsuleGeometry(0.012, 0.09, 4, 8), m.peau);
+  sourcils.position.set(0.078, 0.03, 0); sourcils.rotation.x = Math.PI / 2;
+  const cheveux = new Mesh(new SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), m.cheveux);
+  cheveux.scale.set(0.103, 0.118, 0.093); cheveux.position.set(-0.008, 0.006, 0); cheveux.rotation.z = 0.35;
+  const levres = new Mesh(new CapsuleGeometry(0.008, 0.026, 4, 8), m.levres);
+  levres.position.set(0.084, -0.056, 0); levres.rotation.x = Math.PI / 2;
+  const yeux = [-1, 1].flatMap((c) => {
+    const blanc = new Mesh(new SphereGeometry(0.0135, 14, 10), m.blanc); blanc.position.set(0.074, 0.012, c * 0.034);
+    const pupille = new Mesh(new SphereGeometry(0.0075, 12, 8), m.yeux); pupille.position.set(0.086, 0.012, c * 0.034);
+    const sourcil = new Mesh(new CapsuleGeometry(0.006, 0.026, 4, 8), m.sourcils); sourcil.position.set(0.086, 0.034, c * 0.034); sourcil.rotation.set(Math.PI / 2, 0, -0.2 * c);
+    return [blanc, pupille, sourcil];
+  });
+  const oreilles = [-1, 1].map((c) => { const o = new Mesh(new SphereGeometry(1, 12, 10), m.peau); o.scale.set(0.016, 0.028, 0.012); o.position.set(-0.005, -0.005, c * 0.088); return o; });
+  for (const x of [crane, machoire, nez, sourcils, cheveux, levres, ...yeux, ...oreilles]) { x.castShadow = true; g.add(x); }
+  return g;
+}
+
+/** Sol du ring : plancher sombre, halo et cercle or. */
+function texturesol() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const x = c.getContext("2d");
+  const r = x.createRadialGradient(256, 256, 10, 256, 256, 256);
+  r.addColorStop(0, "rgba(52,42,28,.95)"); r.addColorStop(0.5, "rgba(30,25,18,.75)"); r.addColorStop(1, "rgba(13,11,8,0)");
+  x.fillStyle = r; x.fillRect(0, 0, 512, 512);
+  x.strokeStyle = "rgba(214,173,76,.28)"; x.lineWidth = 2;
+  x.beginPath(); x.arc(256, 256, 170, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = "rgba(214,173,76,.1)"; x.lineWidth = 2;
+  x.beginPath(); x.arc(256, 256, 200, 0, Math.PI * 2); x.stroke();
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+let vueChoisie = (() => { try { return localStorage.getItem("boxe.anim.vue") || "trois-quarts"; } catch { return "trois-quarts"; } })();
+if (!VUES[vueChoisie]) vueChoisie = "trois-quarts";
+
+export class Animation3D {
+  /** @param {HTMLElement} hote @param {{ jetons: string[], fausseGarde: boolean }} o */
+  constructor(hote, { jetons, fausseGarde }) {
+    this.hote = hote;
+    this.seq = sequence(jetons);
+    this.fausseGarde = fausseGarde;
+    this.vue = vueChoisie;
+    this.vitesse = 1;
+    this.t = 0;
+    this.horloge = 0;
+    this.enMarche = !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    hote.innerHTML = "";
+    hote.classList.add("anim", "anim-3d");
+    const scene = new Scene();
+    this.scene = scene;
+    const toile = document.createElement("canvas");
+    toile.className = "anim-toile";
+    toile.setAttribute("role", "img");
+    toile.setAttribute("aria-label", `Animation : ${this.seq.jetons.map((j) => NOMS[j] ?? j).join(", ")}. Toucher pour mettre en pause.`);
+    if (fausseGarde) toile.style.transform = "scaleX(-1)";
+    const r = new WebGLRenderer({ canvas: toile, antialias: true, alpha: true, powerPreference: "low-power", preserveDrawingBuffer: true });
+    r.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
+    r.shadowMap.enabled = true; r.shadowMap.type = PCFSoftShadowMap;
+    r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.outputColorSpace = SRGBColorSpace;
+    this.rendu = r;
+    this.camera = new PerspectiveCamera(30, 1, 0.1, 20);
+
+    // Lumières : grande lumière chaude de face, contre-jour doré qui détache la silhouette, ambiance douce.
+    // Reflets réalistes : une pièce éclairée sert d'environnement (peau, cuir et satin réagissent comme en vrai).
+    const pmrem = new PMREMGenerator(r);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+    pmrem.dispose();
+    scene.add(new HemisphereLight(0xfff1dc, 0x2a2016, 0.55));
+    const cle = new DirectionalLight(0xffe7c4, 2.3);
+    cle.position.set(2.2, 3.4, 2.6); cle.castShadow = true;
+    cle.shadow.mapSize.set(2048, 2048);
+    Object.assign(cle.shadow.camera, { left: -1, right: 1.1, top: 2, bottom: -0.15, near: 1, far: 7 });
+    cle.shadow.radius = 4; cle.shadow.bias = -0.0005;
+    cle.target.position.set(0.2, 0.8, 0);
+    scene.add(cle, cle.target);
+    const contre = new DirectionalLight(0xe8b552, 3.6);
+    contre.position.set(-2.5, 2.2, -2.2);
+    scene.add(contre);
+    // Deuxième contre-jour or, de l'autre côté : un liseré doré dessine tout le contour du boxeur.
+    const contre2 = new DirectionalLight(0xffc860, 2.8);
+    contre2.position.set(-1.5, 2.6, 2.8);
+    scene.add(contre2);
+    const appoint = new DirectionalLight(0x9fb3d9, 0.5);
+    appoint.position.set(-1, 1, 3);
+    scene.add(appoint);
+    const sol = new Mesh(new CircleGeometry(1.5, 64), new MeshStandardMaterial({ map: texturesol(), transparent: true, roughness: 0.9 }));
+    sol.rotation.x = -Math.PI / 2; sol.position.set(0.1, 0, 0); sol.receiveShadow = true;
+    scene.add(sol);
+    // Ombres de contact sous les pieds : le boxeur est posé au sol, pas flottant.
+    const texContact = (() => {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const x = c.getContext("2d"); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, "rgba(0,0,0,0.75)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new CanvasTexture(c);
+    })();
+    this.contacts = [0, 1].map(() => {
+      const m = new Mesh(new PlaneGeometry(0.34, 0.2), new MeshBasicMaterial({ map: texContact, transparent: true, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.003; scene.add(m); return m;
+    });
+
+    // Corps
+    const m = matieres(); this.mat = m;
+    this.m = m;
+    const C = { bras: 0.3, avantBras: 0.28, cuisse: 0.45, tibia: 0.44 };
+    const corps = new Group();
+    scene.add(corps);
+    this.corps = corps;
+    this.membres = {
+      brasAv: membre(C.bras, [0.052, 0.053, 0.054, 0.052, 0.048, 0.044, 0.042], m.peau),
+      brasAr: membre(C.bras, [0.052, 0.053, 0.054, 0.052, 0.048, 0.044, 0.042], m.peau),
+      avantBrasAv: membre(C.avantBras, [0.041, 0.044, 0.043, 0.039, 0.035, 0.032], m.peau),
+      avantBrasAr: membre(C.avantBras, [0.041, 0.044, 0.043, 0.039, 0.035, 0.032], m.peau),
+      cuisseAv: membre(C.cuisse, [0.088, 0.087, 0.082, 0.075, 0.066, 0.056, 0.05], m.peau),
+      cuisseAr: membre(C.cuisse, [0.088, 0.087, 0.082, 0.075, 0.066, 0.056, 0.05], m.peau),
+      tibiaAv: membre(C.tibia, [0.049, 0.05, 0.048, 0.042, 0.036, 0.031, 0.029], m.peau),
+      tibiaAr: membre(C.tibia, [0.049, 0.05, 0.048, 0.042, 0.036, 0.031, 0.029], m.peau),
+      cou: membre(0.12, [0.05, 0.05, 0.052], m.peau),
+    };
+    for (const x of Object.values(this.membres)) corps.add(x);
+    // Short : bas du tronc + deux jambes larges, ceinture or.
+    this.shortCuisses = ["Av", "Ar"].map(() => { const s = membre(0.2, [0.102, 0.1, 0.097, 0.095], m.short); corps.add(s); return s; });
+    this.torse = new Torse(m.peau);
+    this.bassin = new Torse(m.short, 7, 28);
+    this.ceinture = new Torse(m.or, 3, 28);
+    corps.add(this.torse.mesh, this.bassin.mesh, this.ceinture.mesh);
+    this.deltoides = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(1, 20, 14), m.peau); d.scale.set(0.066, 0.095, 0.064); d.castShadow = true; corps.add(d); return d; });
+    this.trapeze = new Mesh(new SphereGeometry(1, 20, 14), m.peau); this.trapeze.castShadow = true; corps.add(this.trapeze);
+    this.coudes = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(0.042, 20, 14), m.peau); corps.add(d); return d; });
+    this.genoux = [0, 1].map(() => { const d = new Mesh(new SphereGeometry(0.05, 20, 14), m.peau); corps.add(d); return d; });
+    // Muscles posés sur les membres (biceps, triceps, avant-bras, quadriceps, mollets) : la silhouette n'est plus un tube.
+    const muscle = (sx, sy, sz) => { const d = new Mesh(new SphereGeometry(1, 22, 16), m.peau); d.scale.set(sx, sy, sz); d.castShadow = true; corps.add(d); return d; };
+    this.muscles = ["Av", "Ar"].map(() => ({
+      biceps: muscle(0.036, 0.085, 0.032), triceps: muscle(0.04, 0.1, 0.03), avantBras: muscle(0.04, 0.085, 0.034),
+      quadri: muscle(0.07, 0.15, 0.045), mollet: muscle(0.045, 0.1, 0.04),
+    }));
+    this.pecs = [0, 1].map(() => muscle(0.072, 0.052, 0.026));
+    this.abdos = muscle(0.08, 0.12, 0.018);
+    this.chaussettes = [0, 1].map(() => { const c = membre(0.07, [0.037, 0.036, 0.035], m.chaussette); corps.add(c); return c; });
+    this.ourlets = [0, 1].map(() => { const c = new Mesh(new CylinderGeometry(0.097, 0.097, 0.018, 28, 1, true), m.or); corps.add(c); return c; });
+    this.tete = fabriquerTete(m); corps.add(this.tete);
+    this.gants = { gantAv: fabriquerGant(m, true), gantAr: fabriquerGant(m, false) };
+    scene.add(this.gants.gantAv, this.gants.gantAr);
+    this.pieds = [0, 1].map(() => {
+      const g = new Group();
+      const tige = new Mesh(new CylinderGeometry(0.045, 0.05, 0.13, 20), m.chaussure); tige.position.y = 0.0; tige.castShadow = true;
+      const pied = new Mesh(new CapsuleGeometry(0.042, 0.15, 6, 14), m.chaussure); pied.rotation.z = Math.PI / 2; pied.scale.set(1, 1, 0.92); pied.position.set(0.06, -0.045, 0); pied.castShadow = true;
+      const semelle = new Mesh(new CapsuleGeometry(0.044, 0.16, 6, 14), m.semelle); semelle.rotation.z = Math.PI / 2; semelle.scale.set(0.35, 1, 0.95); semelle.position.set(0.06, -0.078, 0);
+      const bande = new Mesh(new CylinderGeometry(0.0505, 0.0505, 0.014, 20), m.or); bande.position.y = 0.05;
+      g.add(tige, pied, semelle, bande); corps.add(g); return g;
+    });
+
+    // Éclat discret quand le coup arrive au bout.
+    this.eclat = new Mesh(new PlaneGeometry(0.34, 0.34), new MeshBasicMaterial({ map: textureEclat(), color: 0xffd98a, transparent: true, blending: AdditiveBlending, depthWrite: false }));
+    this.eclat.visible = false; scene.add(this.eclat);
+
+    // Légende (HTML) : nom du mouvement, coups de l'enchaînement.
+    this.legende = document.createElement("div");
+    this.legende.className = "anim-legende";
+    const combo = this.seq.jetons.length > 1 && new Set(this.seq.jetons).size > 1;
+    this.legende.innerHTML = combo
+      ? `<div class="anim-jetons">${this.seq.jetons.map((j, i) => `<span data-i="${i}">${CHIFFRES[j] ?? (/^\d$/.test(j) ? j : COURT[j] ?? j)}</span>`).join("")}</div><p class="anim-etiquette"> </p>`
+      : `<p class="anim-etiquette"> </p>`;
+    this.etiquette = this.legende.querySelector(".anim-etiquette");
+    this.puces = [...this.legende.querySelectorAll(".anim-jetons span")];
+    toile.addEventListener("click", () => this.basculer());
+    this.toile = toile;
+    hote.__anim = this; // pour les tests de bout en bout
+    hote.append(toile, this.legende);
+    this.placerCamera();
+    this.taille();
+    this.surTaille = () => this.taille();
+    addEventListener("resize", this.surTaille);
+    this.dessiner(0);
+    this.dernier = performance.now();
+    const boucle = (now) => {
+      if (this.detruit) return;
+      const dt = Math.min(64, now - this.dernier);
+      if (this.enMarche) { this.t += dt * this.vitesse; this.horloge += dt * this.vitesse; this.dessiner(this.horloge); }
+      this.dernier = now;
+      this.raf = requestAnimationFrame(boucle);
+    };
+    this.raf = requestAnimationFrame(boucle);
+    // Page de démonstration : elle donne elle-même l'adresse du corps (globalThis.__boxeurUrl).
+    if (globalThis.__boxeurUrl || (!globalThis.claude && location.protocol !== "file:")) {
+      const mouvements = chargerMouvements().catch(() => null);
+      chargerHumain(globalThis.__boxeurUrl ?? URL_HUMAIN).then(async (gltf) => {
+        const lib = await mouvements;
+        if (this.detruit) return;
+        // Mouvements filmés quand chaque mouvement de la fiche en a un ; sinon les poses calculées.
+        if (lib) {
+          const prog = programme(lib, jetons);
+          if (prog.jetons.length && prog.jetons.length === this.seq.jetons.length) { this.filme = { lib, prog }; this.t = 0; }
+        }
+        this.humain = new Humain(gltf);
+        for (const [k, g] of Object.entries(this.gants)) {
+          const cuir = k === "gantAv" ? this.mat.gantOr : this.mat.gantBronze;
+          g.traverse((o) => { if (o.isMesh && o.material === this.mat.gant) o.material = cuir; if (o.isMesh && o.material === this.mat.poignetAr) o.material = this.mat.chaussure; });
+        }
+        this.scene.add(this.humain.racine);
+        this.corps.visible = false;
+        this.hote.classList.add("anim-humain");
+        this.dessiner(this.horloge);
+      }).catch(() => { /* pas de fichier : on garde le corps modelé */ });
+    }
+  }
+
+  taille() {
+    // Dans la leçon et la fiche rapide du chrono, le boxeur ne prend pas plus de 40 % de la hauteur.
+    const haut = this.hote.closest(".lecon, .fiche-rapide-boite") ? innerHeight * 0.4 / 1.05 : 340;
+    const l = Math.max(180, Math.min(340, haut, this.hote.clientWidth || 300));
+    const h = Math.round(l * 1.05);
+    this.rendu.setSize(l, h, false);
+    this.toile.style.width = `${l}px`; this.toile.style.height = `${h}px`;
+    this.camera.aspect = l / h; this.camera.updateProjectionMatrix();
+  }
+
+  placerCamera(horloge = 0) {
+    // Caméra qui « respire » : elle tourne et monte très lentement de quelques degrés, comme un caméraman.
+    const a = (VUES[this.vue].angle * Math.PI) / 180 + Math.sin(horloge * 0.00035) * 0.06;
+    const vise = new Vector3(0.24, 0.96 + Math.sin(horloge * 0.00023) * 0.015, 0);
+    const d = 3.7;
+    this.camera.position.set(vise.x + Math.sin(a) * d, 1.28 + Math.sin(horloge * 0.00027) * 0.04, vise.z + Math.cos(a) * d);
+    this.camera.lookAt(vise);
+  }
+
+  /** Construit le corps pour l'instant courant. `horloge` sert au rebond et à la traînée. */
+  dessiner(horloge = 0) {
+    this.placerCamera(horloge);
+    let { pose, jeton, rang, impact } = poseA(this.seq, this.t);
+    const film = this.filme && this.humain ? instant(this.filme.lib, this.filme.prog, this.t / 1000) : null;
+    if (film) ({ jeton, rang, impact } = film);
+    // Le rebond ne s'arrête pas pendant un coup, il diminue seulement.
+    const force = jeton && !["garde"].includes(jeton) ? 0.35 : 1;
+    const p = vivant(pose, horloge, force);
+    const j = articulations(p);
+    const P = Object.fromEntries(Object.entries(j).map(([k, v]) => [k, V(v)]));
+    this.etat = { j, jeton, rang, impact };
+    // Le corps : humain réaliste quand il est chargé, sinon le corps modelé ici.
+    let mains;
+    if (this.humain) {
+      if (film) this.humain.poserFilme(film.pose, this.filme.lib.os);
+      else this.humain.poser(P);
+      mains = {};
+      for (const c of ["Av", "Ar"]) {
+        const main = posMonde(this.humain.main(c));
+        const coude = posMonde(this.humain.main(c).parent);
+        const dir = new Vector3().subVectors(main, coude).normalize();
+        mains[`gant${c}`] = { poing: main.addScaledVector(dir, 0.075), coude };
+      }
+    } else {
+      this.poserCorpsModele(P);
+      mains = { gantAv: { poing: P.gantAv, coude: P.coudeAv }, gantAr: { poing: P.gantAr, coude: P.coudeAr } };
+    }
+    this.mains = mains;
+    // Ombres de contact : sous chaque pied, plus pâles quand le talon se lève.
+    const pieds = this.humain
+      ? [["Left", 0], ["Right", 1]].map(([g]) => [posMonde(this.humain.os[`${g}Foot`]), posMonde(this.humain.os[`${g}ToeBase`])])
+      : [[P.chevilleAv, P.orteilAv], [P.chevilleAr, P.orteilAr]];
+    pieds.forEach(([c, o], i) => {
+      const m = this.contacts[i];
+      m.position.set((c.x + o.x) / 2, 0.003, (c.z + o.z) / 2);
+      m.rotation.z = Math.atan2(-(o.z - c.z), o.x - c.x);
+      m.material.opacity = Math.max(0.25, 1 - Math.max(0, Math.min(c.y, o.y) - 0.06) * 6);
+    });
+    // Gants : manchette au poignet, poing dans l'axe de l'avant-bras.
+    for (const k of ["gantAv", "gantAr"]) {
+      const { poing, coude } = mains[k];
+      const g = this.gants[k];
+      const dir = new Vector3().subVectors(poing, coude).normalize();
+      g.position.copy(poing).addScaledVector(dir, -0.03);
+      // pouce vers le haut : l'axe x local suit le haut du monde
+      const xAxe = new Vector3().crossVectors(dir, new Vector3(0, 0, -1)).normalize();
+      if (xAxe.lengthSq() < 1e-6) xAxe.set(1, 0, 0);
+      const zAxe = new Vector3().crossVectors(xAxe, dir).normalize();
+      g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(xAxe, dir, zAxe));
+    }
+    // Éclat quand le coup arrive au bout.
+    const gant = GANT_DU_COUP[jeton];
+    if (impact && gant) {
+      const u = impact.ms / 260;
+      this.eclat.visible = true;
+      this.eclat.position.copy(mains[gant].poing).add(new Vector3(0.05, 0, 0));
+      this.eclat.lookAt(this.camera.position);
+      this.eclat.scale.setScalar(0.7 + u * 0.9);
+      this.eclat.material.opacity = 0.75 * (1 - u) * (1 - u);
+    } else this.eclat.visible = false;
+    this.rendu.render(this.scene, this.camera);
+    const texte = jeton ? NOMS[jeton] ?? jeton : " ";
+    if (this.etiquette.textContent !== texte) this.etiquette.textContent = texte;
+    this.puces.forEach((x, i) => x.classList.toggle("actif", i === rang));
+  }
+
+  /** Corps modelé ici (en attendant le corps humain, ou s'il ne peut pas être chargé). */
+  poserCorpsModele(P) {
+    const M = this.membres;
+    orienter(M.brasAv, P.eAv, P.coudeAv); orienter(M.avantBrasAv, P.coudeAv, P.gantAv);
+    orienter(M.brasAr, P.eAr, P.coudeAr); orienter(M.avantBrasAr, P.coudeAr, P.gantAr);
+    orienter(M.cuisseAv, P.hAv, P.genouAv); orienter(M.tibiaAv, P.genouAv, P.chevilleAv);
+    orienter(M.cuisseAr, P.hAr, P.genouAr); orienter(M.tibiaAr, P.genouAr, P.chevilleAr);
+    this.coudes[0].position.copy(P.coudeAv); this.coudes[1].position.copy(P.coudeAr);
+    this.genoux[0].position.copy(P.genouAv); this.genoux[1].position.copy(P.genouAr);
+    // Muscles : orientés selon le pli du coude ou du genou.
+    const pli = (a, mi, b, defaut) => {
+      const axe = new Vector3().subVectors(b, a).normalize();
+      const e = new Vector3().subVectors(mi, new Vector3().addVectors(a, b).multiplyScalar(0.5));
+      e.addScaledVector(axe, -e.dot(axe));
+      return e.lengthSq() > 1e-6 ? e.normalize() : defaut.clone();
+    };
+    const poser = (mesh, a, b, t, normale, decal) => {
+      const y = new Vector3().subVectors(b, a).normalize();
+      const z = new Vector3().copy(normale).addScaledVector(y, -normale.dot(y)).normalize();
+      const x = new Vector3().crossVectors(y, z);
+      mesh.position.copy(a).lerp(b, t).addScaledVector(z, decal);
+      mesh.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, y, z));
+    };
+    for (const [i, e, c, g, h, k, ch] of [[0, P.eAv, P.coudeAv, P.gantAv, P.hAv, P.genouAv, P.chevilleAv], [1, P.eAr, P.coudeAr, P.gantAr, P.hAr, P.genouAr, P.chevilleAr]]) {
+      const mu = this.muscles[i];
+      const coude = pli(e, c, g, new Vector3(0, -1, 0));
+      const dedans = coude.clone().negate();
+      poser(mu.biceps, e, c, 0.55, dedans, 0.026);
+      poser(mu.triceps, e, c, 0.42, coude, 0.022);
+      poser(mu.avantBras, c, g, 0.3, dedans, 0.01);
+      const genou = pli(h, k, ch, new Vector3(1, 0, 0));
+      poser(mu.quadri, h, k, 0.6, genou, 0.028);
+      poser(mu.mollet, k, ch, 0.3, genou.clone().negate(), 0.02);
+      const haut = new Vector3().subVectors(k, ch).normalize();
+      const bas = new Vector3().copy(ch).addScaledVector(haut, 0.045);
+      orienter(this.chaussettes[i], bas, new Vector3().copy(bas).addScaledVector(haut, 0.07));
+      const dirC = new Vector3().subVectors(k, h).normalize();
+      this.ourlets[i].position.copy(h).addScaledVector(dirC, 0.2);
+      this.ourlets[i].quaternion.setFromUnitVectors(Y, dirC);
+    }
+    orienter(this.shortCuisses[0], P.hAv, P.genouAv); orienter(this.shortCuisses[1], P.hAr, P.genouAr);
+
+    // Repères du tronc : axe latéral (vers le côté avant) et avant, aux hanches et aux épaules.
+    const latH = new Vector3().subVectors(P.hAv, P.hAr).normalize();
+    const latE = new Vector3().subVectors(P.eAv, P.eAr).normalize();
+    const centreH = new Vector3().addVectors(P.hAv, P.hAr).multiplyScalar(0.5);
+    const centreE = new Vector3().addVectors(P.eAv, P.eAr).multiplyScalar(0.5);
+    const dos = new Vector3().subVectors(centreE, centreH).normalize();
+    const avantDe = (lat) => new Vector3().crossVectors(lat, dos).normalize().multiplyScalar(-1);
+    const niveau = (s, larg, prof, bombe) => {
+      const lat = new Vector3().copy(latH).lerp(latE, Math.min(1, Math.max(0, s))).normalize();
+      const av = avantDe(lat);
+      // le côté « avant » doit regarder l'adversaire (+x)
+      if (av.x < 0) av.multiplyScalar(-1);
+      const centre = new Vector3().copy(centreH).lerp(centreE, s).addScaledVector(av, s > 0.4 && s < 1 ? 0.012 : 0);
+      return { centre, lat, av, larg, prof, avant: bombe };
+    };
+    const coupe = [
+      [-0.02, 0.135, 0.095, 1.05], [0.08, 0.13, 0.09, 1.05], [0.2, 0.122, 0.086, 1.08], [0.32, 0.126, 0.088, 1.1], [0.45, 0.14, 0.093, 1.15],
+      [0.57, 0.155, 0.1, 1.22], [0.68, 0.168, 0.106, 1.25], [0.78, 0.175, 0.104, 1.2], [0.87, 0.175, 0.095, 1.12], [0.94, 0.165, 0.085, 1.02],
+      [0.99, 0.145, 0.075, 0.95], [1.03, 0.115, 0.066, 0.9], [1.07, 0.08, 0.058, 0.9], [1.1, 0.05, 0.05, 0.9],
+    ];
+    this.torse.maj(coupe.map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 1.11));
+    const coupeShort = [[-0.3, 0.15, 0.105, 1.05], [-0.24, 0.165, 0.114, 1.05], [-0.16, 0.164, 0.113, 1.05], [-0.08, 0.158, 0.11, 1.05], [0, 0.152, 0.106, 1.06], [0.07, 0.146, 0.1, 1.07], [0.13, 0.14, 0.098, 1.07]];
+    this.bassin.maj(coupeShort.map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 0.13));
+    this.ceinture.maj([[0.12, 0.142, 0.1, 1.07], [0.15, 0.141, 0.099, 1.07], [0.18, 0.139, 0.097, 1.07]].map(([s, l, pr, b]) => niveau(s, l, pr, b)), new Vector3().copy(centreH).lerp(centreE, 0.18));
+    // Épaules, pectoraux, trapèzes.
+    this.deltoides[0].position.copy(P.eAv); this.deltoides[1].position.copy(P.eAr);
+    // Deltoïdes : un muscle allongé qui suit le haut du bras.
+    for (const [i, e, c] of [[0, P.eAv, P.coudeAv], [1, P.eAr, P.coudeAr]]) {
+      const d = new Vector3().subVectors(c, e).normalize();
+      this.deltoides[i].position.copy(e).addScaledVector(d, 0.035).addScaledVector(dos, 0.005);
+      this.deltoides[i].quaternion.setFromUnitVectors(Y, d);
+    }
+    for (const [i, cote] of [[0, 1], [1, -1]]) {
+      const n = niveau(0.8, 0, 0, 1);
+      this.pecs[i].position.copy(n.centre).addScaledVector(n.lat, cote * 0.07).addScaledVector(n.av, 0.078);
+      this.pecs[i].quaternion.setFromRotationMatrix(new Matrix4().makeBasis(n.lat, dos, n.av));
+    }
+    const nA = niveau(0.42, 0, 0, 1);
+    this.abdos.position.copy(nA.centre).addScaledVector(nA.av, 0.074);
+    this.abdos.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(nA.lat, dos, nA.av));
+    const nT = niveau(1.0, 0, 0, 1);
+    this.trapeze.position.copy(centreE).addScaledVector(dos, 0.02).addScaledVector(nT.av, -0.02);
+    this.trapeze.scale.set(0.15, 0.05, 0.07);
+    this.trapeze.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(nT.lat, dos, nT.av));
+    // Cou et tête : le regard reste sur l'adversaire, menton rentré.
+    const baseCou = new Vector3().copy(centreE).addScaledVector(dos, 0.03);
+    const hautCou = new Vector3().copy(P.tete).add(new Vector3(-0.01, -0.08, 0));
+    orienter(M.cou, baseCou, hautCou);
+    this.tete.position.copy(P.tete);
+    const lacet = Math.atan2(-nT.av.z, nT.av.x) * 0.35;
+    this.tete.rotation.set(0, lacet, -0.12 + (P.tete.x - P.cou.x - 0.03) * 0.8);
+    // Pieds : la chaussure suit la direction de la pointe.
+    for (const [i, c, o] of [[0, P.chevilleAv, P.orteilAv], [1, P.chevilleAr, P.orteilAr]]) {
+      const g = this.pieds[i];
+      g.position.copy(c);
+      // La pointe reste au sol, le talon se lève : la chaussure pivote autour de l'avant du pied.
+      const d = new Vector3().subVectors(o, c); const yaw = Math.atan2(-d.z, d.x);
+      const leve = Math.max(0, c.y - 0.085);
+      g.rotation.set(0, yaw, -Math.atan2(leve, 0.13));
+      g.position.y = Math.max(c.y, 0.085);
+    }
+  }
+
+  basculer() { this.enMarche = !this.enMarche; this.hote.classList.toggle("en-pause", !this.enMarche); this.surChangement?.(); if (!this.enMarche) this.dessiner(this.horloge); return this.enMarche; }
+  ralenti(oui) { this.vitesse = oui ? 0.35 : 1; }
+  angleSuivant() {
+    this.vue = ORDRE_VUES[(ORDRE_VUES.indexOf(this.vue) + 1) % ORDRE_VUES.length];
+    vueChoisie = this.vue;
+    try { localStorage.setItem("boxe.anim.vue", this.vue); } catch { /* stockage indisponible */ }
+    this.placerCamera();
+    this.dessiner(this.horloge);
+    return VUES[this.vue].nom;
+  }
+  get nomVue() { return VUES[this.vue].nom; }
+  detruire() {
+    this.detruit = true; cancelAnimationFrame(this.raf);
+    removeEventListener("resize", this.surTaille);
+    this.scene.traverse((o) => { o.geometry?.dispose?.(); });
+    this.rendu.dispose();
+    this.rendu.forceContextLoss?.();
+  }
+}
