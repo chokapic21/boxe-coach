@@ -495,3 +495,30 @@ details.replie>summary::-webkit-details-marker{display:none}
 .gants-difficulte .pouce{fill:none;stroke:#0d0b08;stroke-width:1.3;stroke-linecap:round}
 .ligne-gants{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .seance-prog .ligne-gants{margin:2px 0 6px}
+/* Médaillons de progression (profil) */
+.defs-medailles{position:absolute;width:0;height:0;overflow:hidden}
+.rangee-medailles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:10px -6px 4px}
+.case-medaille{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:6px 0;border-radius:8px;color:inherit;cursor:pointer}
+.case-medaille.active{background:var(--s2)}
+.case-medaille .medaillon{width:100%;max-width:56px;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.case-medaille .medaillon.verrou{opacity:.75}
+.pips{display:flex;gap:2px}.pips i{width:4px;height:4px;border-radius:50%;background:var(--trait)}
+.p-commun{--met:#a3aab2}.p-rare{--met:#3b8ee8}.p-epique{--met:#a35ae6}.p-legendaire{--met:#e3b445}.p-mythique{--met:#ea3f2c}
+.pips i:not([class=""]){background:var(--met)}
+.detail-medaille{border-top:1px solid var(--trait);margin-top:8px;padding-top:12px}
+.detail-medaille h4{margin:0 0 8px;font-family:var(--titre);text-transform:uppercase;letter-spacing:.06em;font-size:15px}
+.paliers{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
+.paliers li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;opacity:.5}
+.paliers li.obtenu{opacity:1}
+.rarete{display:block;color:var(--met);font-family:var(--titre);text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+/* Fiche de boxeur : octogone des capacités (profil) */
+.radar{width:100%;height:auto;display:block;margin:4px 0}
+.radar .cadre{fill:#14110c;stroke:var(--trait);stroke-width:1.4}.radar .anneau{fill:none;stroke:var(--trait)}.radar .rayon{stroke:#2a241a}
+.radar .avant{fill:none;stroke:var(--doux);stroke-width:1.2;stroke-dasharray:4 4;opacity:.7}
+.radar .forme{fill:url(#radar-or);stroke:#e3b445;stroke-width:2.2;stroke-linejoin:round}
+.radar .sommet{fill:#fff3c2;stroke:#7d5210}
+.radar .axe{font-family:var(--titre);font-size:12.5px;letter-spacing:.06em;fill:#d8cfbd}
+.radar .val{font-family:var(--titre);font-size:14px;font-weight:600;fill:#e3b445}.radar .val.faible{fill:var(--alerte)}
+.capacites .globale{font-family:var(--titre);font-size:20px;color:var(--ink)}.capacites .hausse{color:var(--vert);font-size:13px}
+.legende-radar{display:flex;gap:16px;font-size:12px;color:var(--doux);margin:0 0 6px}.legende-radar i{display:inline-block;width:16px;border-top:2px solid #e3b445;vertical-align:middle;margin-right:6px}.legende-radar i.d{border-top:2px dashed var(--doux)}
+.sources-capacites{margin:6px 0 0;font-size:13px}.sources-capacites dt{font-family:var(--titre);text-transform:uppercase;letter-spacing:.05em;color:var(--rouge);margin-top:9px}.sources-capacites dd{margin:2px 0 0;color:#cfc6b4}
