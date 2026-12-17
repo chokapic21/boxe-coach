@@ -106,7 +106,8 @@ for (let i = 0; i < nbBlocs; i++) {
     verifier((await page.locator("#bloc-3 .lecon-annonce").textContent()).includes("Le jab"), "5.17 : l'exercice annonce les techniques nouvelles de la semaine");
     await page.click('#bloc-3 [data-action="chrono-bloc"]');
     // 5.17 : leçon avant un coup nouveau (animation, points clés), puis le chrono.
-    await page.waitForSelector("#calque-chrono .lecon #anim-lecon svg");
+    await page.waitForSelector("#calque-chrono .lecon #anim-lecon canvas");
+    verifier(await page.locator("#calque-chrono .lecon .videos, #calque-chrono iframe").count() === 0, "5.18 : la leçon montre l'animation, sans vidéo");
     verifier((await page.locator("#calque-chrono .lecon .surtitre").innerText()).includes("1/3"), "5.17 : leçon 1/3 avant les rounds");
     await shot("05b-lecon");
     await page.click('#calque-chrono [data-action="lecon-suite"]');
@@ -208,93 +209,77 @@ await page.waitForSelector(".etapes", { state: "attached" });
 await page.click("details.execution > summary");
 const txt = await page.locator(".etapes").innerText();
 verifier(!/\{(av|ar)_/.test(txt), "plus de marqueurs de garde dans la fiche");
-verifier(await page.locator("#anim-tech svg .anim-gant.avant").count() === 1, "fiche : l'animation du jab est là");
-const rayons = new Set();
-for (let k = 0; k < 12; k++) { rayons.add(await page.getAttribute("#anim-tech .anim-gant.avant", "r")); await page.waitForTimeout(90); }
-verifier(rayons.size > 2, "l'animation bouge (le gant avant avance vers toi)");
-const gx = Number(await page.getAttribute("#anim-tech .anim-gant.avant", "cx"));
-verifier(gx < 100, "fausse garde : le gant avant est à gauche de l'écran, vu de face");
+verifier(await page.locator("#anim-tech canvas.anim-toile").count() === 1, "fiche : le boxeur en 3D du jab est là");
+await page.waitForSelector("#anim-tech.anim-humain", { timeout: 20000 });
+verifier(true, "le corps humain lisse (boxeur.glb) est chargé à la place du corps modelé");
+verifier(await page.evaluate(() => document.getElementById("anim-tech").__anim.filme?.prog.jetons.join(",")) === "1", "le jab est un vrai mouvement filmé (mouvements.json)");
+// 5.18 : l'animation passe juste sous le résumé, avant les points clés ; plus aucune vidéo.
+verifier(await page.evaluate(() => { const blocs = [...document.querySelectorAll("#vue section.bloc")]; return blocs.findIndex((b) => b.querySelector("#anim-tech")) === 1; }), "fiche : l'animation vient juste après le résumé");
+verifier(await page.locator(".videos, iframe, .video-vignette").count() === 0, "fiche : plus de vidéo");
+const positions = new Set();
+const gantAv = () => page.evaluate(() => document.getElementById("anim-tech").__anim.mains.gantAv.poing.x.toFixed(2));
+for (let k = 0; k < 12; k++) { positions.add(await gantAv()); await page.waitForTimeout(90); }
+verifier(positions.size > 2, "l'animation bouge (le gant avant part vers l'adversaire)");
+verifier((await page.getAttribute("#anim-tech canvas", "style")).includes("scaleX(-1)"), "fausse garde : l'image est le reflet (le boxeur regarde vers la gauche)");
+verifier(await page.evaluate(() => { const c = document.querySelector("#anim-tech canvas"); const x = document.createElement("canvas"); x.width = c.width; x.height = c.height; const g = x.getContext("2d"); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n > c.width * c.height * 0.05; }), "le boxeur est bien dessiné (image non vide)");
 await page.click('[data-action="anim-ralenti"]');
 await page.click('[data-action="anim-pause"]');
 verifier((await page.locator('[data-action="anim-pause"]').innerText()) === "Lecture", "pause de l'animation");
+await page.click("#anim-tech canvas");
+verifier((await page.locator('[data-action="anim-pause"]').innerText()) === "Pause", "toucher le boxeur relance l'animation");
+await page.click('[data-action="anim-pause"]');
+await page.locator("#anim-tech").scrollIntoViewIfNeeded();
 await shot("10-fiche-jab");
-
-// ---------- V5 étape 2 : vidéos ----------
-// YouTube n'est pas joignable depuis la machine de test : on répond à sa place (vignette et lecteur factices).
-await page.route(/i\.ytimg\.com|youtube-nocookie\.com/, (r) => r.request().resourceType() === "image"
-  ? r.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#333"/></svg>' })
-  : r.fulfill({ status: 200, contentType: "text/html", body: "<body style='background:#000;color:#fff'>lecteur YouTube</body>" }));
+// 5.21 : studio noir avec sac de frappe ; 5.22 : mode clip plein écran (sac, ring, balle).
+verifier(await page.evaluate(() => !!document.getElementById("anim-tech").__anim.sac), "fiche du jab : le sac de frappe est là");
+await page.click('[data-action="anim-clip"]');
+await page.waitForSelector(".clip-plein canvas.anim-toile");
+await page.waitForFunction(() => document.querySelector(".clip-plein .anim").__anim?.humain, null, { timeout: 20000 });
+verifier(await page.evaluate(() => { const a = document.querySelector(".clip-plein .anim").__anim; return a.clip && a.plans.join(",") === "sac,ring,balle,sacDos" && !!a.adv; }), "clip : quatre plans, avec l'adversaire du ring");
+verifier(await page.evaluate(() => { const c = document.querySelector(".clip-plein canvas"); return Math.abs(c.getBoundingClientRect().height - innerHeight) < 2; }), "clip : l'animation prend tout l'écran");
+await shot("10c-clip-plein-ecran");
+await page.click(".clip-fermer");
+verifier(await page.locator(".clip-plein").count() === 0, "clip : se ferme et rend la fiche");
+await page.click('[data-action="anim-angle"]');
+verifier((await page.locator('[data-action="anim-angle"]').innerText()) === "Vue profil", "changer l'angle de vue : profil");
+await shot("10b-fiche-jab-profil");
+await page.click('[data-action="anim-angle"]');
+verifier((await page.locator('[data-action="anim-angle"]').innerText()) === "Vue face", "… puis face");
 await page.goto(url + "#tech-crochet-avant");
-await page.waitForSelector(".videos");
-verifier(await page.locator(".videos .video").count() === 2, "fiche crochet avant : 2 vidéos");
-verifier(await page.locator("iframe").count() === 0, "rien n'est chargé depuis YouTube avant de toucher la vidéo");
-verifier((await page.locator(".videos").innerText()).includes("inverse les côtés"), "rappel fausse garde sous la vidéo filmée en orthodoxe");
-verifier(await page.locator('.videos a[href^="https://www.youtube.com/watch?v=UFVDcNDnpoU"]').count() === 1, "lien « Ouvrir dans YouTube » vers la source");
-await page.click('.videos summary >> text=Pourquoi cette source');
-verifier((await page.locator(".source-video[open]").innerText()).includes("Médaillé de bronze olympique"), "la source du coach est expliquée");
-await page.locator(".videos").scrollIntoViewIfNeeded();
-await shot("10c-fiche-videos");
-await page.click('.video-vignette >> nth=0');
-const cadre = page.locator("iframe.video-cadre");
-verifier(await cadre.count() === 1, "toucher la vignette lance le lecteur intégré");
-const src = await cadre.getAttribute("src");
-verifier(src.startsWith("https://www.youtube-nocookie.com/embed/UFVDcNDnpoU") && src.includes("playsinline=1"), "lecteur sans cookies, lecture dans la page sur iPhone");
-verifier(await cadre.getAttribute("referrerpolicy") === "strict-origin-when-cross-origin", "le lecteur s'identifie auprès de YouTube (évite l'erreur 153 sur iPhone)");
-await shot("10d-video-lecteur");
-// Passages : la vidéo démarre directement sur le moment utile.
-await page.click('.passages [data-v="jeffries-hook-pouce"][data-p="1"]');
-const src2 = await page.locator("#ecran-jeffries-hook-pouce iframe").getAttribute("src");
-verifier(src2.includes("0gtMKaCJ5I8") && src2.includes("start=150") && !src2.includes("end="), "toucher un passage lance la vidéo à ce moment (2:30)");
-verifier(await page.locator('.passages [data-v="jeffries-hook-pouce"].active').getAttribute("data-p") === "1", "le passage en cours est mis en avant");
-verifier(await page.locator('[data-action="video-revoir"][data-v="jeffries-hook-pouce"]').isVisible(), "bouton « Revoir le passage »");
-await page.goto(url + "#tech-direct");
-await page.waitForSelector(".videos");
-verifier((await page.locator("#ecran-jeffries-cross-erreurs").innerText()).includes("Démonstration du direct · 6:24 à 7:53"), "la vignette annonce le passage de démonstration");
-await page.click('#ecran-jeffries-cross-erreurs .video-vignette');
-verifier((await page.locator("#ecran-jeffries-cross-erreurs iframe").getAttribute("src")).includes("start=384&end=473"), "direct : lecture de la seule démonstration (6:24 à 7:53)");
-await page.locator("#ecran-jeffries-cross-erreurs").scrollIntoViewIfNeeded();
-await shot("10d2-passages");
+await page.waitForSelector("#anim-tech canvas");
+verifier((await page.locator('[data-action="anim-angle"]').innerText()) === "Vue face", "l'angle choisi est retenu d'une fiche à l'autre");
+await page.click('[data-action="anim-angle"]');
+verifier((await page.locator('[data-action="anim-angle"]').innerText()) === "Vue 3/4", "retour en trois quarts");
+await page.goto(url + "#tech-combo-1-2-3-2");
+await page.waitForSelector("#anim-tech .anim-jetons");
+verifier(await page.locator("#anim-tech .anim-jetons span").count() === 4, "combinaison : les 4 coups sont affichés sous l'animation");
+const actifs = new Set();
+for (let k = 0; k < 50; k++) { actifs.add(await page.locator("#anim-tech .anim-jetons span.actif").getAttribute("data-i").catch(() => null)); await page.waitForTimeout(80); }
+verifier(actifs.size >= 3, "le coup en cours s'allume dans l'enchaînement");
 await page.goto(url + "#tech-shadow-boxing");
 await page.waitForSelector(".niveaux-fiche");
 verifier(await page.locator(".niveaux-fiche details").count() === 3, "fiche shadow : niveaux débutant, intermédiaire, avancé");
 verifier((await page.locator(".sources-fiche").innerText()).includes("FFBoxe"), "fiche shadow : sources de la fédération");
-verifier(await page.locator("#anim-tech").count() === 0, "pas d'animation vide sur une fiche sans animation");
+verifier(await page.locator("#anim-tech canvas").count() === 1, "fiche shadow : un exemple animé");
 await shot("10f-fiche-shadow");
+await page.goto(url + "#tech-renforcement-boxe");
+await page.waitForSelector(".entete h1");
+verifier(await page.locator("#anim-tech").count() === 0, "pas d'animation vide sur une fiche sans animation");
 await page.goto(url + "#tech-sac-de-frappe");
-await page.waitForSelector(".videos");
+await page.waitForSelector("#anim-tech canvas");
 verifier((await page.locator(".bloc", { hasText: "Pas de sac chez toi" }).count()) === 1, "fiche sac : alternative sans sac (matériel non coché)");
 verifier((await page.locator(".surtitre").first().innerText()).includes("au club"), "fiche sac marquée « au club »");
-await page.goto(url + "#tech-parade");
-await page.waitForSelector(".videos");
-verifier((await page.locator("#ecran-jeffries-defenses").innerText()).includes("Parer · 0:59 à 1:45"), "une vidéo sur 5 défenses ouvre sur la parade dans la fiche Parade");
-await page.goto(url + "#tech-retrait");
-await page.waitForSelector(".videos");
-await page.click("#ecran-jeffries-defenses .video-vignette");
-verifier((await page.locator("#ecran-jeffries-defenses iframe").getAttribute("src")).includes("start=326&end=426"), "… et sur « se pencher en arrière » dans la fiche Retrait");
-await page.goto(url + "#tech-crochet-arriere");
-await page.waitForSelector(".videos");
-await page.click("#ecran-jeffries-crochet-arriere .video-vignette");
-verifier((await page.locator("#ecran-jeffries-crochet-arriere iframe").getAttribute("src")).includes("n-PBmzmeXSI?autoplay=1&playsinline=1&rel=0&start=266&end=328"), "crochet arrière : lecture du seul passage du crochet arrière (4:26 à 5:28)");
-await page.goto(url + "#tech-combo-2-3-2");
-await page.waitForSelector(".videos");
-verifier((await page.locator("#ecran-jeffries-boxer-4-minutes").innerText()).includes("direct-crochet-direct · 3:31 à 3:51"), "combinaison 2-3-2 : la vidéo commune ouvre sur le bon enchaînement");
+// Hors connexion : toute la fiche marche, animation comprise.
 await page.goto(url + "#tech-crochet-avant");
-await page.waitForSelector(".videos");
-// Hors connexion : la fiche reste lisible, les vidéos sont annoncées indisponibles.
+await page.waitForSelector("#anim-tech canvas");
 await page.context().setOffline(true);
-await page.waitForSelector(".hors-ligne");
-verifier(await page.locator(".video-vignette, iframe").count() === 0, "hors connexion : pas de lecteur");
-verifier(await page.locator(".etapes li").count() >= 4 && await page.locator("#anim-tech svg").count() === 1, "hors connexion : étapes et animation toujours là");
-await shot("10e-hors-ligne");
+await page.click("details.execution > summary");
+verifier(await page.locator(".etapes li").count() >= 4 && await page.locator("#anim-tech canvas").count() === 1, "hors connexion : étapes et animation toujours là");
 await page.context().setOffline(false);
-await page.waitForSelector(".video-vignette");
-verifier(await page.locator(".hors-ligne").count() === 0, "la connexion revient : les vidéos aussi");
 await page.goto(url + "#techniques");
 await page.click('[data-action="biblio-accueil"]').catch(() => {});
 await page.click('.cat-tuile[data-c="coups"]');
-await page.click('[data-action="biblio-video"]');
-verifier(await page.locator(".liste-tech li").count() === 7, "filtre « avec vidéo » : les 7 coups ont une vidéo");
-await page.click('[data-action="biblio-video"]');
+verifier(await page.locator('[data-action="biblio-video"], .a-video').count() === 0, "bibliothèque : plus de filtre ni de marque « vidéo »");
 
 await page.click('#onglets [data-route="accueil"]'); await page.click('.liste-raccourcis [data-route="chrono"]');
 await page.waitForSelector("#zone-chrono .chrono");
@@ -406,7 +391,7 @@ const tempsPause = await page.locator("#zone-chrono .temps").innerText();
 await page.locator("#zone-chrono .revoir-coups .puce").first().scrollIntoViewIfNeeded();
 await shot("17b-pause-derniers-coups");
 await page.locator("#zone-chrono .revoir-coups .puce").first().click();
-await page.waitForSelector("#zone-chrono .fiche-rapide:not([hidden]) .anim-svg");
+await page.waitForSelector("#zone-chrono .fiche-rapide:not([hidden]) .anim canvas");
 await shot("17c-pause-fiche");
 await page.click('#zone-chrono [data-c="fiche-fermer"]');
 verifier(await page.locator("#zone-chrono .fiche-rapide").isHidden() && (await page.locator("#zone-chrono .temps").innerText()) === tempsPause, "5.17 : la fiche se referme, le chrono n'a pas bougé");

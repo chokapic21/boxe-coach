@@ -49,7 +49,7 @@ function champs(t) {
  * @param {object[]} fiches techniques (textes déjà adaptés à la garde)
  * @param {{q?:string, categorie?:string|null, niveau?:number|null, ids?:string[]|null, avec?:Set<string>|null}} f
  *   ids : ne garder que ces fiches (par exemple celles de la semaine du programme) ;
- *   avec : idem, pour un second critère (par exemple les fiches qui ont une vidéo).
+ *   avec : idem, pour un second critère.
  */
 export function filtrer(fiches, { q = "", categorie = null, niveau = null, ids = null, avec = null } = {}) {
   // « 1-2 », « 1 2 » ou « 12 » : on garde les chiffres collés pour trouver les combinaisons.

@@ -4,12 +4,11 @@ import { html } from "../dom.js";
 import { enTete } from "../commun.js";
 import { ongletsBiblio } from "./pros.js";
 
-import { videosDe, fichesAvecVideo, urlYoutube, urlVignette, urlIntegration, noteGarde, passagesDe, passagesPour, minutes, LANGUES } from "../../domain/videos.js";
 import { evaluer, NIVEAUX_MAITRISE } from "../../domain/mesures.js";
 import { CATEGORIES, NIVEAUX, categorieDe, filtrer, compterParCategorie, idsDeLaSemaine } from "../../domain/bibliotheque.js";
 
 // État de l'écran (gardé quand on ouvre une fiche puis revient).
-const vue = { cat: null, q: "", niveau: null, semaine: false, video: false };
+const vue = { cat: null, q: "", niveau: null, semaine: false };
 const ORIGINES = { "ffb-blanc": "gant blanc FFBoxe", "ffb-jaune": "gant jaune FFBoxe", "ffb-rouge": "gant rouge FFBoxe" };
 const CAT = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
@@ -32,7 +31,6 @@ export const techniques = {
     "biblio-cat"(el, e, ctx) { Object.assign(vue, { cat: el.dataset.c, niveau: null, semaine: false }); ctx.rafraichir(); scrollTo(0, 0); },
     "biblio-semaine"(el, e, ctx) { Object.assign(vue, { cat: null, niveau: null, semaine: true }); ctx.rafraichir(); scrollTo(0, 0); },
     "biblio-accueil"(el, e, ctx) { Object.assign(vue, { cat: null, q: "", niveau: null, semaine: false }); ctx.rafraichir(); scrollTo(0, 0); },
-    "biblio-video"(el, e, ctx) { vue.video = !vue.video; document.getElementById("zone-biblio").innerHTML = zone(ctx).s; },
     "biblio-niveau"(el, e, ctx) { vue.niveau = el.dataset.n ? Number(el.dataset.n) : null; document.getElementById("zone-biblio").innerHTML = zone(ctx).s; },
     chercher(el, e, ctx) {
       vue.q = el.value;
@@ -48,9 +46,8 @@ function zone(ctx) {
   if (!q && !vue.cat && !vue.semaine) return accueilBiblio(ctx);
   const semaine = ctx.store.profil.semaine;
   const base = { q, categorie: q ? null : vue.cat, ids: !q && vue.semaine ? idsDeLaSemaine(ctx.brut.semaines, semaine) : null };
-  const avecVideo = fichesAvecVideo(ctx.videos);
   const sansNiveau = filtrer(toutes(ctx), base);
-  const liste = filtrer(sansNiveau, { niveau: vue.niveau, avec: vue.video ? avecVideo : null });
+  const liste = filtrer(sansNiveau, { niveau: vue.niveau });
   const niveaux = [...new Set(sansNiveau.map((t) => t.niveau))].sort();
   const titre = q ? `${liste.length} résultat${liste.length > 1 ? "s" : ""}` : vue.semaine ? `Semaine ${semaine} du programme` : CAT[vue.cat].nom;
   return html`
@@ -62,9 +59,8 @@ function zone(ctx) {
     <div class="puces filtres-niveau" role="group" aria-label="Filtres">
       ${niveaux.length > 1 ? html`<button class="puce ${!vue.niveau ? "active" : ""}" aria-pressed="${!vue.niveau}" data-action="biblio-niveau" data-n="">Tous</button>
       ${niveaux.map((n) => html`<button class="puce ${vue.niveau === n ? "active" : ""}" aria-pressed="${vue.niveau === n}" data-action="biblio-niveau" data-n="${n}">${NIVEAUX[n]}</button>`)}` : ""}
-      ${sansNiveau.some((t) => avecVideo.has(t.id)) ? html`<button class="puce ${vue.video ? "active" : ""}" aria-pressed="${vue.video}" data-action="biblio-video">▶ Avec vidéo</button>` : ""}
     </div>
-    ${listeTech(liste, ctx, avecVideo)}`;
+    ${listeTech(liste, ctx)}`;
 }
 
 function accueilBiblio(ctx) {
@@ -83,77 +79,32 @@ function accueilBiblio(ctx) {
       </button></li>`)}</ul>`;
 }
 
-function listeTech(liste, ctx, avecVideo = new Set()) {
+function listeTech(liste, ctx) {
   if (!liste.length) return html`<p class="vide-ligne">Aucune technique ne correspond.</p>`;
   return html`<ul class="liste-tech">${liste.map((t) => html`<li><button data-action="aller" data-route="tech-${t.id}">
     <span class="tech-num ${categorieDe(t)} ${t.sequence ? "seq" : ""}">${t.numero ?? (t.sequence ? t.sequence.map((n) => n.replace(" corps", "c").replace("esquive", "E").replace("pivot", "P")).join("-") : CAT[categorieDe(t)].lettre)}</span>
-    <span class="txt"><b>${t.nom}${avecVideo.has(t.id) ? html` <i class="a-video" title="Vidéo disponible">▶</i>` : ""}</b><small>${t.resume}</small></span>
+    <span class="txt"><b>${t.nom}</b><small>${t.resume}</small></span>
     <span class="niv" title="${NIVEAUX[t.niveau] ?? ""}">${"●".repeat(t.niveau)}${"○".repeat(3 - t.niveau)}</span>
   </button></li>`)}</ul>`;
 }
 
 let anim = null;
-const ctxVideos = new Map();
-const lus = new Map(); // vidéo → passage en cours
 
-/** Lance le lecteur intégré sur un passage (recréé à chaque fois : « revoir » repart du début du passage). */
-export function lire(id, i) {
-  const v = ctxVideos.get(id);
-  const ecran = document.getElementById(`ecran-${id}`);
-  if (!v || !ecran) return;
-  const p = passagesDe(v)[i] ?? null;
-  lus.set(id, i);
-  const cadre = document.createElement("iframe");
-  Object.assign(cadre, { src: urlIntegration(v, p), title: p ? `${v.titre} : ${p.titre}` : v.titre, allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
-  cadre.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
-  cadre.className = "video-cadre";
-  ecran.replaceChildren(cadre);
-  const article = ecran.closest(".video");
-  article.querySelectorAll(".passages .puce").forEach((b) => b.classList.toggle("active", Number(b.dataset.p) === i));
-  const revoir = article.querySelector(".revoir");
-  if (revoir) revoir.hidden = false;
-}
+/** Légende commune sous les animations : de quel côté on regarde, et quel gant est devant. */
+export const legendeAnimation = (garde) => `Ta main avant est la ${garde === "fausse-garde" ? "droite (fausse garde)" : "gauche"}. Touche le boxeur pour mettre en pause.`;
 
-/** Lecture des vidéos, partagée avec la leçon avant les rounds (séance). */
-export const actionsVideo = {
-  "video-lire"(el) { lire(el.dataset.v, Number(el.dataset.p) || 0); },
-  "video-revoir"(el) { lire(el.dataset.v, lus.get(el.dataset.v) ?? 0); },
-};
-
-/** Vidéos de la fiche : vignette d'abord (rien n'est chargé depuis YouTube avant le toucher). */
-export function sectionVideos(ctx, id) {
-  const vs = videosDe(ctx.videos, id);
-  if (!vs.length) return "";
-  for (const v of vs) ctxVideos.set(v.id, { ...v, passages: passagesPour(v, id) });
-  const enLigne = navigator.onLine !== false;
-  // Dans la copie Claude, le lecteur intégré est bloqué : lien seulement.
-  const integrable = enLigne && !globalThis.claude;
-  const garde = ctx.store.profil.garde;
-  return html`<section class="bloc videos">
-    <h3>Vidéo${vs.length > 1 ? "s" : ""} de démonstration</h3>
-    ${enLigne ? "" : html`<p class="conseil info hors-ligne">Pas de connexion : les vidéos reviendront avec Internet. Tout le reste de la fiche marche hors connexion.</p>`}
-    ${vs.map((v) => {
-      const c = ctx.videos.coachs[v.coach];
-      const ng = noteGarde(v, garde);
-      const ps = passagesPour(v, id);
-      const duree = (p) => (p.fin != null ? `${minutes(p.debut)} à ${minutes(p.fin)}` : `dès ${minutes(p.debut)}`);
-      return html`<article class="video">
-        ${integrable ? html`<div class="video-ecran" id="ecran-${v.id}"><button class="video-vignette" data-action="video-lire" data-v="${v.id}" data-p="0" aria-label="Lire ${ps.length ? `le passage : ${ps[0].titre}` : "la vidéo"}">
-          <img src="${urlVignette(v)}" alt="" loading="lazy" onerror="this.remove()"><span class="video-lecture" aria-hidden="true">▶</span>
-          ${ps.length ? html`<span class="video-passage">${ps[0].titre} · ${duree(ps[0])}</span>` : ""}
-        </button></div>` : ""}
-        ${integrable && ps.length > 1 ? html`<div class="puces passages" role="group" aria-label="Passages de la vidéo">${ps.map((p, i) => html`<button class="puce ${i === 0 ? "active" : ""}" data-action="video-lire" data-v="${v.id}" data-p="${i}">${p.titre}<small>${duree(p)}</small></button>`)}</div>` : ""}
-        ${integrable && ps.length ? html`<button class="btn lien revoir" data-action="video-revoir" data-v="${v.id}" hidden>↺ Revoir le passage</button>` : ""}
-        <p class="video-resume">${v.resume}</p>
-        <p class="discret petit">${c.nom} · ${LANGUES[v.langue]}${v.niveau > 1 ? " · pour aller plus loin" : ""}${ps.length ? "" : " · vidéo entière"}</p>
-        ${ng ? html`<p class="discret petit">${ng}</p>` : ""}
-        <details class="source-video"><summary>Pourquoi cette source ?</summary>
-          <p>${c.qualite} <a href="${c.preuve}" target="_blank" rel="noopener">Preuve</a></p>
-          <p class="discret petit">« ${v.titre} », chaîne ${v.chaine}. Vérifiée le ${v.verification.date.split("-").reverse().join("/")} : ${ctx.videos.methodes[v.verification.methode]}${ps.length ? ` ${ctx.videos.methodes.chapitres}` : ""}</p>
-          ${enLigne ? html`<a class="lien" href="${urlYoutube(v, ps[0])}" target="_blank" rel="noopener">Voir sur YouTube</a>` : ""}
-        </details>
-      </article>`;
-    })}
+/** L'animation en tête de fiche, avec pause, ralenti et angle de vue. */
+function blocAnimation(ctx, id) {
+  if (!JETONS_TECHNIQUE[id]) return "";
+  return html`<section class="bloc anim-bloc">
+    <div id="anim-tech" class="anim"></div>
+    <div class="rangee anim-commandes">
+      <button class="btn secondaire" data-action="anim-pause">Pause</button>
+      <button class="btn secondaire" data-action="anim-ralenti" aria-pressed="false">Ralenti</button>
+      <button class="btn secondaire" data-action="anim-angle" aria-label="Changer l'angle de vue">Vue 3/4</button>
+    </div>
+    <button class="btn secondaire large" data-action="anim-clip" data-t="${id}">▶ Voir comme une vidéo</button>
+    <p class="discret petit">${legendeAnimation(ctx.store.profil.garde)}</p>
   </section>`;
 }
 
@@ -182,16 +133,8 @@ export const ficheTechnique = {
         ${t.sequence ? html`<p class="sequence">${t.sequence.map((n) => html`<span>${n}</span>`)}</p>` : ""}
         ${semaines.length ? html`<p class="discret petit">Au programme en semaine ${semaines.join(", ")}.</p>` : ""}
       </section>
-      ${sectionVideos(ctx, id)}
+      ${blocAnimation(ctx, id)}
       <section class="bloc"><h3>Points clés</h3><ul class="coches">${t.points_cles.map((x) => html`<li>${x}</li>`)}</ul></section>
-      ${JETONS_TECHNIQUE[id] ? html`<section class="bloc anim-bloc">
-        <div id="anim-tech" class="anim"></div>
-        <div class="rangee anim-commandes">
-          <button class="btn secondaire" data-action="anim-pause">Pause</button>
-          <button class="btn secondaire" data-action="anim-ralenti" aria-pressed="false">Ralenti</button>
-        </div>
-        <p class="discret petit">Vu de face, comme par ton adversaire${ctx.store.profil.garde === "fausse-garde" ? ", en fausse garde : ta main droite est devant (gant cerclé de blanc)" : " : ta main gauche est devant (gant cerclé de blanc)"}.</p>
-      </section>` : ""}
       <details class="replie execution"><summary>Exécution pas à pas (${t.execution.length} étapes)</summary><ol class="etapes">${t.execution.map((x) => html`<li>${x}</li>`)}</ol></details>
       ${t.prerequis?.length ? html`<section class="bloc"><h3>À maîtriser avant</h3><div class="puces">${t.prerequis.map((p) => html`<button class="puce lienne" data-action="aller" data-route="tech-${p}">${ctx.technique(p)?.nom ?? p}</button>`)}</div></section>` : ""}
       ${blocMaitrise(ctx, id)}
@@ -208,27 +151,63 @@ export const ficheTechnique = {
     const jetons = JETONS_TECHNIQUE[id];
     anim?.detruire();
     anim = hote && jetons ? new AnimationTechnique(hote, { jetons, fausseGarde: ctx.store.profil.garde === "fausse-garde" }) : null;
-    const b = document.querySelector('[data-action="anim-pause"]');
-    if (b && anim) b.textContent = anim.enMarche ? "Pause" : "Lecture";
+    const b = document.querySelector('[data-action="anim-pause"]'), v = document.querySelector('[data-action="anim-angle"]');
+    if (anim && b) {
+      const maj = () => { b.textContent = anim.enMarche ? "Pause" : "Lecture"; };
+      anim.surChangement = maj; maj();
+      hote.classList.toggle("en-pause", !anim.enMarche);
+    }
+    if (anim && v) v.textContent = `Vue ${anim.nomVue}`;
   },
-  demonter() { anim?.detruire(); anim = null; },
+  demonter() { fermerClip(); anim?.detruire(); anim = null; },
   actions: {
     retour(el, e, ctx) { history.length > 1 ? history.back() : ctx.aller("techniques"); },
-    ...actionsVideo,
     maitrise(el, e, ctx) {
       const id = el.dataset.t, n = Number(el.dataset.n);
       const m = ctx.store.enregistrerMaitrise(evaluer(ctx.store.maitrise[`m-${id}`], { technique_id: id, niveau: n }));
       ctx.toast(m.niveau ? `Noté : ${NIVEAUX_MAITRISE[m.niveau].toLowerCase()}.` : "Évaluation retirée.");
       ctx.rafraichir();
     },
-    "anim-pause"(el) { if (anim) el.textContent = anim.basculer() ? "Pause" : "Lecture"; },
+    "anim-pause"() { anim?.basculer(); },
+    "anim-clip"(el, e, ctx) { ouvrirClip(el.dataset.t, ctx); },
+    "anim-angle"(el) { if (anim) el.textContent = `Vue ${anim.angleSuivant()}`; },
     "anim-ralenti"(el) {
       if (!anim) return;
       const oui = el.getAttribute("aria-pressed") !== "true";
-      anim.ralenti(oui); el.setAttribute("aria-pressed", String(oui)); el.classList.toggle("actif", oui);
+      anim.ralenti(oui); el.setAttribute("aria-pressed", String(oui));
     },
   },
 };
+
+/**
+ * Mode clip (5.22) : l'enchaînement en plein écran vertical, comme une vidéo — plans qui changent
+ * (sac, ring avec un adversaire, balle-cible, sac de dos), ralenti à l'impact, nom du coup en grand.
+ */
+let clip = null;
+function ouvrirClip(id, ctx) {
+  const jetons = JETONS_TECHNIQUE[id];
+  if (!jetons || clip) return;
+  anim?.enMarche && anim.basculer();
+  const fond = document.createElement("div");
+  fond.className = "clip-plein";
+  fond.setAttribute("role", "dialog");
+  fond.setAttribute("aria-label", "Animation en plein écran");
+  fond.innerHTML = `<button class="clip-fermer" aria-label="Fermer">✕</button><div class="anim"></div>`;
+  document.body.append(fond);
+  const a = new AnimationTechnique(fond.querySelector(".anim"), { jetons, fausseGarde: ctx.store.profil.garde === "fausse-garde", clip: true });
+  const echap = (e) => { if (e.key === "Escape") fermerClip(); };
+  fond.querySelector(".clip-fermer").addEventListener("click", fermerClip);
+  addEventListener("keydown", echap);
+  clip = { fond, a, echap };
+}
+function fermerClip() {
+  if (!clip) return;
+  clip.a.detruire?.();
+  removeEventListener("keydown", clip.echap);
+  clip.fond.remove();
+  clip = null;
+  if (anim && !anim.enMarche) anim.basculer();
+}
 
 /** Consigne de sécurité adaptée au matériel : sans sac à la maison, celle du sac concerne le club. */
 function securite(t, ctx) {

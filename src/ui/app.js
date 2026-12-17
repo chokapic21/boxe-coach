@@ -2,7 +2,6 @@
 import programmeBrut from "../data/programme.json";
 import techniquesData from "../data/techniques.json";
 import prosData from "../data/pros.json";
-import videosData from "../data/videos.json";
 import fichesV5 from "../data/fiches-v5.json";
 import fichesPhysique from "../data/fiches-physique.json";
 import { Store, stockageLocal } from "../store/store.js";
@@ -23,6 +22,7 @@ import { prosListe, proFiche } from "./views/pros.js";
 import { html, deleguer } from "./dom.js";
 import { reglerAudio } from "./session-audio.js";
 import { icone } from "./commun.js";
+import { annoncerMedailles } from "./medailles.js";
 import { accueil } from "./views/accueil.js";
 import { programme } from "./views/programme.js";
 import { seance, commencerSeance } from "./views/seance.js";
@@ -46,7 +46,7 @@ const bibliotheque = { ...techniquesData, techniques: [...techniquesData.techniq
 let cacheProg = { cle: null, val: null };
 let cacheTech = { garde: null, map: new Map() };
 const ctx = {
-  store, brut: programmeBrut, tech: bibliotheque, pros: prosData, videos: videosData,
+  store, brut: programmeBrut, tech: bibliotheque, pros: prosData,
   prog() {
     const p = store.profil;
     // Préparation combat : la semaine en cours dépend de la date du jour (jours restants avant le combat).
@@ -138,6 +138,10 @@ function rendre({ garderDefilement = false } = {}) {
   document.body.classList.toggle("sans-onglets", sansOnglets);
   document.querySelectorAll("#onglets button").forEach((b) => b.setAttribute("aria-current", b.dataset.route === onglet ? "page" : "false"));
   if (garderDefilement) scrollTo(0, y);
+  // Nouveau médaillon gagné : annoncé une fois, hors séance et hors chrono (pour ne pas gêner l'effort).
+  if (!["bienvenue", "seance", "chrono", "tuto"].includes(r.nom)) {
+    try { annoncerMedailles(ctx); } catch (err) { console.error(err); }
+  }
 }
 
 function actionsDe() {
@@ -181,10 +185,6 @@ function demarrer() {
   };
   proposerBilan();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && proposerBilan()) rendre(); });
-  // Les vidéos ont besoin d'Internet : on met à jour la fiche ouverte quand la connexion change.
-  const surReseau = () => { if (routeCourante().nom === "fiche") rendre({ garderDefilement: true }); };
-  addEventListener("online", surReseau);
-  addEventListener("offline", surReseau);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("dialogue").hidden) document.getElementById("dialogue").click(); });
   rendre();
   // Copie dans le compte Claude quand l'app tourne comme artifact (sinon : local seulement).
