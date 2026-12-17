@@ -54,15 +54,15 @@ for (let f = 0; f < n; f++) {
   T.updateMatrixWorld(true);
   // Buste : plonge vers l'avant et vers le bras avant pendant le coup, puis remonte.
   const plonge = cloche(t, 0.43, 0.2);
-  tourner(os.Spine, X, 36 * deg * plonge);
+  tourner(os.Spine, X, 46 * deg * plonge);
   tourner(os.Spine, Z, -18 * deg * plonge);
   // Bras arrière : le coude monte avant l'impact (le poing passe par-dessus), puis redescend un peu à l'arrivée.
   // (le buste plonge : le bras vise plus haut pour que le poing arrive quand même à hauteur de tête)
-  const monte = 42 * cloche(t, 0.3, 0.14) + 36 * cloche(t, 0.46, 0.16);
+  const monte = 42 * cloche(t, 0.3, 0.14) + 44 * cloche(t, 0.46, 0.16);
   tourner(os.RightArm, X, -monte * deg);
   tourner(os.RightArm, Z, 30 * deg * cloche(t, 0.3, 0.13));
   // la tête suit le buste mais reste un peu levée (les yeux sur la cible)
-  tourner(os.Neck, X, -14 * deg * plonge);
+  tourner(os.Neck, X, -18 * deg * plonge);
   T.updateMatrixWorld(true);
   lib.os.forEach((nm, i) => {
     const l = i === 0 ? wq(os[nm]) : os[nm].quaternion, o = (f * lib.os.length + i) * 4;

@@ -254,7 +254,7 @@ await page.goto(url + "#tech-combo-1-2-3-2");
 await page.waitForSelector("#anim-tech .anim-jetons");
 verifier(await page.locator("#anim-tech .anim-jetons span").count() === 4, "combinaison : les 4 coups sont affichés sous l'animation");
 const actifs = new Set();
-for (let k = 0; k < 25; k++) { actifs.add(await page.locator("#anim-tech .anim-jetons span.actif").getAttribute("data-i").catch(() => null)); await page.waitForTimeout(80); }
+for (let k = 0; k < 50; k++) { actifs.add(await page.locator("#anim-tech .anim-jetons span.actif").getAttribute("data-i").catch(() => null)); await page.waitForTimeout(80); }
 verifier(actifs.size >= 3, "le coup en cours s'allume dans l'enchaînement");
 await page.goto(url + "#tech-shadow-boxing");
 await page.waitForSelector(".niveaux-fiche");

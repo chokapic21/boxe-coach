@@ -58,6 +58,10 @@ const matieres = () => ({
   cheveux: new MeshStandardMaterial({ color: 0x120d09, roughness: 0.95 }),
   sourcils: new MeshStandardMaterial({ color: 0x1d140d, roughness: 0.9 }),
   gant: new MeshPhysicalMaterial({ color: 0xc0141c, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.2 }),
+  // Bandes de boxe et short en satin (5.23), comme dans la vidéo de démonstration.
+  bande: new MeshPhysicalMaterial({ color: 0xc0151d, roughness: 0.62, sheen: 0.6, sheenRoughness: 0.5, sheenColor: 0xff6060 }),
+  satin: new MeshPhysicalMaterial({ color: 0xc8141c, roughness: 0.42, sheen: 1, sheenRoughness: 0.4, sheenColor: 0xff7a7a, clearcoat: 0.12, clearcoatRoughness: 0.5, side: DoubleSide }),
+  ceinture: new MeshStandardMaterial({ color: 0x9e0f15, roughness: 0.55, side: DoubleSide }),
   // Sac de frappe : cuir rouge verni, comme dans la vidéo de démonstration.
   sac: new MeshPhysicalMaterial({ color: 0xa50e16, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.18 }),
   sacHaut: new MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.5, metalness: 0.4 }),
@@ -213,6 +217,65 @@ function fabriquerSac(m) {
   chaine.position.y = -(SAC.pivot - SAC.haut) / 2;
   pivot.add(sac, capot, chaine);
   return { pivot, sac };
+}
+
+/** Bandes de boxe (5.23, comme la vidéo) : poing bandé et poignet. Axe Y = direction de l'avant-bras. */
+function fabriquerBande(mat) {
+  const g = new Group();
+  const poing = new Mesh(new CapsuleGeometry(0.043, 0.035, 8, 20), mat);
+  poing.scale.set(1, 1, 1.22); poing.position.set(0, 0.04, 0.008);
+  const poignet = new Mesh(new CylinderGeometry(0.036, 0.034, 0.08, 20), mat);
+  poignet.position.set(0, -0.03, 0);
+  const pouce = new Mesh(new CapsuleGeometry(0.016, 0.03, 6, 12), mat);
+  pouce.position.set(0.035, 0.03, 0.03); pouce.rotation.set(0.3, 0, -0.35);
+  // plis du tissu
+  for (const y of [-0.055, -0.02, 0.01]) { const pli = new Mesh(new TorusGeometry(0.036, 0.004, 6, 24), mat); pli.rotation.x = Math.PI / 2; pli.position.y = y; g.add(pli); }
+  for (const x of [poing, poignet, pouce]) { x.castShadow = true; g.add(x); }
+  return g;
+}
+
+/**
+ * Short de boxe ample en satin (5.23) : bassin et deux jambes larges qui suivent les cuisses, ceinture côtelée.
+ * Remis en place à chaque image d'après les os du corps humain.
+ */
+class ShortBoxe {
+  constructor(matTissu, matCeinture, largeur) {
+    const R = largeur * 0.86;
+    this.R = R;
+    this.groupe = new Group();
+    const profil = [[1.0, 0.2], [1.01, 0.15], [1.03, 0.08], [1.05, 0.0], [1.06, -0.06], [1.04, -0.1]].map(([k, y]) => new Vector2(R * k, y));
+    this.bassin = new Mesh(new LatheGeometry(profil, 40), matTissu);
+    this.bassin.scale.set(1, 1, 0.74);
+    this.ceinture = new Mesh(new CylinderGeometry(R * 1.02, R * 1.03, 0.055, 40, 1, true), matCeinture);
+    this.ceinture.scale.set(1, 1, 0.76); this.ceinture.position.y = 0.2;
+    this.haut = new Group(); this.haut.add(this.bassin, this.ceinture);
+    this.jambes = [0, 1].map(() => {
+      const j = new Mesh(new CylinderGeometry(R * 0.7, R * 0.74, 0.28, 28, 3, true), matTissu);
+      j.geometry.translate(0, -0.14, 0);
+      return j;
+    });
+    for (const m of [this.bassin, this.ceinture, ...this.jambes]) { m.castShadow = true; m.frustumCulled = false; }
+    this.groupe.add(this.haut, ...this.jambes);
+  }
+  /** @param h Humain posé */
+  maj(h) {
+    const o = h.os, P = (n) => posMonde(o[n]);
+    const g = P("LeftUpLeg"), d = P("RightUpLeg"), centre = g.clone().add(d).multiplyScalar(0.5);
+    const haut = P("Spine").sub(P("Hips")).normalize();
+    const lat = g.clone().sub(d).normalize();
+    const avant = new Vector3().crossVectors(lat, haut).normalize();
+    const lat2 = new Vector3().crossVectors(haut, avant).normalize();
+    this.haut.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(lat2, haut, avant));
+    this.haut.position.copy(centre).addScaledVector(haut, -0.06);
+    [["LeftUpLeg", "LeftLeg", g], ["RightUpLeg", "RightLeg", d]].forEach(([a, b, depart], i) => {
+      const j = this.jambes[i];
+      const dir = P(b).sub(depart).normalize();
+      // la jambe du short part du bassin, légèrement écartée, et pend un peu (le tissu ne colle pas à la cuisse)
+      const vers = dir.clone().lerp(new Vector3(0, -1, 0), 0.12).normalize().negate();
+      j.position.copy(depart).addScaledVector(haut, 0.02);
+      j.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), vers);
+    });
+  }
 }
 
 /** Ring du mode clip : plancher clair, cordes sombres sur deux côtés, poteaux. */
@@ -382,7 +445,7 @@ export class Animation3D {
     this.chaussettes = [0, 1].map(() => { const c = membre(0.07, [0.037, 0.036, 0.035], m.chaussette); corps.add(c); return c; });
     this.ourlets = [0, 1].map(() => { const c = new Mesh(new CylinderGeometry(0.097, 0.097, 0.018, 28, 1, true), m.or); corps.add(c); return c; });
     this.tete = fabriquerTete(m); corps.add(this.tete);
-    this.gants = { gantAv: fabriquerGant(m, true), gantAr: fabriquerGant(m, false) };
+    this.gants = { gantAv: fabriquerBande(m.bande), gantAr: fabriquerBande(m.bande) };
     scene.add(this.gants.gantAv, this.gants.gantAr);
     this.pieds = [0, 1].map(() => {
       const g = new Group();
@@ -450,6 +513,7 @@ export class Animation3D {
     const boucle = (now) => {
       if (this.detruit) return;
       const dt = Math.min(64, now - this.dernier);
+      this.surveillerFluidite(now - this.dernier);
       if (this.enMarche) {
         // Ralenti au moment où le coup arrive (5.21) : le temps de l'animation et du sac ralentit ensemble.
         const avant = this.t;
@@ -474,11 +538,9 @@ export class Animation3D {
         }
         this.majTemps();
         this.humain = new Humain(gltf);
-        for (const [k, g] of Object.entries(this.gants)) {
-          const cuir = this.mat.gant;
-          g.traverse((o) => { if (o.isMesh && o.material === this.mat.gant) o.material = cuir; if (o.isMesh && o.material === this.mat.poignetAr) o.material = this.mat.chaussure; });
-        }
         this.scene.add(this.humain.racine);
+        this.short = new ShortBoxe(this.mat.satin, this.mat.ceinture, this.humain.largeurHanches);
+        this.scene.add(this.short.groupe);
         this.corps.visible = false;
         this.hote.classList.add("anim-humain");
         this.lib = lib;
@@ -504,6 +566,24 @@ export class Animation3D {
     this.rendu.setSize(l, h, false);
     this.toile.style.width = `${l}px`; this.toile.style.height = `${h}px`;
     this.camera.aspect = l / h; this.camera.updateProjectionMatrix();
+  }
+
+  /**
+   * Fluidité (5.23) : si le téléphone n'arrive pas à suivre (moins de ~45 images par seconde en moyenne),
+   * l'image est dessinée un peu moins fine (jusqu'à trois fois). Le mouvement reste fluide.
+   */
+  surveillerFluidite(ecart) {
+    if (!(ecart > 0 && ecart < 250) || !this.enMarche) return;
+    const F = (this.fluidite ??= { n: 0, somme: 0, niveau: 0 });
+    F.n++; F.somme += ecart;
+    if (F.n < 45) return;
+    const moyenne = F.somme / F.n;
+    F.n = 0; F.somme = 0;
+    if (moyenne < 22 || F.niveau >= 3) return;
+    F.niveau++;
+    const ratio = Math.min(globalThis.devicePixelRatio || 1, 2) * [1, 0.8, 0.65, 0.5][F.niveau];
+    this.rendu.setPixelRatio(Math.max(1, ratio));
+    this.taille();
   }
 
   /** Durée d'une boucle (ms) et instants où les coups arrivent, pour le ralenti. */
@@ -602,7 +682,7 @@ export class Animation3D {
         const main = posMonde(this.humain.main(c));
         const coude = posMonde(this.humain.main(c).parent);
         const dir = new Vector3().subVectors(main, coude).normalize();
-        mains[`gant${c}`] = { poing: main.addScaledVector(dir, 0.075), coude };
+        mains[`gant${c}`] = { poing: main.addScaledVector(dir, 0.05), coude };
       }
     } else {
       this.poserCorpsModele(P);
@@ -610,6 +690,7 @@ export class Animation3D {
     }
     this.mains = mains;
     if (this.mesure) return mains;
+    if (this.humain && this.short) this.short.maj(this.humain);
     // Ombres de contact : sous chaque pied, plus pâles quand le talon se lève.
     const pieds = this.humain
       ? [["Left", 0], ["Right", 1]].map(([g]) => [posMonde(this.humain.os[`${g}Foot`]), posMonde(this.humain.os[`${g}ToeBase`])])
@@ -690,10 +771,13 @@ export class Animation3D {
     const gants = { gantAv: fabriquerGant(m, true), gantAr: fabriquerGant(m, false) };
     const casque = fabriquerCasque(new MeshPhysicalMaterial({ color: 0x1f4fd6, roughness: 0.35, clearcoat: 0.6 }), h.hautTete * 0.62);
     const groupe = new Group();
-    groupe.add(h.racine, gants.gantAv, gants.gantAr, casque);
+    const satinBleu = this.mat.satin.clone(); satinBleu.color.set(0x1f4fd6); satinBleu.sheenColor.set(0x7fa0ff);
+    const ceintureBleue = this.mat.ceinture.clone(); ceintureBleue.color.set(0x163a9e);
+    const short = new ShortBoxe(satinBleu, ceintureBleue, h.largeurHanches);
+    groupe.add(h.racine, gants.gantAv, gants.gantAr, casque, short.groupe);
     groupe.visible = false;
     this.scene.add(groupe);
-    this.adv = { h, gants, casque, groupe, recul: 0, x: 1.3, teteDevant: 0 };
+    this.adv = { h, gants, casque, short, groupe, recul: 0, x: 1.3, teteDevant: 0 };
     // Où est sa tête par rapport à lui, en garde (pour la placer là où les coups arrivent).
     this.poserAdversaire(0);
     this.adv.teteDevant = posMonde(h.os.Head).x - h.racine.position.x;
@@ -714,6 +798,7 @@ export class Animation3D {
       const dir = new Vector3().subVectors(main, coude).normalize();
       placerGant(A.gants[`gant${c}`], main.addScaledVector(dir, 0.075), coude);
     }
+    A.short.maj(h);
     const q = h.os.Head.getWorldQuaternion(new Quaternion()).multiply(h.teteRepos.clone().invert());
     A.casque.quaternion.copy(q);
     A.casque.position.copy(posMonde(h.os.Head)).add(new Vector3(0, h.hautTete * 0.42, 0).applyQuaternion(q));

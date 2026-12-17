@@ -125,3 +125,16 @@ test("overhand : le coach vocal sait l'annoncer et la fiche s'ouvre depuis l'app
   assert.equal(enMots(["1", "overhand"]), "jab, overhand");
   assert.deepEqual(fichesDeAppel({ jetons: ["overhand"] }), ["overhand"]);
 });
+
+import { echantillon, cr } from "../src/domain/mouvements.js";
+test("mouvements filmés : la courbe passe par les images enregistrées et reste souple entre elles", () => {
+  assert.equal(cr(0, 1, 2, 3, 0), 1);
+  assert.equal(cr(0, 1, 2, 3, 1), 2);
+  assert.ok(Math.abs(cr(0, 1, 2, 3, 0.5) - 1.5) < 1e-12, "sur une ligne droite, la courbe reste droite");
+  const lib = decoder(JSON.parse(readFileSync(new URL("../src/assets/mouvements.json", import.meta.url))));
+  const c = lib.clips["short-head-jab"], B = lib.os.length;
+  const p = echantillon(lib, "short-head-jab", 5 / lib.fps);
+  for (let k = 0; k < 4; k++) assert.ok(Math.abs(Math.abs(p.q[k]) - Math.abs(c.q[5 * B * 4 + k])) < 1e-6);
+  // quaternions toujours unitaires
+  for (let t = 0; t < c.duree; t += 0.007) { const e = echantillon(lib, "short-head-jab", t); for (let b = 0; b < B; b++) { const n = Math.hypot(e.q[b * 4], e.q[b * 4 + 1], e.q[b * 4 + 2], e.q[b * 4 + 3]); assert.ok(Math.abs(n - 1) < 1e-5); } }
+});

@@ -91,7 +91,7 @@ function listeTech(liste, ctx) {
 let anim = null;
 
 /** Légende commune sous les animations : de quel côté on regarde, et quel gant est devant. */
-export const legendeAnimation = (garde) => `Ton gant avant a le poignet doré (${garde === "fausse-garde" ? "la main droite, en fausse garde" : "la main gauche"}). Touche le boxeur pour mettre en pause.`;
+export const legendeAnimation = (garde) => `Ta main avant est la ${garde === "fausse-garde" ? "droite (fausse garde)" : "gauche"}. Touche le boxeur pour mettre en pause.`;
 
 /** L'animation en tête de fiche, avec pause, ralenti et angle de vue. */
 function blocAnimation(ctx, id) {

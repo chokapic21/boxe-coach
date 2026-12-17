@@ -227,6 +227,8 @@ export class Humain {
     this.teteRepos = os.Head.getWorldQuaternion(new Quaternion());
     // Hauteur du crâne au-dessus de l'os de la tête (pour poser un casque).
     this.hautTete = new Box3().setFromObject(modele).max.y - posMonde(os.Head).y;
+    // Écart des hanches (pour habiller le bassin d'un short ample).
+    this.largeurHanches = posMonde(os.LeftUpLeg).distanceTo(posMonde(os.RightUpLeg));
   }
 
   /**

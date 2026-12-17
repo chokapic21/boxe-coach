@@ -53,15 +53,36 @@ export function decoder(donnees) {
   return { fps: donnees.fps, os: donnees.os, clips };
 }
 
-/** Pose d'un clip à l'instant t (s) : { q: Float32Array(4 × os), h: [x,y,z] }, interpolée entre deux images. */
+/**
+ * Pose d'un clip à l'instant t (s) : { q: Float32Array(4 × os), h: [x,y,z] }.
+ * Interpolation en courbe (Catmull-Rom) sur quatre images, pas en ligne droite entre deux :
+ * le mouvement reste souple entre les images enregistrées, même au ralenti (5.23).
+ */
 export function echantillon(lib, nom, t) {
   const c = lib.clips[nom], B = lib.os.length;
   const f = Math.min(c.n - 1, Math.max(0, t * lib.fps));
   const i = Math.min(c.n - 2, Math.floor(f)), u = f - i;
+  const i0 = Math.max(0, i - 1), i3 = Math.min(c.n - 1, i + 2);
   const q = new Float32Array(B * 4);
-  for (let b = 0; b < B; b++) slerp(c.q, (i * B + b) * 4, c.q, ((i + 1) * B + b) * 4, u, q, b * 4);
-  const h = [0, 1, 2].map((k) => c.h[i * 3 + k] * (1 - u) + c.h[(i + 1) * 3 + k] * u);
+  for (let b = 0; b < B; b++) courbeQ(c.q, (i0 * B + b) * 4, (i * B + b) * 4, ((i + 1) * B + b) * 4, (i3 * B + b) * 4, u, q, b * 4);
+  const h = [0, 1, 2].map((k) => cr(c.h[i0 * 3 + k], c.h[i * 3 + k], c.h[(i + 1) * 3 + k], c.h[i3 * 3 + k], u));
   return { q, h };
+}
+
+/** Catmull-Rom : courbe qui passe par p1 (u = 0) et p2 (u = 1). */
+export const cr = (p0, p1, p2, p3, u) => {
+  const u2 = u * u, u3 = u2 * u;
+  return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (3 * p1 - p0 - 3 * p2 + p3) * u3);
+};
+
+/** Quaternion en courbe : les quatre images sont mises du même côté que la deuxième, puis renormalisées. */
+function courbeQ(Q, a, b, c, d, u, out, o) {
+  const signe = (x) => (Q[b] * Q[x] + Q[b + 1] * Q[x + 1] + Q[b + 2] * Q[x + 2] + Q[b + 3] * Q[x + 3] < 0 ? -1 : 1);
+  const sa = signe(a), sc = signe(c), sd = signe(d);
+  let n = 0;
+  for (let k = 0; k < 4; k++) { out[o + k] = cr(Q[a + k] * sa, Q[b + k], Q[c + k] * sc, Q[d + k] * sd, u); n += out[o + k] * out[o + k]; }
+  n = Math.sqrt(n) || 1;
+  for (let k = 0; k < 4; k++) out[o + k] /= n;
 }
 
 /** Mélange de deux poses (fondu). */

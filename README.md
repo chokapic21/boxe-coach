@@ -221,6 +221,16 @@ short, pieds nus) sans textures (1,2 Mo). `ui/humain.js` en fait un mannequin gr
 cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
 avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
 `python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.
+## Version 5.23 (17 déc.) : personnage comme la vidéo, mouvement plus fluide
+- Mouvements filmés lus **en courbe** (Catmull-Rom sur quatre images, `echantillon` / `cr` dans `domain/mouvements.js`)
+  au lieu de lignes droites entre deux images : plus d'à-coups, même au ralenti (pic d'accélération des mains
+  95e centile : 62 → 43 m/s² mesuré à 120 images/s).
+- Personnage : peau gris clair (`scripts/short-rouge.py` éclaircit le gris, à lancer sur le corps d'origine),
+  **bandes de boxe** rouges au lieu des gants (`fabriquerBande`), **short de boxe ample** en satin rouge avec ceinture
+  (`ShortBoxe`, recalé sur les os à chaque image ; bleu pour l'adversaire, qui garde ses gants et son casque).
+- Overhand plus plongé (buste 46°).
+- Fluidité sur téléphone : si l'image tombe sous ~45 i/s, elle est dessinée moins fine (`surveillerFluidite`).
+
 ## Version 5.22 (17 déc.) : « exactement comme la vidéo » (overhand, mode clip plein écran)
 - **Overhand** : nouveau coup (jeton `overhand`), fiche « L'overhand » et combinaison « Jab + overhand » dans la bibliothèque
   (`src/data/techniques.json`), annoncé par le coach vocal. Mouvement filmé fabriqué depuis le direct Mixamo par

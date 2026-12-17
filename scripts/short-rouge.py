@@ -1,7 +1,8 @@
-"""Repeint le short du boxeur en rouge (texture couleur de src/assets/boxeur.glb), comme les vidéos de démonstration.
+"""Couleurs de la vidéo de démonstration sur la texture du boxeur (src/assets/boxeur.glb) :
+short peint en rouge (5.21) et peau gris clair, lisse (5.23).
 
-Usage : python3 -I scripts/short-rouge.py <entrée.glb> <sortie.glb>
-Les zones colorées de la texture (le short) passent au rouge en gardant leurs ombres ; le gris du corps ne bouge pas.
+Usage : python3 -I scripts/short-rouge.py <entrée.glb> <sortie.glb>   (entrée = le corps d'origine, gris foncé et short or)
+Les zones colorées de la texture (le short) passent au rouge en gardant leurs ombres ; le gris du corps s'éclaircit.
 """
 import io, json, struct, sys
 import colorsys
@@ -18,6 +19,9 @@ def recolorer(jpeg):
             r, g, b = (c / 255 for c in px[x, y])
             h, s, v = colorsys.rgb_to_hsv(r, g, b)
             if s < 0.25:
+                # peau : gris clair et un peu plus uni (les muscles restent dessinés par la carte de relief)
+                g2 = min(1, 0.5 + (v - 0.5) * 0.85 + 0.03)
+                px[x, y] = (round(g2 * 255),) * 3
                 continue
             # Le short (or) devient rouge vif ; la luminosité garde les plis.
             nr, ng, nb = colorsys.hsv_to_rgb(ROUGE, min(1, 0.82 + (s - 0.25) * 0.3), min(1, v * 0.92))
