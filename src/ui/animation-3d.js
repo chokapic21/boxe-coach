@@ -6,14 +6,14 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Mesh, Group, Vector3, Quaternion, Matrix4,
   MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, LatheGeometry, SphereGeometry, CylinderGeometry, CapsuleGeometry,
   CircleGeometry, RingGeometry, BufferGeometry, BufferAttribute, Vector2, CanvasTexture, PCFSoftShadowMap, ACESFilmicToneMapping,
-  SRGBColorSpace, AdditiveBlending, DoubleSide, CatmullRomCurve3, TorusGeometry, PlaneGeometry,
+  SRGBColorSpace, AdditiveBlending, DoubleSide, CatmullRomCurve3, TorusGeometry, PlaneGeometry, BoxGeometry,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { PMREMGenerator } from "three";
 import { sequence, poseA, vivant, articulations, VUES, ORDRE_VUES } from "../domain/animation.js";
 import { chargerHumain, Humain } from "./humain.js";
-import { decoder, programme, instant } from "../domain/mouvements.js";
-import { COUPS, avecSac, avancer, vitesseRalenti, Sac, titreEnchainement, clesAppui, appui } from "../domain/mise-en-scene.js";
+import { decoder, programme, instant, echantillon, ATTENTE } from "../domain/mouvements.js";
+import { COUPS, avecSac, avancer, vitesseRalenti, Sac, titreEnchainement, clesAppui, appui, PLANS, plansDuClip, planA, cibleEnAttente, distancePlan } from "../domain/mise-en-scene.js";
 
 /** Fichier du corps humain, servi à côté de la page (absent dans la copie artifact : le corps modelé reste). */
 export const URL_HUMAIN = "boxeur.glb";
@@ -30,12 +30,12 @@ export function chargerMouvements() {
 }
 
 const NOMS = { "1": "jab", "2": "direct", "3": "crochet avant", "4": "crochet arrière", "5": "uppercut avant", "6": "uppercut arrière",
-  "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
+  overhand: "overhand", "1c": "jab au corps", "2c": "direct au corps", blocage: "blocage", parade: "parade", retrait: "retrait", esquive: "esquive",
   rotation: "rotation", avance: "pas avant", recule: "pas arrière", "lateral-d": "pas de côté", "lateral-g": "pas de côté", pivot: "pivot", garde: "garde" };
 const CHIFFRES = { "1c": "1", "2c": "2" };
-const COURT = { blocage: "bloc", parade: "parade", retrait: "retrait", esquive: "esquive", rotation: "rotation", avance: "avance", recule: "recule",
+const COURT = { overhand: "OH", blocage: "bloc", parade: "parade", retrait: "retrait", esquive: "esquive", rotation: "rotation", avance: "avance", recule: "recule",
   "lateral-d": "côté", "lateral-g": "côté", pivot: "pivot", garde: "garde" };
-const GANT_DU_COUP = { "1": "gantAv", "3": "gantAv", "5": "gantAv", "1c": "gantAv", "2": "gantAr", "4": "gantAr", "6": "gantAr", "2c": "gantAr" };
+const GANT_DU_COUP = { "1": "gantAv", "3": "gantAv", "5": "gantAv", "1c": "gantAv", "2": "gantAr", overhand: "gantAr", "4": "gantAr", "6": "gantAr", "2c": "gantAr" };
 
 /** Le navigateur sait-il dessiner en 3D ? */
 export function webglDisponible() {
@@ -215,6 +215,38 @@ function fabriquerSac(m) {
   return { pivot, sac };
 }
 
+/** Ring du mode clip : plancher clair, cordes sombres sur deux côtés, poteaux. */
+function fabriquerRing() {
+  const g = new Group();
+  const sol = new Mesh(new BoxGeometry(14, 0.04, 14), new MeshStandardMaterial({ color: 0xdcdcde, roughness: 0.85 }));
+  sol.position.set(0.5, -0.021, 5.4); sol.receiveShadow = true; g.add(sol);
+  const corde = new MeshPhysicalMaterial({ color: 0x1b1b1d, roughness: 0.45, clearcoat: 0.4 });
+  const poteau = new MeshStandardMaterial({ color: 0x111113, roughness: 0.4, metalness: 0.6 });
+  const [x0, x1, z0, z1] = [-1.7, 2.7, -1.55, 1.9];
+  for (const y of [0.5, 0.88, 1.26]) {
+    const fond = new Mesh(new CylinderGeometry(0.022, 0.022, x1 - x0, 12), corde);
+    fond.rotation.z = Math.PI / 2; fond.position.set((x0 + x1) / 2, y, z0); fond.castShadow = true; g.add(fond);
+    const cote = new Mesh(new CylinderGeometry(0.022, 0.022, z1 - z0, 12), corde);
+    cote.rotation.x = Math.PI / 2; cote.position.set(x0, y, (z0 + z1) / 2); cote.castShadow = true; g.add(cote);
+  }
+  for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1]]) {
+    const p = new Mesh(new CylinderGeometry(0.05, 0.05, 1.4, 16), poteau); p.position.set(x, 0.7, z); p.castShadow = true; g.add(p);
+  }
+  return g;
+}
+
+/** Casque de l'adversaire : calotte, joues et nuque, construit regardant vers +x (comme la tête au repos). */
+function fabriquerCasque(mat, r) {
+  const g = new Group();
+  const calotte = new Mesh(new SphereGeometry(r, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), mat);
+  calotte.scale.set(1.02, 1.08, 1.04);
+  const joues = [-1, 1].map((c) => { const j = new Mesh(new CapsuleGeometry(r * 0.32, r * 0.55, 6, 12), mat); j.position.set(r * 0.42, -r * 0.42, c * r * 0.78); j.rotation.z = 0.25; return j; });
+  const nuque = new Mesh(new SphereGeometry(r * 0.95, 24, 12, Math.PI * 0.25, Math.PI * 1.5, Math.PI * 0.45, Math.PI * 0.25), mat);
+  nuque.rotation.y = Math.PI;
+  for (const x of [calotte, ...joues, nuque]) { x.castShadow = true; g.add(x); }
+  return g;
+}
+
 /** Sol du studio : flaque de lumière sous le projecteur. */
 function texturesol() {
   const c = document.createElement("canvas");
@@ -229,12 +261,23 @@ function texturesol() {
   return t;
 }
 
+/** Place un gant : manchette au poignet, poing dans l'axe de l'avant-bras, pouce vers le haut. */
+function placerGant(g, poing, coude) {
+  const dir = new Vector3().subVectors(poing, coude).normalize();
+  g.position.copy(poing).addScaledVector(dir, -0.03);
+  const xAxe = new Vector3().crossVectors(dir, new Vector3(0, 0, -1)).normalize();
+  if (xAxe.lengthSq() < 1e-6) xAxe.set(1, 0, 0);
+  const zAxe = new Vector3().crossVectors(xAxe, dir).normalize();
+  g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(xAxe, dir, zAxe));
+}
+
 let vueChoisie = (() => { try { return localStorage.getItem("boxe.anim.vue") || "trois-quarts"; } catch { return "trois-quarts"; } })();
 if (!VUES[vueChoisie]) vueChoisie = "trois-quarts";
 
 export class Animation3D {
   /** @param {HTMLElement} hote @param {{ jetons: string[], fausseGarde: boolean }} o */
-  constructor(hote, { jetons, fausseGarde }) {
+  constructor(hote, { jetons, fausseGarde, clip = false }) {
+    this.clip = clip;
     this.hote = hote;
     this.seq = sequence(jetons);
     this.fausseGarde = fausseGarde;
@@ -284,7 +327,7 @@ export class Animation3D {
     const appoint = new DirectionalLight(0x9fb3d9, 0.35);
     appoint.position.set(-1, 1, 3);
     scene.add(appoint);
-    const sol = new Mesh(new CircleGeometry(2, 64), new MeshStandardMaterial({ map: texturesol(), transparent: true, roughness: 0.9 }));
+    const sol = this.sol = new Mesh(new CircleGeometry(2, 64), new MeshStandardMaterial({ map: texturesol(), transparent: true, roughness: 0.9 }));
     sol.rotation.x = -Math.PI / 2; sol.position.set(0.1, 0, 0); sol.receiveShadow = true;
     scene.add(sol);
     // Ombres de contact sous les pieds : le boxeur est posé au sol, pas flottant.
@@ -360,7 +403,16 @@ export class Animation3D {
       pivot.position.set(1.0, SAC.pivot, -0.05);
       scene.add(pivot);
       this.sac = { pivot, mesh: sac, physique: new Sac(), frisson: 0, dernier: null };
+      // Mode clip (5.22) : ring (l'adversaire arrive avec le corps humain) et balle-cible.
+      if (clip) {
+        this.ring = fabriquerRing(); this.ring.visible = false; scene.add(this.ring);
+        const balle = new Mesh(new SphereGeometry(0.075, 24, 16), m.sac); balle.castShadow = true; balle.visible = false;
+        scene.add(balle);
+        this.balle = { mesh: balle, vole: false, v: new Vector3() };
+      }
     }
+    this.plans = clip ? plansDuClip(this.seq.jetons) : null;
+    this.plan = clip ? PLANS[this.plans[0]] : null;
 
     // Légende (HTML) : nom du mouvement, coups de l'enchaînement.
     this.legende = document.createElement("div");
@@ -373,8 +425,10 @@ export class Animation3D {
     // et le nom du coup en cours, en grand, qui apparaît d'un coup.
     this.cadre = document.createElement("div");
     this.cadre.className = "anim-cadre";
+    // fondu au noir entre deux plans du clip
+    if (clip) { this.noir = document.createElement("div"); this.noir.className = "anim-noir"; }
     const mots = titreEnchainement(this.seq.jetons, NOMS);
-    this.cadre.innerHTML = (combo ? `<p class="anim-titre" aria-hidden="true">${mots.map((x, i) => `<span${i === mots.length - 1 ? ' class="finale"' : ""}>${x}</span>`).join("<i>+</i>")}</p>` : "")
+    this.cadre.innerHTML = (combo ? `<p class="anim-titre" aria-hidden="true">${mots.map((x, i) => `<span${i === mots.length - 1 ? ' class="finale"' : ""}>${x}</span>`).join("<i>+</i>")}${clip ? "<i>=</i>💀" : ""}</p>` : "")
       + `<p class="anim-etiquette"> </p>`;
     this.dernierRang = combo ? this.seq.jetons.length - 1 : -2;
     this.etiquette = this.cadre.querySelector(".anim-etiquette");
@@ -383,6 +437,7 @@ export class Animation3D {
     this.toile = toile;
     hote.__anim = this; // pour les tests de bout en bout
     this.cadre.prepend(toile);
+    if (this.noir) this.cadre.append(this.noir);
     hote.append(this.cadre, this.legende);
     this.majTemps();
     this.placerSac();
@@ -426,6 +481,8 @@ export class Animation3D {
         this.scene.add(this.humain.racine);
         this.corps.visible = false;
         this.hote.classList.add("anim-humain");
+        this.lib = lib;
+        if (this.ring && lib) this.creerAdversaire(gltf);
         this.placerSac();
         this.dessiner(this.horloge);
       }).catch(() => { /* pas de fichier : on garde le corps modelé */ });
@@ -433,6 +490,13 @@ export class Animation3D {
   }
 
   taille() {
+    if (this.clip) {
+      const l = this.hote.clientWidth || innerWidth, h = this.hote.clientHeight || innerHeight;
+      this.rendu.setSize(l, h, false);
+      this.toile.style.width = `${l}px`; this.toile.style.height = `${h}px`;
+      this.camera.aspect = l / h; this.camera.updateProjectionMatrix();
+      return;
+    }
     // Dans la leçon et la fiche rapide du chrono, le boxeur ne prend pas plus de 40 % de la hauteur.
     const haut = this.hote.closest(".lecon, .fiche-rapide-boite") ? innerHeight * 0.4 / 1.05 : 340;
     const l = Math.max(180, Math.min(340, haut, this.hote.clientWidth || 300));
@@ -468,7 +532,7 @@ export class Animation3D {
       for (let d = -150; d <= 100; d += 25) {
         this.t = f + d;
         const mains = this.dessiner(this.horloge);
-        for (const k of ["gantAv", "gantAr"]) { const p = mains[k].poing; if (!best || p.x > best.x) best = { x: p.x, z: p.z }; }
+        for (const k of ["gantAv", "gantAr"]) { const p = mains[k].poing; if (!best || p.x > best.x) best = { x: p.x, y: p.y, z: p.z }; }
       }
       portees.push(best);
     }
@@ -480,21 +544,39 @@ export class Animation3D {
     const contact = mediane + 0.03;
     this.sac.pivot.position.set(Math.max(0.55, contact + SAC.rayon), SAC.pivot, Math.max(-0.3, Math.min(0.2, z)));
     this.cles = clesAppui(this.frappes, portees.map((p) => contact - p.x), this.duree);
+    // Balle-cible : là où chaque coup arrive (un peu devant le poing, à sa hauteur).
+    this.cibles = portees.map((p) => new Vector3(contact + 0.07, p.y, p.z));
+    // Adversaire : sa tête là où les coups arrivent.
+    if (this.adv) this.adv.x = contact + 0.1 - this.adv.teteDevant;
   }
 
   placerCamera(horloge = 0) {
     // Caméra qui « respire » : elle tourne et monte très lentement de quelques degrés, comme un caméraman.
-    const a = (VUES[this.vue].angle * Math.PI) / 180 + Math.sin(horloge * 0.00035) * 0.06;
-    // Avec le sac, le cadre s'élargit pour montrer le boxeur et le sac côte à côte.
-    const sacX = this.sac?.pivot.position.x;
+    const P = this.plan;
+    const a = ((P ? P.angle : VUES[this.vue].angle) * Math.PI) / 180 + Math.sin(horloge * 0.00035) * 0.06;
+    // Avec le sac (ou l'adversaire, la balle), le cadre s'élargit pour montrer les deux côte à côte.
+    const sacX = this.sac && (!P || P.decor !== "vide") ? this.sac.pivot.position.x : null;
     const vise = new Vector3(sacX ? (0.2 + sacX) / 2 : 0.24, 0.96 + Math.sin(horloge * 0.00023) * 0.015, 0);
-    const d = sacX ? 4.25 : 3.7;
-    this.camera.position.set(vise.x + Math.sin(a) * d, 1.28 + Math.sin(horloge * 0.00027) * 0.04, vise.z + Math.cos(a) * d);
+    const d = P ? distancePlan(P, this.camera.aspect) : sacX ? 4.25 : 3.7;
+    const y = P ? P.hauteur : 1.28;
+    this.camera.position.set(vise.x + Math.sin(a) * d, y + Math.sin(horloge * 0.00027) * 0.04, vise.z + Math.cos(a) * d);
     this.camera.lookAt(vise);
   }
 
   /** Construit le corps pour l'instant courant. `horloge` sert au rebond et à la traînée. */
   dessiner(horloge = 0) {
+    // Mode clip : un plan par passage de l'enchaînement, avec une coupe au noir.
+    if (this.plans && !this.mesure) {
+      const { boucle, plan } = planA(this.plans, this.t, this.duree);
+      if (boucle !== this.boucle) {
+        if (this.boucle != null && this.noir) { this.noir.classList.remove("coupe"); void this.noir.offsetWidth; this.noir.classList.add("coupe"); }
+        this.boucle = boucle; this.plan = PLANS[plan];
+        if (this.ring) this.ring.visible = this.plan.decor === "ring";
+        this.sol.visible = this.plan.decor !== "ring";
+        if (this.balle) { this.balle.vole = false; this.balle.mesh.visible = false; }
+        if (this.sac) { this.sac.physique = new Sac(); }
+      }
+    }
     this.placerCamera(horloge);
     let { pose, jeton, rang, impact } = poseA(this.seq, this.t);
     const film = this.filme && this.humain ? instant(this.filme.lib, this.filme.prog, this.t / 1000) : null;
@@ -539,17 +621,7 @@ export class Animation3D {
       m.material.opacity = Math.max(0.25, 1 - Math.max(0, Math.min(c.y, o.y) - 0.06) * 6);
     });
     // Gants : manchette au poignet, poing dans l'axe de l'avant-bras.
-    for (const k of ["gantAv", "gantAr"]) {
-      const { poing, coude } = mains[k];
-      const g = this.gants[k];
-      const dir = new Vector3().subVectors(poing, coude).normalize();
-      g.position.copy(poing).addScaledVector(dir, -0.03);
-      // pouce vers le haut : l'axe x local suit le haut du monde
-      const xAxe = new Vector3().crossVectors(dir, new Vector3(0, 0, -1)).normalize();
-      if (xAxe.lengthSq() < 1e-6) xAxe.set(1, 0, 0);
-      const zAxe = new Vector3().crossVectors(xAxe, dir).normalize();
-      g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(xAxe, dir, zAxe));
-    }
+    for (const k of ["gantAv", "gantAr"]) placerGant(this.gants[k], mains[k].poing, mains[k].coude);
     // Éclat quand le coup arrive au bout.
     const gant = GANT_DU_COUP[jeton];
     if (impact && gant) {
@@ -561,11 +633,19 @@ export class Animation3D {
       this.eclat.material.opacity = 0.75 * (1 - u) * (1 - u);
     } else this.eclat.visible = false;
     const frappeur = mains.gantAv.poing.x > mains.gantAr.poing.x ? mains.gantAv : mains.gantAr;
-    this.animerSac(horloge, impact, jeton, rang, frappeur);
+    // Un coup vient de toucher (une seule fois par coup) ?
+    let touche = false;
+    if (impact && COUPS.has(jeton) && this.dernierCoup !== rang) { this.dernierCoup = rang; touche = true; }
+    if (!impact) this.dernierCoup = null;
+    const dt = Math.max(0, Math.min(0.25, (horloge - (this.horlogePrec ?? horloge)) / 1000));
+    this.horlogePrec = horloge;
+    this.animerSac(horloge, dt, touche, jeton, frappeur);
+    this.animerAdversaire(horloge, dt, touche, jeton);
+    this.animerBalle(dt, touche, frappeur, tt0);
     // Petit zoom pendant le ralenti (l'image se resserre sur l'impact), puis retour.
     const tt = ((this.t % this.duree) + this.duree) % this.duree;
     const lent = this.frappes.length ? 1 - (vitesseRalenti(this.frappes, tt, this.duree) - 0.28) / 0.72 : 0;
-    const fov = 30 - lent * 2.6;
+    const fov = (this.plan?.champ ?? 30) * (1 - lent * 0.087);
     if (Math.abs(this.camera.fov - fov) > 1e-3) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     this.rendu.render(this.scene, this.camera);
     const texte = jeton ? NOMS[jeton] ?? jeton : " ";
@@ -582,26 +662,97 @@ export class Animation3D {
   }
 
   /** Le sac encaisse : poussé dans la direction du coup, il se balance puis revient ; le cuir frémit. */
-  animerSac(horloge, impact, jeton, rang, main) {
+  animerSac(horloge, dt, touche, jeton, main) {
     const S = this.sac;
     if (!S) return;
-    S.pivot.visible = this.vue !== "face"; // de face, le sac cacherait le boxeur
-    const dt = Math.max(0, Math.min(0.25, (horloge - (S.horloge ?? horloge)) / 1000));
-    S.horloge = horloge;
-    if (impact && COUPS.has(jeton) && main && S.dernier !== rang) {
-      S.dernier = rang;
+    // de face, le sac cacherait le boxeur ; dans le clip, il n'est là que dans les plans « sac »
+    S.pivot.visible = this.plan ? this.plan.decor === "sac" : this.vue !== "face";
+    if (touche && S.pivot.visible) {
       const c = S.pivot.position;
       const dx = c.x - main.poing.x, dz = c.z - main.poing.z;
       // les coups arrière (direct, crochet, uppercut arrière) poussent plus fort
       S.physique.frapper(dx, dz, GANT_DU_COUP[jeton] === "gantAr" ? 0.3 : 0.2);
       S.frisson = 1;
     }
-    if (!impact) S.dernier = null;
     S.physique.avancer(dt);
     S.frisson = Math.max(0, S.frisson - dt * 4);
     S.pivot.rotation.set(-S.physique.az, 0, S.physique.ax);
     const f = Math.sin(horloge * 0.06) * 0.035 * S.frisson;
     S.mesh.scale.set(1 - f, 1, 1 + f);
+  }
+
+  /** Adversaire du ring (mode clip) : même corps, short et gants bleus, casque bleu, en garde face au boxeur. */
+  creerAdversaire(gltf) {
+    const h = new Humain(gltf, { teinte: 218 });
+    h.racine.rotation.y = Math.PI; // il regarde le boxeur (vers −x)
+    const bleu = new MeshPhysicalMaterial({ color: 0x1f4fd6, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.2 });
+    const m = { ...this.mat, gant: bleu, poignetAv: this.mat.chaussure, poignetAr: this.mat.chaussure };
+    const gants = { gantAv: fabriquerGant(m, true), gantAr: fabriquerGant(m, false) };
+    const casque = fabriquerCasque(new MeshPhysicalMaterial({ color: 0x1f4fd6, roughness: 0.35, clearcoat: 0.6 }), h.hautTete * 0.62);
+    const groupe = new Group();
+    groupe.add(h.racine, gants.gantAv, gants.gantAr, casque);
+    groupe.visible = false;
+    this.scene.add(groupe);
+    this.adv = { h, gants, casque, groupe, recul: 0, x: 1.3, teteDevant: 0 };
+    // Où est sa tête par rapport à lui, en garde (pour la placer là où les coups arrivent).
+    this.poserAdversaire(0);
+    this.adv.teteDevant = posMonde(h.os.Head).x - h.racine.position.x;
+  }
+
+  poserAdversaire(horloge) {
+    const A = this.adv, { h } = A;
+    const clip = this.lib.clips[ATTENTE];
+    h.poserFilme(echantillon(this.lib, ATTENTE, ((horloge / 1000) % clip.duree + clip.duree) % clip.duree), this.lib.os);
+    // Il encaisse : recule, buste et tête partent en arrière, puis revient en garde.
+    h.racine.position.x = A.x + 0.14 * A.recul;
+    h.tournerOs("Spine", new Vector3(0, 0, 1), -0.45 * A.recul);
+    h.tournerOs("Neck", new Vector3(0, 0, 1), -0.4 * A.recul);
+    h.racine.updateMatrixWorld(true);
+    // Gants sur ses mains, casque sur sa tête.
+    for (const c of ["Av", "Ar"]) {
+      const main = posMonde(h.main(c)), coude = posMonde(h.main(c).parent);
+      const dir = new Vector3().subVectors(main, coude).normalize();
+      placerGant(A.gants[`gant${c}`], main.addScaledVector(dir, 0.075), coude);
+    }
+    const q = h.os.Head.getWorldQuaternion(new Quaternion()).multiply(h.teteRepos.clone().invert());
+    A.casque.quaternion.copy(q);
+    A.casque.position.copy(posMonde(h.os.Head)).add(new Vector3(0, h.hautTete * 0.42, 0).applyQuaternion(q));
+  }
+
+  animerAdversaire(horloge, dt, touche, jeton) {
+    const A = this.adv;
+    if (!A) return;
+    A.groupe.visible = this.plan?.decor === "ring";
+    if (!A.groupe.visible) return;
+    if (touche) A.recul = Math.min(1.3, A.recul + (GANT_DU_COUP[jeton] === "gantAr" ? 1 : 0.6));
+    A.recul *= Math.exp(-dt * 3.2);
+    this.poserAdversaire(horloge);
+  }
+
+  /** Balle-cible (mode clip) : attend le coup là où il arrive, puis s'envole et retombe. */
+  animerBalle(dt, touche, main, tt) {
+    const B = this.balle;
+    if (!B || !this.cibles?.length) return;
+    if (this.plan?.decor !== "balle") { B.mesh.visible = false; return; }
+    const m = B.mesh;
+    if (touche) {
+      const d = new Vector3().subVectors(m.position, main.coude).setY(0).normalize();
+      B.v.set(d.x * 3.4, 1.4, d.z * 3.4); B.vole = true;
+    }
+    const i = cibleEnAttente(this.frappes, tt, this.duree);
+    if (B.vole) {
+      B.v.y -= 9.8 * dt;
+      m.position.addScaledVector(B.v, dt);
+      if (m.position.y < 0.075) { m.position.y = 0.075; B.v.y = Math.abs(B.v.y) * 0.45; B.v.x *= 0.7; B.v.z *= 0.7; }
+      // la balle revient pour le coup suivant quand il approche
+      if (i != null && !touche && tt > 0 && Math.abs(((this.frappes[i] - tt + this.duree) % this.duree)) < 450) B.vole = false;
+    }
+    if (!B.vole) {
+      if (i == null) { m.visible = false; return; }
+      m.position.copy(this.cibles[i]);
+      m.position.y += Math.sin(tt * 0.006) * 0.01; // elle flotte
+    }
+    m.visible = true;
   }
 
   /** Corps modelé ici (en attendant le corps humain, ou s'il ne peut pas être chargé). */

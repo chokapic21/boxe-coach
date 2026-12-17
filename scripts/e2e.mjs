@@ -230,6 +230,16 @@ verifier((await page.locator('[data-action="anim-pause"]').innerText()) === "Pau
 await page.click('[data-action="anim-pause"]');
 await page.locator("#anim-tech").scrollIntoViewIfNeeded();
 await shot("10-fiche-jab");
+// 5.21 : studio noir avec sac de frappe ; 5.22 : mode clip plein écran (sac, ring, balle).
+verifier(await page.evaluate(() => !!document.getElementById("anim-tech").__anim.sac), "fiche du jab : le sac de frappe est là");
+await page.click('[data-action="anim-clip"]');
+await page.waitForSelector(".clip-plein canvas.anim-toile");
+await page.waitForFunction(() => document.querySelector(".clip-plein .anim").__anim?.humain, null, { timeout: 20000 });
+verifier(await page.evaluate(() => { const a = document.querySelector(".clip-plein .anim").__anim; return a.clip && a.plans.join(",") === "sac,ring,balle,sacDos" && !!a.adv; }), "clip : quatre plans, avec l'adversaire du ring");
+verifier(await page.evaluate(() => { const c = document.querySelector(".clip-plein canvas"); return Math.abs(c.getBoundingClientRect().height - innerHeight) < 2; }), "clip : l'animation prend tout l'écran");
+await shot("10c-clip-plein-ecran");
+await page.click(".clip-fermer");
+verifier(await page.locator(".clip-plein").count() === 0, "clip : se ferme et rend la fiche");
 await page.click('[data-action="anim-angle"]');
 verifier((await page.locator('[data-action="anim-angle"]').innerText()) === "Vue profil", "changer l'angle de vue : profil");
 await shot("10b-fiche-jab-profil");

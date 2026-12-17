@@ -418,6 +418,62 @@
       }
     },
     {
+      "id": "overhand",
+      "nom": "L'overhand (main arrière par-dessus)",
+      "categorie": "coups",
+      "niveau": 2,
+      "numero": null,
+      "sequence": null,
+      "prerequis": [
+        "direct"
+      ],
+      "resume": "Coup de la main arrière qui passe en arc par-dessus la garde adverse et retombe sur la tête, le buste plongé vers l'avant. Très puissant, surtout en réponse au jab de l'adversaire.",
+      "execution": [
+        "Depuis la garde, fléchis un peu les jambes et plonge le buste vers l'avant et vers ton côté avant ({av_f}) : ta tête sort de la ligne.",
+        "La main arrière ({ar_f}) part en montant : le coude se lève, le poing passe au-dessus du niveau de ton épaule.",
+        "Le poing redescend sur la cible en arc, paume vers le sol, comme si tu passais par-dessus une épaule.",
+        "Le pied arrière pivote et la hanche arrière tourne, comme pour le direct.",
+        "La main avant ({av_f}) reste collée au visage pendant tout le coup.",
+        "Remonte le buste et reviens en garde tout de suite."
+      ],
+      "points_cles": [
+        "Le buste plonge en même temps que le poing part",
+        "Le poing arrive du haut, coude au-dessus du poing",
+        "Main avant au visage",
+        "Retour en garde immédiat"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Armer le bras en arrière avant de frapper.",
+          "correction": "Le poing part directement de la garde ; c'est le coude qui monte, pas le bras qui recule."
+        },
+        {
+          "erreur": "Plonger tellement qu'on perd l'équilibre.",
+          "correction": "La tête ne dépasse pas le genou avant ; les jambes fléchissent, le dos reste gainé."
+        },
+        {
+          "erreur": "Baisser la main avant pendant le coup.",
+          "correction": "La main avant reste à la pommette : c'est elle qui te protège si l'adversaire contre."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Overhand au ralenti",
+          "consigne": "3 × 1 minute à vide, très lentement, en regardant le trajet du poing dans un miroir."
+        },
+        {
+          "nom": "Jab + overhand au sac",
+          "consigne": "3 rounds de 2 minutes au club : jab, puis overhand, retour en garde, 15 secondes de repos entre les séries."
+        }
+      ],
+      "securite": "Coup puissant qui sollicite l'épaule : échauffe-la avant, et au sac porte toujours bandes et gants.",
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
       "id": "crochet-avant",
       "nom": "Le crochet du bras avant (3)",
       "categorie": "coups",
@@ -1346,6 +1402,54 @@
         {
           "nom": "Shadow 1-2-pivot",
           "consigne": "3 × 1 minute."
+        }
+      ],
+      "securite": null,
+      "medias": {
+        "video": null,
+        "animation": null,
+        "image": null
+      }
+    },
+    {
+      "id": "combo-1-overhand",
+      "nom": "Jab + overhand",
+      "categorie": "combinaisons",
+      "niveau": 2,
+      "numero": null,
+      "sequence": [
+        "1",
+        "overhand"
+      ],
+      "prerequis": [
+        "jab",
+        "overhand"
+      ],
+      "resume": "Le jab fait lever la garde de l'adversaire ou attire sa contre ; l'overhand passe par-dessus et retombe sur la tête.",
+      "execution": [
+        "Jab sec, à hauteur de tête.",
+        "Pendant que le jab revient, plonge le buste et lance l'overhand de la main arrière.",
+        "Remonte et reviens en garde, mains hautes."
+      ],
+      "points_cles": [
+        "Le jab revient pendant que l'overhand part",
+        "Plonger le buste sur l'overhand",
+        "Les deux mains reviennent au visage"
+      ],
+      "erreurs_frequentes": [
+        {
+          "erreur": "Faire une pause entre les deux coups.",
+          "correction": "Les deux coups s'enchaînent sans arrêt, « ta-boum »."
+        },
+        {
+          "erreur": "Lancer l'overhand de trop loin.",
+          "correction": "Le jab te donne la distance : l'overhand part de là, sans avancer en plus."
+        }
+      ],
+      "exercices": [
+        {
+          "nom": "Shadow jab + overhand",
+          "consigne": "3 × 1 minute, lentement d'abord, puis à vitesse normale."
         }
       ],
       "securite": null,

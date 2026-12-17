@@ -221,6 +221,18 @@ short, pieds nus) sans textures (1,2 Mo). `ui/humain.js` en fait un mannequin gr
 cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
 avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
 `python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.
+## Version 5.22 (17 déc.) : « exactement comme la vidéo » (overhand, mode clip plein écran)
+- **Overhand** : nouveau coup (jeton `overhand`), fiche « L'overhand » et combinaison « Jab + overhand » dans la bibliothèque
+  (`src/data/techniques.json`), annoncé par le coach vocal. Mouvement filmé fabriqué depuis le direct Mixamo par
+  `node scripts/overhand.mjs` (coude qui monte, poing qui passe par-dessus, buste qui plonge, geste 1,3 fois plus lent) ;
+  poses calculées en secours (`overhandArme`, `overhand` dans `domain/animation.js`).
+- **Mode clip** : « ▶ Voir comme une vidéo » sous l'animation d'une fiche ouvre l'enchaînement en plein écran vertical.
+  Un plan par passage (`PLANS`, `plansDuClip`, `planA`, `distancePlan` dans `domain/mise-en-scene.js`) :
+  sac de frappe → ring (cordes, plancher clair, adversaire au short et gants bleus avec casque, qui encaisse et recule)
+  → balle-cible rouge qui s'envole et retombe (`cibleEnAttente`) → sac vu de dos ; coupe au noir entre deux plans.
+  Titre « JAB + OVERHAND = 💀 », nom du coup en grand. Sans coup dans la fiche : trois angles sans décor.
+- `ui/humain.js` : option `teinte` (short recoloré pour l'adversaire), `tournerOs`, `hautTete`.
+
 ## Version 5.21 (17 déc.) : animations mises en scène comme la vidéo de démonstration
 Demande de l'utilisateur : reprendre le rendu d'une vidéo de démonstration (mannequin 3D gris, short et gants rouges,
 sac de frappe rouge sur fond noir, ralenti à l'impact, nom du coup en grand).

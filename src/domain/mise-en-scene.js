@@ -3,7 +3,7 @@
 // Module pur (pas de three.js, pas de DOM) : testé dans tests/mise-en-scene.test.mjs.
 
 /** Jetons qui sont des coups (ceux-là frappent le sac). */
-export const COUPS = new Set(["1", "2", "3", "4", "5", "6", "1c", "2c"]);
+export const COUPS = new Set(["1", "2", "3", "4", "5", "6", "1c", "2c", "overhand"]);
 
 /** Le sac n'apparaît que si la fiche contient au moins un coup (pas pour une esquive seule ou un pas). */
 export const avecSac = (jetons) => jetons.some((j) => COUPS.has(j));
@@ -115,4 +115,46 @@ export function appui(cles, tt) {
     }
   }
   return cles[cles.length - 1].d;
+}
+
+/**
+ * Plans du mode clip (plein écran, comme la vidéo) : décor et caméra. Un plan par passage de l'enchaînement.
+ * angle : degrés autour du boxeur (0 = de profil côté droit, 90 = de face, négatif = de dos) ;
+ * distance (m), hauteur de la caméra (m), champ (degrés, vertical), largeur (m) à faire tenir dans l'image.
+ */
+export const PLANS = {
+  sac: { decor: "sac", angle: 36, distance: 4.6, hauteur: 1.3, champ: 34, largeur: 2.1 },
+  ring: { decor: "ring", angle: 14, distance: 4.6, hauteur: 1.55, champ: 34, largeur: 2.5 },
+  balle: { decor: "balle", angle: 62, distance: 4.0, hauteur: 1.25, champ: 34, largeur: 1.9 },
+  sacDos: { decor: "sac", angle: -36, distance: 3.4, hauteur: 1.4, champ: 34, largeur: 1.7 },
+  face: { decor: "vide", angle: 70, distance: 4.0, hauteur: 1.3, champ: 34, largeur: 1.6 },
+  profil: { decor: "vide", angle: 8, distance: 4.0, hauteur: 1.3, champ: 34, largeur: 1.6 },
+  troisQuarts: { decor: "vide", angle: 38, distance: 4.0, hauteur: 1.3, champ: 34, largeur: 1.6 },
+};
+
+/** Suite des plans d'un clip : avec des coups, sac → ring → balle → sac de dos ; sans coup, trois angles. */
+export function plansDuClip(jetons) {
+  return avecSac(jetons) ? ["sac", "ring", "balle", "sacDos"] : ["troisQuarts", "face", "profil"];
+}
+
+/** Plan à jouer pour un instant t (ms depuis le début) : un plan par boucle, et on recommence. */
+export function planA(plans, t, duree) {
+  const boucle = Math.max(0, Math.floor(t / duree));
+  return { boucle, plan: plans[boucle % plans.length] };
+}
+
+/** Balle-cible : où elle attend le prochain coup (index de la frappe), ou null si elle vole. */
+export function cibleEnAttente(frappes, tt, duree, avance = 650) {
+  for (let i = 0; i < frappes.length; i++) {
+    let d = frappes[i] - tt;
+    if (d < 0) d += duree; // la frappe de la boucle suivante
+    if (d <= avance && !(d > duree - 60)) return i;
+  }
+  return null;
+}
+
+/** Distance de caméra pour que `largeur` tienne dans un écran de rapport `aspect` (largeur / hauteur). */
+export function distancePlan(plan, aspect) {
+  const demi = Math.tan((plan.champ * Math.PI) / 360) * aspect;
+  return Math.max(plan.distance, plan.largeur / 2 / demi);
 }

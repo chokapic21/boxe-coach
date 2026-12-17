@@ -18,6 +18,8 @@ export const MOUVEMENTS_FILMES = {
   "4": { clip: "hook-punch-with-the-rear-hand", debut: 0, fin: null, frappe: 0.42 },
   "5": { clip: "boxing-lead-hand-uppercut", debut: 0.2, fin: null, frappe: 0.9 },
   "6": { clip: "boxing-back-hand-uppercut", debut: 0, fin: null, frappe: 0.7 },
+  // fabriqué depuis le direct filmé par scripts/overhand.mjs (impact à 0,4 s × 1,3)
+  overhand: { clip: "overhand", debut: 0, fin: null, frappe: 0.52 },
   "1c": { clip: "short-body-jab", debut: 0, fin: null, frappe: 0.5 },
   "2c": { clip: "boxing-body-jab-cross-short", debut: 0.38, fin: null, frappe: 0.7 },
   blocage: { clip: "high-center-block", debut: 0, fin: 0.22, allerRetour: true, tenir: 0.5 },

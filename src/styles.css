@@ -534,3 +534,17 @@ details.replie>summary::-webkit-details-marker{display:none}
 .capacites .globale{font-family:var(--titre);font-size:20px;color:var(--ink)}.capacites .hausse{color:var(--vert);font-size:13px}
 .legende-radar{display:flex;gap:16px;font-size:12px;color:var(--doux);margin:0 0 6px}.legende-radar i{display:inline-block;width:16px;border-top:2px solid #e3b445;vertical-align:middle;margin-right:6px}.legende-radar i.d{border-top:2px dashed var(--doux)}
 .sources-capacites{margin:6px 0 0;font-size:13px}.sources-capacites dt{font-family:var(--titre);text-transform:uppercase;letter-spacing:.05em;color:var(--rouge);margin-top:9px}.sources-capacites dd{margin:2px 0 0;color:#cfc6b4}
+/* 5.22 : mode clip plein écran, comme la vidéo de démonstration */
+.anim-noir{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.anim-noir.coupe{animation:coupe .38s ease-out}
+@keyframes coupe{0%{opacity:1}100%{opacity:0}}
+.clip-plein{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
+.clip-plein .anim{flex:1;min-height:0;position:relative}
+.clip-plein .anim-cadre{position:absolute;inset:0}
+.clip-plein .anim-3d .anim-toile{border-radius:0;background:radial-gradient(ellipse 70% 45% at 50% 32%,rgba(255,255,255,.06),transparent 70%),#000}
+.clip-plein .anim-legende{display:none}
+.clip-plein .anim-titre{top:calc(env(safe-area-inset-top,0px) + 54px);font-size:26px}
+.clip-plein .anim-cadre .anim-etiquette{top:calc(env(safe-area-inset-top,0px) + 104px);font-size:40px}
+.clip-plein .anim-cadre .anim-etiquette.long{font-size:32px}
+.clip-fermer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:2;width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:44px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.anim-noir.coupe{animation:none}}

@@ -103,6 +103,7 @@ function blocAnimation(ctx, id) {
       <button class="btn secondaire" data-action="anim-ralenti" aria-pressed="false">Ralenti</button>
       <button class="btn secondaire" data-action="anim-angle" aria-label="Changer l'angle de vue">Vue 3/4</button>
     </div>
+    <button class="btn secondaire large" data-action="anim-clip" data-t="${id}">▶ Voir comme une vidéo</button>
     <p class="discret petit">${legendeAnimation(ctx.store.profil.garde)}</p>
   </section>`;
 }
@@ -158,7 +159,7 @@ export const ficheTechnique = {
     }
     if (anim && v) v.textContent = `Vue ${anim.nomVue}`;
   },
-  demonter() { anim?.detruire(); anim = null; },
+  demonter() { fermerClip(); anim?.detruire(); anim = null; },
   actions: {
     retour(el, e, ctx) { history.length > 1 ? history.back() : ctx.aller("techniques"); },
     maitrise(el, e, ctx) {
@@ -168,6 +169,7 @@ export const ficheTechnique = {
       ctx.rafraichir();
     },
     "anim-pause"() { anim?.basculer(); },
+    "anim-clip"(el, e, ctx) { ouvrirClip(el.dataset.t, ctx); },
     "anim-angle"(el) { if (anim) el.textContent = `Vue ${anim.angleSuivant()}`; },
     "anim-ralenti"(el) {
       if (!anim) return;
@@ -176,6 +178,36 @@ export const ficheTechnique = {
     },
   },
 };
+
+/**
+ * Mode clip (5.22) : l'enchaînement en plein écran vertical, comme une vidéo — plans qui changent
+ * (sac, ring avec un adversaire, balle-cible, sac de dos), ralenti à l'impact, nom du coup en grand.
+ */
+let clip = null;
+function ouvrirClip(id, ctx) {
+  const jetons = JETONS_TECHNIQUE[id];
+  if (!jetons || clip) return;
+  anim?.enMarche && anim.basculer();
+  const fond = document.createElement("div");
+  fond.className = "clip-plein";
+  fond.setAttribute("role", "dialog");
+  fond.setAttribute("aria-label", "Animation en plein écran");
+  fond.innerHTML = `<button class="clip-fermer" aria-label="Fermer">✕</button><div class="anim"></div>`;
+  document.body.append(fond);
+  const a = new AnimationTechnique(fond.querySelector(".anim"), { jetons, fausseGarde: ctx.store.profil.garde === "fausse-garde", clip: true });
+  const echap = (e) => { if (e.key === "Escape") fermerClip(); };
+  fond.querySelector(".clip-fermer").addEventListener("click", fermerClip);
+  addEventListener("keydown", echap);
+  clip = { fond, a, echap };
+}
+function fermerClip() {
+  if (!clip) return;
+  clip.a.detruire?.();
+  removeEventListener("keydown", clip.echap);
+  clip.fond.remove();
+  clip = null;
+  if (anim && !anim.enMarche) anim.basculer();
+}
 
 /** Consigne de sécurité adaptée au matériel : sans sac à la maison, celle du sac concerne le club. */
 function securite(t, ctx) {

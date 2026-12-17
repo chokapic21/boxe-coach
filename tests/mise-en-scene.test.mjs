@@ -68,3 +68,60 @@ test("pas d'appui : deux coups collés gardent des temps croissants et un passag
   let avant = appui(cles, 0);
   for (let t = 5; t <= 1500; t += 5) { const v = appui(cles, t); assert.ok(Math.abs(v - avant) < 0.02, `saut à ${t} ms`); avant = v; }
 });
+
+import { PLANS, plansDuClip, planA, cibleEnAttente } from "../src/domain/mise-en-scene.js";
+
+test("clip : avec des coups, sac puis ring puis balle puis sac de dos ; sans coup, trois angles sans décor", () => {
+  assert.deepEqual(plansDuClip(["1", "overhand"]), ["sac", "ring", "balle", "sacDos"]);
+  const sans = plansDuClip(["esquive"]);
+  assert.equal(sans.length, 3);
+  for (const p of sans) assert.equal(PLANS[p].decor, "vide");
+  for (const p of Object.values(PLANS)) assert.ok(p.distance > 2 && p.champ > 20);
+});
+
+test("clip : un plan par passage de l'enchaînement, puis on recommence", () => {
+  const plans = ["a", "b", "c"];
+  assert.equal(planA(plans, 0, 1000).plan, "a");
+  assert.equal(planA(plans, 1500, 1000).plan, "b");
+  assert.equal(planA(plans, 3200, 1000).plan, "a");
+  assert.equal(planA(plans, 3200, 1000).boucle, 3);
+});
+
+test("balle-cible : elle attend le coup qui arrive, pas celui qui vient de partir", () => {
+  const f = [500, 1500];
+  assert.equal(cibleEnAttente(f, 100, 3000), 0);
+  assert.equal(cibleEnAttente(f, 600, 3000), null, "juste après le jab, elle vole");
+  assert.equal(cibleEnAttente(f, 1000, 3000), 1);
+  assert.equal(cibleEnAttente(f, 2900, 3000), 0, "en fin de boucle, elle attend le premier coup suivant");
+});
+
+import { distancePlan } from "../src/domain/mise-en-scene.js";
+test("clip : sur un écran de téléphone en hauteur, la caméra recule pour que tout tienne", () => {
+  const p = PLANS.sac;
+  assert.equal(distancePlan(p, 3), p.distance, "écran large : la distance du plan suffit");
+  const d = distancePlan(p, 0.5);
+  assert.ok(d > p.distance);
+  assert.ok(Math.abs(Math.tan((p.champ * Math.PI) / 360) * 0.5 * d * 2 - p.largeur) < 1e-9);
+});
+
+import { readFileSync } from "node:fs";
+import { sequence, animable, JETONS_TECHNIQUE } from "../src/domain/animation.js";
+import { MOUVEMENTS_FILMES, decoder, programme } from "../src/domain/mouvements.js";
+import { appelsDeTechnique, enMots, fichesDeAppel } from "../src/domain/annonces.js";
+
+test("overhand : animé (poses calculées et mouvement filmé), fiche et combinaison jab + overhand", () => {
+  assert.ok(animable("overhand"));
+  assert.deepEqual(JETONS_TECHNIQUE["combo-1-overhand"], ["1", "overhand"]);
+  assert.ok(sequence(["1", "overhand"]).cles.some((c) => c.jeton === "overhand" && c.frappe));
+  const lib = decoder(JSON.parse(readFileSync(new URL("../src/assets/mouvements.json", import.meta.url))));
+  const m = MOUVEMENTS_FILMES.overhand;
+  assert.ok(lib.clips[m.clip], "clip overhand présent (scripts/overhand.mjs)");
+  assert.ok(m.frappe > 0 && m.frappe < lib.clips[m.clip].duree);
+  assert.deepEqual(programme(lib, ["1", "overhand"]).jetons, ["1", "overhand"]);
+});
+
+test("overhand : le coach vocal sait l'annoncer et la fiche s'ouvre depuis l'appel", () => {
+  assert.deepEqual(appelsDeTechnique({ id: "overhand" }), [["overhand"]]);
+  assert.equal(enMots(["1", "overhand"]), "jab, overhand");
+  assert.deepEqual(fichesDeAppel({ jetons: ["overhand"] }), ["overhand"]);
+});

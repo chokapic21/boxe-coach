@@ -2,7 +2,7 @@
 // que l'on fait bouger avec les articulations calculées par domain/animation.js.
 // Les os du modèle sont orientés un par un : bassin, colonne qui se tord, tête qui regarde l'adversaire,
 // bras et jambes par cinématique inverse à deux segments (longueurs du modèle), pieds selon la pointe.
-import { Vector3, Quaternion, Group, Box3, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, BufferAttribute } from "three";
+import { Vector3, Quaternion, Group, Box3, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, BufferAttribute, CanvasTexture, SRGBColorSpace } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils.js";
 
@@ -142,9 +142,33 @@ function ombrerCreux(modele) {
   modele.traverse((o) => { if (o.isMesh && o.geometry.attributes.position === pos) o.geometry.setAttribute("color", attr); });
 }
 
+/**
+ * Copie de la texture du corps où le short (les zones colorées) prend une autre teinte (0-360°) :
+ * sert à l'adversaire en bleu (5.22). Le gris du corps ne change pas.
+ */
+function texteRecoloree(map, teinte) {
+  const img = map.image, c = document.createElement("canvas");
+  c.width = img.width; c.height = img.height;
+  const x = c.getContext("2d");
+  x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, max = Math.max(r, g, b), min = Math.min(r, g, b);
+    if (max === 0 || (max - min) / max < 0.25) continue;
+    // même luminosité et saturation, autre teinte
+    const v = max, s = (max - min) / max, h = teinte / 60, k = (n) => (n + h) % 6;
+    const f = (n) => v - v * s * Math.max(0, Math.min(k(n), 4 - k(n), 1));
+    p[i] = f(5) * 255; p[i + 1] = f(3) * 255; p[i + 2] = f(1) * 255;
+  }
+  x.putImageData(d, 0, 0);
+  const t = new CanvasTexture(c);
+  t.flipY = map.flipY; t.colorSpace = SRGBColorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT;
+  return t;
+}
+
 export class Humain {
-  /** @param gltf résultat de chargerHumain */
-  constructor(gltf) {
+  /** @param gltf résultat de chargerHumain @param o.teinte teinte du short (degrés), pour un deuxième boxeur */
+  constructor(gltf, { teinte = null } = {}) {
     this.racine = new Group();
     const modele = clonerSquelette(gltf.scene);
     // Le modèle regarde vers +z : on le tourne vers l'adversaire (+x). Son côté gauche passe vers −z = côté avant.
@@ -169,7 +193,7 @@ export class Humain {
     // Corps avec ses propres textures (Quaternius : relief des muscles dans la carte de normales) ou corps lisse (MakeHuman).
     let texture = null;
     modele.traverse((o) => { if (o.isMesh && o.material.name === "Skin" && o.material.map) texture = o.material; });
-    if (texture) M.peau = new MeshPhysicalMaterial({ map: texture.map, normalMap: texture.normalMap, roughness: 0.62, metalness: 0, sheen: 0.15, sheenRoughness: 0.6, sheenColor: 0xffffff, clearcoat: 0.06, clearcoatRoughness: 0.5 });
+    if (texture) M.peau = new MeshPhysicalMaterial({ map: teinte == null ? texture.map : texteRecoloree(texture.map, teinte), normalMap: texture.normalMap, roughness: 0.62, metalness: 0, sheen: 0.15, sheenRoughness: 0.6, sheenColor: 0xffffff, clearcoat: 0.06, clearcoatRoughness: 0.5 });
     lisserTete(modele);
     if (!texture) ombrerCreux(modele);
     modele.traverse((o) => {
@@ -201,6 +225,8 @@ export class Humain {
     this.chevilleRepos = posMonde(os.LeftFoot).y - this.basPied;
     // Orientation de la tête au repos (regarde l'adversaire).
     this.teteRepos = os.Head.getWorldQuaternion(new Quaternion());
+    // Hauteur du crâne au-dessus de l'os de la tête (pour poser un casque).
+    this.hautTete = new Box3().setFromObject(modele).max.y - posMonde(os.Head).y;
   }
 
   /**
@@ -215,6 +241,13 @@ export class Humain {
     os.Hips.position.set(pose.h[0], pose.h[1], pose.h[2]).applyMatrix4(this.parentBassin.m);
     for (const g of ["Left", "Right"]) os[`${g}Hand`].scale.setScalar(0.45);
     this.racine.updateMatrixWorld(true);
+  }
+
+  /** Tourne un os dans le repère du monde (réaction à un coup, par exemple) ; ses enfants suivent. */
+  tournerOs(nom, axe, angle) {
+    if (!angle) return;
+    this.racine.updateMatrixWorld(true);
+    tournerMonde(this.os[nom], new Quaternion().setFromAxisAngle(axe, angle));
   }
 
   /** Main du modèle (pour y attacher un gant). */

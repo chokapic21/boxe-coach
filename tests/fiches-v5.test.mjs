@@ -11,7 +11,7 @@ const ids = new Set(toutes.map((t) => t.id));
 
 test("fiches V5 : ids uniques, aucune ne remplace une fiche existante", () => {
   assert.equal(ids.size, toutes.length);
-  assert.equal(tech.techniques.length, 25, "les 25 fiches d'origine sont intactes");
+  assert.equal(tech.techniques.length, 27, "les 25 fiches d'origine + overhand et jab + overhand (5.22)");
 });
 
 test("fiches V5 : complètes (étapes, points clés, erreurs avec correction, exercices, niveaux, sources)", () => {
@@ -31,7 +31,7 @@ test("fiches V5 : complètes (étapes, points clés, erreurs avec correction, ex
 test("avec les fiches V5, les 8 catégories ont au moins une fiche", () => {
   const n = compterParCategorie(toutes);
   for (const c of CATEGORIES) assert.ok(n[c.id] > 0, c.nom);
-  assert.equal(Object.values(n).reduce((a, b) => a + b), 32);
+  assert.equal(Object.values(n).reduce((a, b) => a + b), 34);
 });
 
 test("fiches V5 : textes adaptés à la garde sans marqueur oublié, et trouvables", () => {
