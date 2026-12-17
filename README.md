@@ -221,6 +221,19 @@ short, pieds nus) sans textures (1,2 Mo). `ui/humain.js` en fait un mannequin gr
 cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
 avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
 `python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.
+## Version 5.21 (17 déc.) : animations mises en scène comme la vidéo de démonstration
+Demande de l'utilisateur : reprendre le rendu d'une vidéo de démonstration (mannequin 3D gris, short et gants rouges,
+sac de frappe rouge sur fond noir, ralenti à l'impact, nom du coup en grand).
+- `src/domain/mise-en-scene.js` (pur, `tests/mise-en-scene.test.mjs`) : `avecSac` (sac seulement si la fiche a un coup),
+  `vitesseRalenti` / `avancer` (le temps descend à 0,28 autour de chaque arrivée de coup, puis repart), `Sac` (pendule
+  amorti dans deux directions), `clesAppui` / `appui` (petit pas de ±12 cm au plus pour qu'un coup court touche le sac).
+- `ui/animation-3d.js` : studio noir (projecteur blanc, flaque de lumière au sol, contre-jours froids), sac rouge verni
+  suspendu à une chaîne, placé à la portée médiane des coups de la fiche (mesurée sur le poing qui va le plus loin),
+  balancé dans la direction du coup et qui frémit ; petit zoom pendant le ralenti ; caché en vue de face.
+  Gants rouges (manchette dorée = gant avant). Par-dessus l'image : titre de l'enchaînement (dernier coup en rouge)
+  et nom du coup en cours, en grand, qui apparaît d'un coup.
+- Short repeint en rouge dans `src/assets/boxeur.glb` : `python3 -I scripts/short-rouge.py <entrée.glb> <sortie.glb>`.
+
 ## Version 5.20 (16 déc.) : médaillons de progression sur le profil
 
 Idée de l'utilisateur : gagner des médaillons en progressant, visibles sur le profil. Style choisi parmi 8 propositions : **écusson ailé**, en 5 raretés de couleur.
