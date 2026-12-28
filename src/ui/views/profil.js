@@ -9,6 +9,8 @@ import { categoriePoids, texteLimites, lireTaille, lireAllonge, lirePoids, nouve
 import { fichierSauvegarde, lireSauvegarde, texteResume } from "../../domain/sauvegarde.js";
 import { calendrierIcs } from "../../domain/rappels.js";
 import { mettreAJourWidget, scriptPourWidget } from "../widget.js";
+import { LIEN_DEPOT, LIEN_CLE, lireCle } from "../../domain/planning-github.js";
+import { liaison, relier, delier, synchroniser } from "../planning-github.js";
 import { OBJECTIFS, lireObjectif } from "../../domain/objectif.js";
 import { FORMATS_COMBAT, SOURCES_COMBAT, lireCombat, phaseCombat, messageCombat, joursAvant } from "../../domain/combat.js";
 
@@ -78,11 +80,38 @@ function blocRappels(ctx) {
 }
 
 /**
+ * Widget iPhone de l'app Claude (5.25) : l'app lui envoie le planning par un dépôt GitHub public.
+ * Tant que ce n'est pas relié, les 3 étapes ; ensuite, l'état du dernier envoi.
+ */
+function blocWidget(p) {
+  const l = liaison();
+  const le = l?.le ? new Date(l.le).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" }) : null;
+  const contenu = globalThis.claude ? html`<p class="discret">Pour relier le widget, ouvre la version installée de l'app, pas celle dans Claude.</p>`
+    : l ? html`<p class="discret">${l.erreur ? html`<b>Dernier envoi raté.</b> ${l.erreur}` : `Relié. Dernier envoi : ${le}.`}</p>
+      <button class="btn secondaire large" data-action="planning-envoyer">Envoyer maintenant</button>
+      <button class="btn lien" data-action="planning-delier">Ne plus envoyer</button>
+      <p class="discret petit">Chaque changement part tout seul. Le widget se met à jour quand l'iPhone le recharge, souvent en 30 minutes ou plus.</p>`
+    : html`<p class="discret">Relie le widget de l'app Claude : il suivra tes jours de club, tes séances décalées et tes séances faites.</p>
+      <details class="replie"><summary>Relier le widget (5 minutes)</summary>
+        <ol class="etapes">
+          <li><a href="${LIEN_DEPOT}" target="_blank" rel="noopener">Crée le dépôt public</a> : touche <b>Create repository</b> en bas.</li>
+          <li><a href="${LIEN_CLE}" target="_blank" rel="noopener">Crée la clé</a> : à « Repository access », choisis <b>Only select repositories</b> puis <b>boxe-planning</b>. Touche <b>Generate token</b> et copie la clé.</li>
+          <li>Colle la clé ici, puis touche <b>Relier</b>.</li>
+        </ol>
+        <label class="champ"><span>Clé GitHub</span><input type="password" id="cle-github" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+        <button class="btn principal large" data-action="planning-relier">Relier</button>
+        <p class="discret petit">La clé reste sur ce téléphone et ne sert qu'à ce dépôt. Ne la donne à personne. Elle dure 1 an.</p>
+        <p class="discret petit"><b>Visible par tout le monde :</b> tes jours de séance et de club, les séances décalées et faites. Jamais tes notes, ta fatigue ni tes mesures.</p>
+      </details>`;
+  return html`<section class="bloc widget" id="widget"><h3>Widget iPhone</h3>${contenu}${widgetScriptable(p)}</section>`;
+}
+
+/**
  * Widget iPhone : une app web n'en a pas sur iOS. L'app gratuite Scriptable sert d'intermédiaire :
  * on copie un script qui contient la semaine type et le combat (pas les notes ni l'historique).
  */
-function blocWidget(p) {
-  return html`<section class="bloc widget" id="widget"><h3>Widget iPhone</h3>
+function widgetScriptable(p) {
+  return html`<details class="replie"><summary>Ancien widget (avec Scriptable)</summary>
     <p class="discret">Ta prochaine séance et le compte à rebours de ton combat sur l'écran d'accueil, avec l'app gratuite <b>Scriptable</b>.</p>
     ${p.widget_installe ? html`<button class="btn principal large" data-action="widget-maj">Mettre à jour le widget</button>
     <p class="discret petit">Un toucher : Scriptable s'ouvre et le widget reçoit tes séances faites, tes jours de club et ton combat. Reviens ensuite avec le lien en haut à gauche.</p>` : ""}
@@ -99,7 +128,7 @@ function blocWidget(p) {
       </ol>
       <p class="discret petit">Ensuite, après une séance ou si tu changes tes jours de club ou ton combat, touche <b>Mettre à jour le widget</b> (ici ou à la fin d'une séance). Le script doit bien s'appeler <b>Boxe</b>.</p>
       <p class="discret petit">Le widget ne voit ni tes notes ni ton historique : seulement ton planning, ton combat et les jours où une séance ou un cours a été fait. Après 21 h, il passe au lendemain.</p>
-    </details></section>`;
+    </details></details>`;
 }
 
 /** Ouvre le fichier .ics : sur iPhone, Safari propose « Ajouter au calendrier » ; ailleurs, il est téléchargé. */
@@ -307,6 +336,27 @@ export const profil = {
       if (!(await ctx.dialogue({ titre: `Te placer en semaine ${n} ?`, texte: texteChangementSemaine(ctx, n), ok: `Semaine ${n}` }))) { el.value = String(ctx.store.profil.semaine); return; }
       placerEnSemaine(ctx, n);
       ctx.toast(`Semaine ${n} sélectionnée.`);
+      ctx.rafraichir();
+    },
+    async "planning-relier"(el, e, ctx) {
+      const lu = lireCle(document.getElementById("cle-github").value);
+      if (!lu.ok) return ctx.toast(lu.erreur);
+      el.disabled = true;
+      const r = await relier(ctx, lu.cle);
+      el.disabled = false;
+      ctx.toast(r.ok ? "Relié. Ton planning est envoyé." : r.erreur);
+      if (r.ok) ctx.rafraichir();
+    },
+    async "planning-envoyer"(el, e, ctx) {
+      el.disabled = true;
+      const r = await synchroniser(ctx, { force: true });
+      el.disabled = false;
+      ctx.toast(r?.ok ? "Planning envoyé." : r?.erreur ?? "Rien à envoyer.");
+      ctx.rafraichir();
+    },
+    async "planning-delier"(el, e, ctx) {
+      if (!(await ctx.dialogue({ titre: "Ne plus envoyer ?", texte: "La clé est effacée de ce téléphone et le widget ne suivra plus l'app. Ce qui est déjà en ligne y reste : pour l'effacer, supprime le dépôt boxe-planning sur GitHub.", ok: "Ne plus envoyer" }))) return;
+      delier();
       ctx.rafraichir();
     },
     async "widget-copier"(el, e, ctx) {
