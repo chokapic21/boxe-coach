@@ -1,5 +1,5 @@
 // Leçon avant un coup nouveau (5.17, idée de Shadow Boxing) : la première fois qu'un exercice de la séance
-// travaille une technique qui arrive cette semaine dans le programme, l'animation et la vidéo passent avant les rounds.
+// travaille une technique qui arrive cette semaine dans le programme, l'animation passe avant les rounds.
 // Une leçon vue (ou passée) ne revient plus. Une technique déjà évaluée dans sa fiche (« Où tu en es ») est connue.
 
 /** Première semaine du programme où la technique apparaît (null si jamais). */

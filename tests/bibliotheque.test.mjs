@@ -13,10 +13,10 @@ test("les 8 catégories demandées, dans l'ordre", () => {
   assert.deepEqual(CATEGORIES.map((c) => c.nom), ["Coups de poing", "Combinaisons", "Défense et esquives", "Déplacements", "Shadow boxing", "Travail au sac", "Préparation physique", "Tactique et stratégie"]);
 });
 
-test("les 25 fiches sont toutes rangées, aucune perdue", () => {
+test("les 27 fiches sont toutes rangées, aucune perdue", () => {
   const n = compterParCategorie(fiches);
-  assert.deepEqual(n, { coups: 7, combinaisons: 9, defense: 5, deplacements: 4, shadow: 0, sac: 0, physique: 0, tactique: 0 });
-  assert.equal(Object.values(n).reduce((a, b) => a + b), 25);
+  assert.deepEqual(n, { coups: 8, combinaisons: 10, defense: 5, deplacements: 4, shadow: 0, sac: 0, physique: 0, tactique: 0 });
+  assert.equal(Object.values(n).reduce((a, b) => a + b), 27);
   assert.equal(categorieDe(fiches.find((t) => t.id === "garde-de-base")), "deplacements");
 });
 

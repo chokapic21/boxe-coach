@@ -29,6 +29,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   ajustements: {},
   revisions: [],
   lecons_vues: [],
+  medailles_vues: null,
   propositions_ignorees: {},
   derniere_sauvegarde: null,
   semaine_allegee: null,
@@ -58,6 +59,7 @@ export function reparer(brut) {
   if (!Array.isArray(e.profil.materiel)) e.profil.materiel = [...PROFIL_DEFAUT.materiel];
   e.profil.mensurations = reparerMensurations(e.profil.mensurations);
   e.profil.objectif = lireObjectif(e.profil.objectif);
+  if (e.profil.medailles_vues != null && !Array.isArray(e.profil.medailles_vues)) e.profil.medailles_vues = null;
   e.profil.combat = lireCombat(e.profil.combat);
   for (const k of ["ajustements", "propositions_ignorees"]) if (!e.profil[k] || typeof e.profil[k] !== "object" || Array.isArray(e.profil[k])) e.profil[k] = {};
   if (!Array.isArray(e.profil.revisions)) e.profil.revisions = [];

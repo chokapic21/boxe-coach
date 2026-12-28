@@ -10,6 +10,9 @@
     "build": "node scripts/build.mjs",
     "verifier": "npm test && npm run build"
   },
+  "dependencies": {
+    "three": "0.171.0"
+  },
   "devDependencies": {
     "esbuild": "0.24.0"
   }

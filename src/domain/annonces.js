@@ -14,7 +14,7 @@ export const RYTHMES = {
 
 /** Jetons annoncés pour chaque technique de la bibliothèque (plusieurs appels possibles). */
 const APPELS_TECHNIQUE = {
-  jab: [["1"]], direct: [["2"]], "crochet-avant": [["3"]], "crochet-arriere": [["4"]],
+  jab: [["1"]], direct: [["2"]], overhand: [["overhand"]], "crochet-avant": [["3"]], "crochet-arriere": [["4"]],
   "uppercut-avant": [["5"]], "uppercut-arriere": [["6"]], "coups-au-corps": [["1c"], ["2c"], ["3c"]],
   "pas-avant-arriere": [["avance"], ["recule"]], "pas-lateraux": [["lateral"]], pivot: [["pivot"]],
   "blocage-couvert": [["blocage"]], parade: [["parade"]], retrait: [["retrait"]],
@@ -100,7 +100,7 @@ export function delaiApres(jetons, rythme = "moyen", rng = Math.random) {
 }
 
 const NOMBRES = ["", "un", "deux", "trois", "quatre", "cinq", "six"];
-const DEFENSES = { esquive: "esquive", rotation: "rouler", pivot: "pivot", parade: "parade", retrait: "retrait", blocage: "bloque", avance: "avance", recule: "recule", lateral: "pas de côté" };
+const DEFENSES = { overhand: "overhand", esquive: "esquive", rotation: "rouler", pivot: "pivot", parade: "parade", retrait: "retrait", blocage: "bloque", avance: "avance", recule: "recule", lateral: "pas de côté" };
 
 /**
  * Texte prononcé. mode "noms" (jab, direct, crochet…) ou "numeros" (un, deux…).
