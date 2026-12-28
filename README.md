@@ -221,6 +221,11 @@ short, pieds nus) sans textures (1,2 Mo). `ui/humain.js` en fait un mannequin gr
 cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
 avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
 `python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.
+## Version 5.24 (28 déc.) : défi de la semaine
+- Carte « Défi de la semaine » sur l'accueil (`ui/defi.js`) : un conseil de champion ou de coach, transformé en petit exercice à cocher (1 à 3 fois dans la semaine). Cachée le jour du combat et pendant la récupération.
+- 24 défis dans `data/defis.json`. `conseil` résume la source (média identifié et daté), `defi` est l'exercice proposé par l'app.
+- `domain/defis.js` (pur) : le défi change le lundi, seulement si le précédent a été coché au moins une fois. Après les 24, ils reviennent. Enregistré dans `profil.defis`.
+
 ## Version 5.23 (17 déc.) : personnage comme la vidéo, mouvement plus fluide
 - Mouvements filmés lus **en courbe** (Catmull-Rom sur quatre images, `echantillon` / `cr` dans `domain/mouvements.js`)
   au lieu de lignes droites entre deux images : plus d'à-coups, même au ralenti (pic d'accélération des mains

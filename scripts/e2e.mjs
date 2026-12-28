@@ -54,6 +54,17 @@ await page.waitForTimeout(150);
 verifier(await page.locator(".carte-jour", { hasText: "Noter le cours" }).count() === 0, "« pas de club finalement » retire le rappel");
 verifier(await page.locator(".conseil").count() <= 1, "un seul conseil à la fois");
 await shot("02b-accueil-simple");
+// 5.24 : défi de la semaine, coché puis décoché, gardé après rechargement.
+verifier(await page.locator(".defi").count() === 1 && (await page.locator(".defi .titre-bloc span").innerText()) === "0/3", "5.24 : un défi de la semaine, 0/3");
+await page.click('[data-action="defi-fait"]');
+await page.reload(); await page.waitForSelector(".defi");
+verifier((await page.locator(".defi .titre-bloc span").innerText()) === "1/3" && await page.locator('[data-action="defi-fait"][aria-pressed="true"]').count() === 1, "5.24 : défi coché, gardé après rechargement");
+await page.click(".defi-source summary");
+verifier(await page.locator('.defi-source a[href^="https://"]').isVisible(), "5.24 : la source du conseil s'ouvre");
+await page.locator(".defi").scrollIntoViewIfNeeded();
+await shot("02e-defi");
+await page.click('[data-action="defi-fait"]');
+verifier((await page.locator(".defi .titre-bloc span").innerText()) === "0/3", "5.24 : défi décoché");
 // 5.17 : « J'ai X minutes » dans les autres choix de la séance du jour.
 if (await page.locator(".carte-jour .temps-dispo").count()) {
   await page.click(".carte-jour details.options-jour summary");

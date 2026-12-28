@@ -68,6 +68,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .conseil{padding:12px 14px;border-radius:6px;background:var(--s2);border-left:3px solid var(--doux);margin:8px 0;font-size:15px}
 .conseil.alerte{border-color:var(--jaune)}.conseil.stop{border-color:var(--alerte);background:#2a1513}.conseil.bravo{border-color:var(--vert)}
 .carte-suite{border-color:#24533d}
+.defi p{margin:8px 0}.defi-titre{font-size:18px}.defi-reussi{color:var(--vert);font-weight:600}
+.defi-source a{color:var(--rouge)}
+.defi-source summary{cursor:pointer;color:var(--doux);font-size:14px;padding:14px 0 6px}
 .raccourcis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:none;border:0;padding:0}
 .raccourci{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px 14px;border-radius:8px;background:var(--s1);border:1px solid var(--trait);font-size:14px;font-weight:600;text-align:left;min-height:96px}
 .raccourci .ico{color:var(--rouge)}

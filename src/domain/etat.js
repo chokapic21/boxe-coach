@@ -6,6 +6,7 @@ import { JOURS } from "./jours.js";
 import { MENSURATIONS_DEFAUT, reparerMensurations } from "./mesures.js";
 import { lireObjectif } from "./objectif.js";
 import { lireCombat } from "./combat.js";
+import { lireDefis } from "./defis.js";
 import { AUDIO_DEFAUT, lireAudio } from "./audio.js";
 
 // Version 2 (V5, étape 6) : ajout des mensurations (profil), des mesures (pesées, test du mois) et de la maîtrise technique.
@@ -35,6 +36,7 @@ export const PROFIL_DEFAUT = Object.freeze({
   semaine_allegee: null,
   cycle: 1,
   objectif: null,
+  defis: {},
   combat: null,
   onboarding_fait: false,
   debut: null,
@@ -61,6 +63,7 @@ export function reparer(brut) {
   e.profil.objectif = lireObjectif(e.profil.objectif);
   if (e.profil.medailles_vues != null && !Array.isArray(e.profil.medailles_vues)) e.profil.medailles_vues = null;
   e.profil.combat = lireCombat(e.profil.combat);
+  e.profil.defis = lireDefis(e.profil.defis);
   for (const k of ["ajustements", "propositions_ignorees"]) if (!e.profil[k] || typeof e.profil[k] !== "object" || Array.isArray(e.profil[k])) e.profil[k] = {};
   if (!Array.isArray(e.profil.revisions)) e.profil.revisions = [];
   e.profil.lecons_vues = (Array.isArray(e.profil.lecons_vues) ? e.profil.lecons_vues : []).filter((x) => typeof x === "string");

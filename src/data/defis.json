@@ -1,0 +1,317 @@
+{
+ "verifie_le": "2026-12-28",
+ "defis": [
+  {
+   "id": "jab-dabord",
+   "auteur": "Larry Holmes",
+   "role": "champion du monde des lourds",
+   "titre": "Le jab d'abord",
+   "conseil": "Le jab est la première chose qu'on apprend en boxe. Lui l'a travaillé jusqu'à le perfectionner.",
+   "defi": "Après l'échauffement, fais 30 jabs propres, main {av_f}, dans le vide. La main revient au menton à chaque fois.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing Social (mai 2020)",
+    "url": "https://boxing-social.com/features/assassins-creed-larry-holmes-discusses-his-greatness-ali-tyson-and-more"
+   }
+  },
+  {
+   "id": "ligne-au-sol",
+   "auteur": "Darren Barker",
+   "role": "champion du monde des moyens",
+   "titre": "Des pieds solides",
+   "conseil": "Garde les pieds un peu plus écartés que les épaules, ne les croise jamais et entraîne-toi le long d'une ligne au sol.",
+   "defi": "Avance et recule en garde pendant 2 minutes le long d'une ligne au sol. Tes pieds ne se croisent pas et ne se touchent pas.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (août 2015)",
+    "url": "https://boxingnewsonline.net/features/darren-barker-basic-boxing-skills/"
+   }
+  },
+  {
+   "id": "petits-pas",
+   "auteur": "Katie Taylor",
+   "role": "championne olympique et du monde",
+   "titre": "Un peu à chaque fois",
+   "conseil": "Son conseil aux jeunes boxeurs : avancer lentement mais sûrement, venir à la salle et travailler son geste. Les progrès finissent par se voir.",
+   "defi": "Choisis un seul geste pour la semaine et travaille-le 5 minutes, sans chercher la vitesse.",
+   "fois": 3,
+   "source": {
+    "titre": "Sky Sports (mai 2019)",
+    "url": "https://www.skysports.com/boxing/news/12183/11674853/katie-taylor-reveals-training-plan-that-helped-her-win-three-world-lightweight-titles"
+   }
+  },
+  {
+   "id": "main-au-menton",
+   "auteur": "Darren Barker",
+   "role": "champion du monde des moyens",
+   "titre": "La main revient au menton",
+   "conseil": "L'erreur fréquente dans un enchaînement est de laisser tomber une main. Elle doit revenir tout droit au menton.",
+   "defi": "Fais 20 jab-direct lents devant un miroir. Après chaque coup, vérifie que la main touche ton menton.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (sept. 2015)",
+    "url": "https://boxingnewsonline.net/features/darren-barker-3-classic-combinations/"
+   }
+  },
+  {
+   "id": "repetition",
+   "auteur": "Lennox Lewis",
+   "role": "champion du monde des lourds",
+   "titre": "Répète sans réfléchir",
+   "conseil": "C'est la répétition qui évite de trop penser : à force de refaire un geste, il sort naturellement.",
+   "defi": "Prends un enchaînement que tu connais et refais-le 30 fois, lentement et proprement.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (déc. 2017)",
+    "url": "https://boxingnewsonline.net/lennox-lewis-advice-to-young-pro/"
+   }
+  },
+  {
+   "id": "discipline",
+   "auteur": "Oleksandr Usyk",
+   "role": "champion du monde des lourds",
+   "titre": "La discipline avant l'envie",
+   "conseil": "La motivation va et vient. Lui compte sur la discipline pour se lever et s'entraîner.",
+   "defi": "Décide la veille de l'heure de ton entraînement, et commence à cette heure-là.",
+   "fois": 2,
+   "source": {
+    "titre": "Reuters, repris par The Star (juillet 2025)",
+    "url": "https://www.thestar.com.my/sport/boxing/2025/07/20/boxing-motivation-overrated-discipline-the-key-for-undisputed-champion-usyk"
+   }
+  },
+  {
+   "id": "coups-droits",
+   "auteur": "Andre Ward",
+   "role": "champion olympique et du monde",
+   "titre": "Droit et propre",
+   "conseil": "Privilégie les coups droits et propres, ceux que tout le monde voit autour du ring. Il parlait de la boxe olympique.",
+   "defi": "Fais un round de 2 minutes en shadow avec seulement des jabs et des directs.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (févr. 2021)",
+    "url": "https://boxingnewsonline.net/the-andre-ward-guide-to-winning/"
+   }
+  },
+  {
+   "id": "bouger-echauffement",
+   "auteur": "Keith Thurman",
+   "role": "champion du monde des welters",
+   "titre": "Bouge dès l'échauffement",
+   "conseil": "Quand tu fais du shadow pour t'échauffer, travaille beaucoup les déplacements.",
+   "defi": "Commence par 2 minutes de shadow sans rester plus de 3 secondes au même endroit.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (juin 2016)",
+    "url": "https://boxingnewsonline.net/features/three-top-training-tip-from-keith-thurman/"
+   }
+  },
+  {
+   "id": "defense-seule",
+   "auteur": "José Benavidez Sr.",
+   "role": "père et coach de David Benavidez",
+   "titre": "Un round sans frapper",
+   "conseil": "Son fils a fait beaucoup de rounds où il ne travaillait que la défense, sans rendre les coups.",
+   "defi": "Fais un round de 2 minutes en shadow sans donner un seul coup : blocages, esquives et déplacements.",
+   "fois": 3,
+   "source": {
+    "titre": "Premier Boxing Champions (mars 2021)",
+    "url": "https://www.premierboxingchampions.com/news/190190"
+   }
+  },
+  {
+   "id": "respirer",
+   "auteur": "Eddy Reynoso",
+   "role": "coach de Canelo Álvarez",
+   "titre": "Pense à respirer",
+   "conseil": "Pour lui, la respiration est vitale pour garder un mental solide.",
+   "defi": "Pendant un round de shadow, souffle court à chaque coup. Entre les rounds, respire lentement par le nez.",
+   "fois": 3,
+   "source": {
+    "titre": "Premier Boxing Champions (nov. 2021)",
+    "url": "https://www.premierboxingchampions.com/news/fundamentals-eddy-reynoso"
+   }
+  },
+  {
+   "id": "jeu-de-jambes",
+   "auteur": "Vasiliy Lomachenko",
+   "role": "double champion olympique, gaucher",
+   "titre": "Tout part des jambes",
+   "conseil": "Il dit que sa puissance, sa coordination et ses victoires viennent de son jeu de jambes. Enfant, il a suivi quatre ans de danse.",
+   "defi": "Déplace-toi 3 minutes en musique, en garde et sans frapper : avant, arrière, côtés et pivots.",
+   "fois": 3,
+   "source": {
+    "titre": "Sports Illustrated (mai 2018)",
+    "url": "https://www.si.com/boxing/2018/05/09/vasiliy-lomachenko-boxing-footwork-dancing-jorge-linares"
+   }
+  },
+  {
+   "id": "jour-de-repos",
+   "auteur": "Sugar Ray Leonard",
+   "role": "champion olympique et du monde",
+   "titre": "Un vrai jour de repos",
+   "conseil": "Il ne courait jamais le dimanche, pour laisser son corps récupérer.",
+   "defi": "Choisis un jour sans aucun entraînement cette semaine, et coche-le ce jour-là.",
+   "fois": 1,
+   "source": {
+    "titre": "InsideHook (juillet 2021)",
+    "url": "https://www.insidehook.com/sports/boxer-sugar-ray-leonard-fighting-shape-age-65"
+   }
+  },
+  {
+   "id": "imaginer-les-coups",
+   "auteur": "Antonio Tarver",
+   "role": "champion du monde des mi-lourds, gaucher",
+   "titre": "Vois les coups arriver",
+   "conseil": "La défense est le secret d'une longue carrière. Il faut imaginer les coups qui arrivent.",
+   "defi": "Pendant un round de shadow, imagine un adversaire qui t'envoie un jab et esquive-le 10 fois.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (oct. 2013)",
+    "url": "https://boxingnewsonline.net/training-tips-from-antonio-tarver/"
+   }
+  },
+  {
+   "id": "mains-hautes",
+   "auteur": "Keith Thurman",
+   "role": "champion du monde des welters",
+   "titre": "Garde les mains hautes",
+   "conseil": "Si tes bras tombent pendant un combat, tu deviens une cible facile.",
+   "defi": "Termine ta séance par 1 minute de shadow les mains à hauteur des joues, même fatigué. Arrête si une épaule fait mal.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (juin 2016)",
+    "url": "https://boxingnewsonline.net/features/three-top-training-tip-from-keith-thurman/"
+   }
+  },
+  {
+   "id": "varier-le-jab",
+   "auteur": "Ismael Salas",
+   "role": "coach de Yordenis Ugás",
+   "titre": "Varie ton jab",
+   "conseil": "Les pros ont plusieurs jabs : simple, double, à la tête ou au corps. On varie selon l'adversaire.",
+   "defi": "Fais un round de 2 minutes avec seulement des jabs, en changeant : simple, double, tête, corps.",
+   "fois": 3,
+   "source": {
+    "titre": "Premier Boxing Champions (avril 2022)",
+    "url": "https://www.premierboxingchampions.com/news/128255"
+   }
+  },
+  {
+   "id": "ou-se-placer",
+   "auteur": "Justin Gamber",
+   "role": "coach de Caleb Plant",
+   "titre": "D'abord te placer",
+   "conseil": "On apprend à donner le jab, mais rarement où se tenir quand on le donne.",
+   "defi": "Pose un repère au sol. Place-toi, donne ton jab, puis replace-toi avant le suivant : 20 fois.",
+   "fois": 3,
+   "source": {
+    "titre": "Premier Boxing Champions (janv. 2021)",
+    "url": "https://www.premierboxingchampions.com/news/fundamentals-justin-gamber"
+   }
+  },
+  {
+   "id": "enchainer",
+   "auteur": "Floyd Mayweather",
+   "role": "champion du monde invaincu",
+   "titre": "Enchaîne tes coups",
+   "conseil": "Il conseille de travailler les enchaînements, qui manquent selon lui aux boxeurs d'aujourd'hui.",
+   "defi": "Pendant un round de shadow, ne donne jamais un coup seul : deux ou trois à chaque fois, puis retour en garde.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (janv. 2017)",
+    "url": "https://boxingnewsonline.net/news/floyd-mayweathers-advice-for-todays-fighters/"
+   }
+  },
+  {
+   "id": "sortir-de-laxe",
+   "auteur": "Calvin Ford",
+   "role": "coach de Gervonta Davis",
+   "titre": "Ne reste pas en face",
+   "conseil": "Il demande à Davis des pas de côté et des pivots.",
+   "defi": "Fais 20 fois jab puis pas de côté. Change de côté à chaque fois.",
+   "fois": 3,
+   "source": {
+    "titre": "Premier Boxing Champions (oct. 2020)",
+    "url": "https://www.premierboxingchampions.com/node/31144"
+   }
+  },
+  {
+   "id": "gainage-fessiers",
+   "auteur": "Anthony Joshua",
+   "role": "champion olympique et du monde",
+   "titre": "Du solide au centre",
+   "conseil": "Fais attention à ton gainage et à tes fessiers : c'est la base pour devenir fort. Échauffe-les avant la séance.",
+   "defi": "Avant ta séance, fais 30 secondes de planche et 15 ponts de fessiers.",
+   "fois": 3,
+   "source": {
+    "titre": "Coach (mars 2016)",
+    "url": "https://www.coachweb.com/sport/3981/anthony-joshua-s-boxing-tips-and-training-advice"
+   }
+  },
+  {
+   "id": "toucher-sans-etre-touche",
+   "auteur": "Wladimir Klitschko",
+   "role": "champion du monde des lourds",
+   "titre": "Toucher sans être touché",
+   "conseil": "Pour lui, l'art de la boxe est de penser à toucher et à ne pas être touché.",
+   "defi": "Pendant un round de shadow, termine chaque enchaînement par une esquive ou un pas en arrière.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (avril 2017)",
+    "url": "https://www.boxingnewsonline.net/train-like-wladimir-klitschko/"
+   }
+  },
+  {
+   "id": "feinter",
+   "auteur": "Freddie Roach",
+   "role": "coach de Manny Pacquiao, gaucher",
+   "titre": "Feinte avant de frapper",
+   "conseil": "Avec Pacquiao, il se sert souvent d'une feinte plutôt que d'un coup pour préparer la suite.",
+   "defi": "Fais 20 fois : petite feinte de jab, puis vrai jab. La feinte part de l'épaule, sans tendre le bras.",
+   "fois": 3,
+   "source": {
+    "titre": "Premier Boxing Champions (août 2021)",
+    "url": "https://www.premierboxingchampions.com/news/215509"
+   }
+  },
+  {
+   "id": "cacher-le-corps",
+   "auteur": "Ricky Hatton",
+   "role": "champion du monde des super-légers",
+   "titre": "Cache ton coup au corps",
+   "conseil": "Un coup au corps se cache : va d'abord ailleurs, ou prépare-le avec un jab.",
+   "defi": "Fais 20 fois en shadow : jab à la tête, puis coup au corps de la main {ar_f}. Plie les jambes, pas le dos.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (janv. 2015)",
+    "url": "https://boxingnewsonline.net/fight-school-body-punching-with-ricky-hatton-part-i/"
+   }
+  },
+  {
+   "id": "uppercut-accompagne",
+   "auteur": "Carl Froch",
+   "role": "champion du monde des super-moyens",
+   "titre": "Jamais un uppercut seul",
+   "conseil": "Son coach lui répétait de ne pas lancer un uppercut seul : on est ouvert et l'adversaire le voit venir.",
+   "defi": "Fais 20 fois : jab puis uppercut de la main {ar_f}. L'autre main reste au menton.",
+   "fois": 3,
+   "source": {
+    "titre": "Boxing News (janv. 2015)",
+    "url": "https://boxingnewsonline.net/features/fight-school-the-uppercut-with-carl-froch/"
+   }
+  },
+  {
+   "id": "premier-arrive",
+   "auteur": "Angelo Dundee",
+   "role": "coach de Mohamed Ali",
+   "titre": "Premier arrivé, dernier parti",
+   "conseil": "Ali était toujours le premier à la salle et le dernier à en partir.",
+   "defi": "Au club, arrive 10 minutes en avance. Chez toi, ajoute 5 minutes d'étirements doux à la fin.",
+   "fois": 2,
+   "source": {
+    "titre": "Boxing News (entretien de 2010, publié en juin 2017)",
+    "url": "https://boxingnewsonline.net/angelo-dundee-on-muhammad-ali/"
+   }
+  }
+ ]
+}
