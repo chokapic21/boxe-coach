@@ -221,6 +221,14 @@ short, pieds nus) sans textures (1,2 Mo). `ui/humain.js` en fait un mannequin gr
 cache yeux, bouche et détails, et lisse la tête au chargement (pas de visage). Gants faits dans `animation-3d.js` :
 avant or, arrière bronze, liseré or. Halo doux à l'impact. Pour le refaire : commande ara3d ci-dessus puis
 `python3 scripts/glb-sans-textures.py boxeur.glb src/assets/boxeur.glb`.
+## Version 5.25 (28 déc.) : le widget de l'app Claude suit l'app
+- Le widget de l'app Claude ne peut lire que des pages publiques. L'app envoie donc un fichier `planning.json` dans un dépôt GitHub **public et séparé** (`chokapic21/boxe-planning`), choix de l'utilisateur le 28 déc.
+- Profil → « Widget iPhone » : créer le dépôt, créer une clé limitée à ce dépôt (liens déjà remplis), la coller. La clé reste sur le téléphone (`boxe.widget.github`), hors des sauvegardes et de la copie du compte Claude. Les clés qui ouvrent tous les dépôts sont refusées.
+- Envoyé (`domain/planning-github.js`) : semaine type, dates et codes des séances et cours faits sur 14 jours, séance décalée du jour, durées. Jamais : notes, fatigue, prénom, mesures, combat.
+- Envoi (`ui/planning-github.js`) : 3 s après un changement, à l'ouverture, au retour du réseau et en quittant l'app, seulement si le planning a changé.
+- L'ancien widget Scriptable reste disponible, replié.
+- Tests : `tests/planning-github.test.mjs` ; parcours e2e avec un GitHub simulé.
+
 ## Version 5.24 (28 déc.) : défi de la semaine
 - Carte « Défi de la semaine » sur l'accueil (`ui/defi.js`) : un conseil de champion ou de coach, transformé en petit exercice à cocher (1 à 3 fois dans la semaine). Cachée le jour du combat et pendant la récupération.
 - 24 défis dans `data/defis.json`. `conseil` résume la source (média identifié et daté), `defi` est l'exercice proposé par l'app.

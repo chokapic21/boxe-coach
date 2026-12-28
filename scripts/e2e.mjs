@@ -327,6 +327,38 @@ await page.waitForSelector(".choix-garde");
 await shot("12-profil");
 // Widget iPhone (5.12) : le script copié contient la semaine type, sans les notes.
 await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+// 5.25 : planning envoyé sur GitHub pour le widget de l'app Claude (GitHub simulé).
+const github = { fichier: null, envois: 0, refuse: true };
+await page.route("https://api.github.com/**", async (r) => {
+  const tetes = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  const rep = (status, o = {}) => r.fulfill({ status, headers: tetes, contentType: "application/json", body: JSON.stringify(o) });
+  const q = r.request();
+  if (q.method() === "OPTIONS") return rep(204);
+  if (github.refuse) return rep(401);
+  if (q.method() === "GET") return github.fichier ? rep(200, { sha: String(github.envois) }) : rep(404);
+  github.fichier = JSON.parse(Buffer.from(JSON.parse(q.postData()).content, "base64").toString("utf8")); github.envois++;
+  return rep(200);
+});
+await page.click('#widget summary:has-text("Relier le widget")');
+await page.fill("#cle-github", "github_pat_" + "x".repeat(30));
+await page.click('[data-action="planning-relier"]');
+await page.waitForFunction(() => document.getElementById("toast").textContent.includes("refuse la clé"));
+verifier(await page.evaluate(() => localStorage.getItem("boxe.widget.github")) === null, "planning : une clé refusée n'est pas gardée");
+github.refuse = false;
+await page.click('[data-action="planning-relier"]');
+await page.waitForSelector('[data-action="planning-envoyer"]');
+verifier(Object.values(github.fichier.plan).filter((c) => c === "club").length === 2 && !("combat" in github.fichier), "planning : jours de club envoyés à la liaison");
+verifier(!(await page.evaluate(() => localStorage.getItem("boxe.etat.v1"))).includes("github_pat_"), "planning : la clé n'est pas dans les données sauvegardées");
+await page.locator("#widget").scrollIntoViewIfNeeded(); await shot("12b-widget-relie");
+const [envoisAvant, planAvant] = [github.envois, JSON.stringify(github.fichier.plan)];
+const jourLibre = await page.evaluate(() => [...document.querySelectorAll('[data-cle="jours_club"]')].find((b) => b.getAttribute("aria-pressed") !== "true" && !b.classList.contains("actif") && !b.classList.contains("active"))?.dataset.j);
+await page.click(`[data-cle="jours_club"][data-j="${jourLibre}"]`);
+for (let i = 0; i < 40 && github.envois === envoisAvant; i++) await page.waitForTimeout(200);
+verifier(github.envois > envoisAvant && github.fichier.plan[jourLibre] === "club", "planning : un jour de club ajouté part tout seul");
+await page.click(`[data-cle="jours_club"][data-j="${jourLibre}"]`);
+for (let i = 0; i < 40 && JSON.stringify(github.fichier.plan) !== planAvant; i++) await page.waitForTimeout(200);
+verifier(JSON.stringify(github.fichier.plan) === planAvant, "planning : le jour retiré part aussi");
+await page.click('#widget summary:has-text("Ancien widget")');
 await page.click('[data-action="widget-copier"]');
 await page.waitForTimeout(200);
 const scriptWidget = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.getElementById("texte-widget").value));

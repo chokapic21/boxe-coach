@@ -6,6 +6,7 @@ import fichesV5 from "../data/fiches-v5.json";
 import fichesPhysique from "../data/fiches-physique.json";
 import { Store, stockageLocal } from "../store/store.js";
 import { distantClaude } from "../store/distant-claude.js";
+import { surveillerPlanning } from "./planning-github.js";
 import { programmePourProfil } from "../domain/programme.js";
 import { programmeAjuste, programmeDuCycle } from "../domain/progression.js";
 import { enrichirPhysique } from "../domain/physique.js";
@@ -189,6 +190,8 @@ function demarrer() {
   rendre();
   // Copie dans le compte Claude quand l'app tourne comme artifact (sinon : local seulement).
   distantClaude().then((d) => d && store.brancherDistant(d)).then(() => { if (!["chrono", "seance"].includes(routeCourante().nom)) ctx.rafraichir(); }).catch(() => {});
+  // Planning envoyé sur GitHub pour le widget, si l'utilisateur l'a relié (Profil → Widget iPhone).
+  surveillerPlanning(ctx);
   // Demande au navigateur de ne pas effacer les données de l'app quand il manque de place.
   navigator.storage?.persist?.().catch(() => {});
   if ("serviceWorker" in navigator && location.protocol === "https:" && !globalThis.claude) {
