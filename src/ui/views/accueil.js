@@ -15,6 +15,7 @@ import { tempsProposes } from "../../domain/physique.js";
 import { propositions, suiteDuProgramme } from "../../domain/progression.js";
 import { clubANoter, entreesDuJour } from "../../domain/carnet.js";
 import { ouvrirNote } from "./carnet.js";
+import { carteDefi, cocherDefi } from "../defi.js";
 
 // Panneau « Je l'ai faite sans l'app » ouvert sur la carte du jour (id de la séance du programme).
 const vueAccueil = { sansApp: null };
@@ -183,6 +184,7 @@ export const accueil = {
         })}</div>
         <p class="legende-semaine">${LEGENDE_SEANCES}</p>
       </section>
+      ${recupCombat || phase?.id === "jour" ? "" : carteDefi(p, auj)}
       <nav class="liste-raccourcis" aria-label="Outils">
         <button data-action="aller" data-route="chrono"><span class="ico-carre">${icone("chrono")}</span><span><b>Chrono libre</b><small>Rounds et récupération</small></span><span class="chev" aria-hidden="true">›</span></button>
         <button data-action="aller" data-route="programme"><span class="ico-carre">${icone("programme")}</span><span><b>Programme</b><small>8 semaines et calendrier</small></span><span class="chev" aria-hidden="true">›</span></button>
@@ -197,6 +199,7 @@ export const accueil = {
       ${conseil ? html`<p class="conseil ${conseil.niveau}">${conseil.texte}${conseil.route ? html` <button class="btn lien" data-action="aller" data-route="${conseil.route}">Voir</button>` : ""}${conseil.action ? html` <button class="btn lien" data-action="${conseil.action}">${conseil.bouton}</button>` : ""}</p>` : ""}`;
   },
   actions: {
+    "defi-fait"(el, e, ctx) { cocherDefi(ctx); },
     "voir-combat"(el, e, ctx) { ctx.aller("profil"); requestAnimationFrame(() => document.getElementById("combat")?.scrollIntoView({ block: "start" })); },
     "sans-app"(el, e, ctx) { vueAccueil.sansApp = el.dataset.seance; ctx.rafraichir(); },
     "sans-app-annuler"(el, e, ctx) { vueAccueil.sansApp = null; ctx.rafraichir(); },
