@@ -1,7 +1,7 @@
 // Hors ligne : l'app se met en cache à la première visite.
 // La page elle-même est demandée au réseau d'abord (nouvelle version visible dès l'ouverture),
 // avec la copie en cache si le réseau ne répond pas en 4 secondes ou est coupé.
-const CACHE = "boxe-my6llcwr";
+const CACHE = "boxe-my6mv96z";
 const DELAI_RESEAU = 4000;
 const FICHIERS = ["./", "index.html", "manifest.webmanifest", "icone-192.png", "icone-512.png", "boxeur.glb", "mouvements.json"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
